@@ -913,7 +913,7 @@ jobs:
       id-token: write
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deployment_1.outputs.page_url || steps.deployment_2.outputs.page_url }}
 
     steps:
       - name: Checkout kode
@@ -1007,10 +1007,30 @@ jobs:
         uses: actions/configure-pages@v5
 
       - name: Upload hasil build web sebagai Pages artifact
+        # Nama artifact UNIK per percobaan (run_attempt). Tanpa ini, "Re-run
+        # failed jobs" menghasilkan 2 artifact bernama "github-pages" di run
+        # yg sama dan deploy-pages gagal ("Multiple artifacts ... found").
         uses: actions/upload-pages-artifact@v3
         with:
           path: build/web
+          name: github-pages-${{ github.run_attempt }}
 
       - name: Deploy ke GitHub Pages
-        id: deployment
+        # Percobaan pertama boleh gagal: daftar artifact di API GitHub
+        # kadang terlambat beberapa detik ("Found 0 artifact(s)", run #110).
+        id: deployment_1
+        continue-on-error: true
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
+
+      - name: Tunggu sebentar sebelum mencoba deploy lagi
+        if: steps.deployment_1.outcome == 'failure'
+        run: sleep 45
+
+      - name: Deploy ke GitHub Pages (percobaan ke-2)
+        if: steps.deployment_1.outcome == 'failure'
+        id: deployment_2
+        uses: actions/deploy-pages@v4
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
