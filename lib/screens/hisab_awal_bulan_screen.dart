@@ -66,13 +66,15 @@ class _HisabAwalBulanScreenState extends State<HisabAwalBulanScreen> with Single
     }),
     DateTime Function({required int tahunH, required int bulanH})?,
   )>[
-    ('As-Syahru', AsSyahruService.hitung, AsSyahruService.cariIjtimakUtc),
-    ('Jean Meeus', MeeusHisabService.hitung, MeeusHisabService.cariIjtimakUtc),
-    ('Meeus Presisi Tinggi', MeeusPresisiTinggiService.hitung, MeeusPresisiTinggiService.cariIjtimakUtc),
+    // Urutan tab (permintaan pengguna): Tashilul, As-Syahru, Ephemeris,
+    // baru metode Meeus.
     ('Tashilul Amtsilah', TashilulAmtsilahAdapter.hitung, null),
+    ('As-Syahru', AsSyahruService.hitung, AsSyahruService.cariIjtimakUtc),
     // Prosedur Ephemeris Hisab Rukyat di atas tabel per jam format Ephemeris
     // (data JPL DE421, 2020-2050) -- lihat HisabEphemerisService.
     ('Ephemeris', HisabEphemerisService.hitung, HisabEphemerisService.cariIjtimakUtc),
+    ('Jean Meeus', MeeusHisabService.hitung, MeeusHisabService.cariIjtimakUtc),
+    ('Meeus Presisi Tinggi', MeeusPresisiTinggiService.hitung, MeeusPresisiTinggiService.cariIjtimakUtc),
   ];
 
   static const _namaBulanHijriah = {
@@ -402,17 +404,68 @@ class _HisabAwalBulanScreenState extends State<HisabAwalBulanScreen> with Single
     // manual), makanya dihitung lintas hari di sini, bukan dari
     // HasilHisabDetail.usiaHilalJam (yg mengandaikan hari yg sama).
     final usiaHilal = ghurubHariHisab.difference(ijtimakJamDinding).inSeconds / 3600;
-    final memenuhi = hasil.memenuhiKriteria(_kriteria, usiaHilalJam: usiaHilal);
-    final tanggal1 = memenuhi
-        ? hariIjtimakSaja.add(const Duration(days: 1))
-        : hariIjtimakSaja.add(const Duration(days: 2));
+    final memenuhiHariHisab = hasil.memenuhiKriteria(_kriteria, usiaHilalJam: usiaHilal);
     final belumIjtimak = namaMetode == 'Tashilul Amtsilah' &&
         (ghurubHariHisab.isBefore(ijtimakJamDinding) || _tashilulSebelumIjtima(hasil));
+
+    // Tashilul: tanggal hisab TERLALU LAMBAT kalau ghurub sehari sebelum
+    // hari hisab pun sudah setelah ijtimak (usia hilal >= 24 jam, mis.
+    // pilihan 30). Hilal yg diukur di hari hisab itu sudah hilal hari
+    // kedua, jadi awal bulan TIDAK boleh dihitung "+1 dari hari hisab".
+    // Awal bulan dihitung ulang dari ghurub PERTAMA setelah ijtimak
+    // (tanggal hisab dikurangi k hari) -- biasanya hasilnya = "kemarin"
+    // dari tanggal yg tadinya tampil.
+    HasilHisabDetail? hasilKoreksi;
+    DateTime? hariKoreksi;
+    int? tanggalKoreksi;
+    var memenuhiKoreksi = false;
+    if (namaMetode == 'Tashilul Amtsilah' && !belumIjtimak && usiaHilal >= 24) {
+      HasilHisabDetail hitungTashil(int t) => TashilulAmtsilahAdapter.hitung(
+            ijtimakUtc: ijtimakUtc, lat: lokasi.lat, lng: lokasi.lng,
+            elevasiM: (lokasi.elevasiM ?? 0).toDouble(), utcOffset: lokasi.utcOffset!,
+            tanggalHisabManual: t,
+          );
+      DateTime hariTashil(int t) => TashilulAmtsilahAdapter.hariIjtimakLokal(
+            ijtimakUtc: ijtimakUtc, lat: lokasi.lat, lng: lokasi.lng,
+            elevasiM: (lokasi.elevasiM ?? 0).toDouble(), utcOffset: lokasi.utcOffset!,
+            tanggalHisabManual: t,
+          );
+      // Tanggal hisab yg sedang dipakai (juga utk mode Otomatis): diturunkan
+      // dari selisih hari terhadap tanggal 30.
+      final tanggalDipakai = 30 - hariTashil(30).difference(hariIjtimakSaja).inDays;
+      var t = tanggalDipakai - (usiaHilal / 24).floor();
+      if (t < 27) t = 27;
+      // Pastikan ghurub hari koreksi memang sudah setelah ijtimak.
+      while (t < tanggalDipakai) {
+        final h = hariTashil(t);
+        final ghurub = DateTime.utc(h.year, h.month, h.day)
+            .add(Duration(seconds: (hitungTashil(t).ghurubMatahariJam * 3600).round()));
+        if (!ghurub.isBefore(ijtimakJamDinding)) break;
+        t++;
+      }
+      if (t < tanggalDipakai) {
+        tanggalKoreksi = t;
+        hariKoreksi = hariTashil(t);
+        hasilKoreksi = hitungTashil(t);
+        final gK = DateTime.utc(hariKoreksi.year, hariKoreksi.month, hariKoreksi.day)
+            .add(Duration(seconds: (hasilKoreksi.ghurubMatahariJam * 3600).round()));
+        memenuhiKoreksi = hasilKoreksi.memenuhiKriteria(_kriteria,
+            usiaHilalJam: gK.difference(ijtimakJamDinding).inSeconds / 3600);
+      }
+    }
+    final terlambat = hariKoreksi != null;
+    final memenuhi = terlambat ? memenuhiKoreksi : memenuhiHariHisab;
+    final hariDasar = hariKoreksi ?? hariIjtimakSaja;
+    final tanggal1 = memenuhi
+        ? hariDasar.add(const Duration(days: 1))
+        : hariDasar.add(const Duration(days: 2));
     final status = belumIjtimak
         ? _StatusHisab.belumIjtimak
-        : memenuhi
-            ? _StatusHisab.terpenuhi
-            : _StatusHisab.istikmal;
+        : terlambat
+            ? _StatusHisab.terlambat
+            : memenuhi
+                ? _StatusHisab.terpenuhi
+                : _StatusHisab.istikmal;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(14),
@@ -478,6 +531,11 @@ class _HisabAwalBulanScreenState extends State<HisabAwalBulanScreen> with Single
               status: status,
               hariHisab: hariIjtimakSaja,
               bulanSebelumnyaH: bulanSebelumnyaH,
+              usiaHilalJam: usiaHilal,
+              memenuhiAwalBulan: memenuhi,
+              koreksi: hasilKoreksi == null
+                  ? null
+                  : (hasil: hasilKoreksi, hari: hariKoreksi!, tanggal: tanggalKoreksi!),
               // Tashilul: selector "Tanggal Hisab" (+ banner merah ijtimak
               // belum terjadi) diletakkan DI ANTARA kartu Awal Bulan dan
               // kartu hasil hisab, tepat di atas kartu yg dikendalikannya.
@@ -588,7 +646,7 @@ class _HisabAwalBulanScreenState extends State<HisabAwalBulanScreen> with Single
             ],
           ),
           const SizedBox(height: 12),
-          _tabelHilal(hasil, memenuhi: memenuhi, usiaHilalJam: usiaHilal),
+          _tabelHilal(hasil, memenuhi: memenuhiHariHisab, usiaHilalJam: usiaHilal),
           const SizedBox(height: 12),
           _tabelSeksi(
             judul: 'Data Bulan',
@@ -631,13 +689,18 @@ class _HisabAwalBulanScreenState extends State<HisabAwalBulanScreen> with Single
     required _StatusHisab status,
     required DateTime hariHisab,
     required int bulanSebelumnyaH,
+    required double usiaHilalJam,
+    required bool memenuhiAwalBulan,
+    ({HasilHisabDetail hasil, DateTime hari, int tanggal})? koreksi,
     List<Widget> sisipanSebelumKartuHisab = const [],
   }) {
     final (Color warna, IconData ikon, String judul) = switch (status) {
       _StatusHisab.terpenuhi => (AppColors.emerald, Icons.check_circle_rounded, 'Kriteria Imkan Rukyat Terpenuhi'),
       _StatusHisab.istikmal => (Colors.deepOrange.shade700, Icons.info_rounded, 'Istikmal (Kriteria Belum Terpenuhi)'),
       _StatusHisab.belumIjtimak => (Colors.blueGrey.shade700, Icons.warning_amber_rounded, 'Ijtimak Belum Terjadi'),
+      _StatusHisab.terlambat => (Colors.blueGrey.shade700, Icons.history_rounded, 'Tanggal Hisab Terlalu Lambat'),
     };
+    final warnaAwalBulan = memenuhiAwalBulan ? AppColors.emerald : Colors.deepOrange.shade700;
     String tglStr(DateTime t) =>
         '${_namaHariLengkap[t.weekday]}, ${t.day} ${_namaBulanMasehi[t.month]} ${t.year}';
     final tahunHisabH = bulanH == 1 ? tahunH - 1 : tahunH;
@@ -669,6 +732,13 @@ class _HisabAwalBulanScreenState extends State<HisabAwalBulanScreen> with Single
               style: const TextStyle(color: Colors.white70, fontSize: 13)),
           Text(tglStr(hariHisab),
               style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold)),
+          if (status == _StatusHisab.terlambat) ...[
+            const SizedBox(height: 4),
+            Text(
+                'Hilal sudah berumur ${usiaHilalJam.toStringAsFixed(0)} jam saat ghurub -- ini hilal hari kedua. '
+                'Awal bulan dihitung dari ghurub pertama setelah ijtimak (lihat kartu di atas).',
+                style: const TextStyle(color: Colors.white70, fontSize: 12.5)),
+          ],
           if (status == _StatusHisab.belumIjtimak) ...[
             const SizedBox(height: 4),
             const Text('Ghurub masih sebelum ijtimak -- tanggal hisab terlalu awal, coba tanggal hisab berikutnya.',
@@ -694,7 +764,7 @@ class _HisabAwalBulanScreenState extends State<HisabAwalBulanScreen> with Single
             decoration: BoxDecoration(
               color: skema.surfaceContainerHighest,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: warna.withOpacity(0.6), width: 1.5),
+              border: Border.all(color: warnaAwalBulan.withOpacity(0.6), width: 1.5),
             ),
             padding: const EdgeInsets.all(18),
             child: Column(
@@ -702,7 +772,7 @@ class _HisabAwalBulanScreenState extends State<HisabAwalBulanScreen> with Single
               children: [
                 Row(
                   children: [
-                    Icon(Icons.event_available_rounded, color: warna, size: 18),
+                    Icon(Icons.event_available_rounded, color: warnaAwalBulan, size: 18),
                     const SizedBox(width: 6),
                     Text('Awal ${_namaBulanHijriah[bulanH]} $tahunH H',
                         style: TextStyle(color: skema.onSurface, fontSize: 13, fontWeight: FontWeight.w600)),
@@ -713,9 +783,15 @@ class _HisabAwalBulanScreenState extends State<HisabAwalBulanScreen> with Single
                     style: TextStyle(color: skema.onSurface, fontSize: 22, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 4),
                 Text(
-                  status == _StatusHisab.terpenuhi
-                      ? 'Hilal memenuhi kriteria pada ghurub hari hisab \u2192 esok harinya.'
-                      : 'Istikmal: hilal belum memenuhi kriteria pada ghurub hari hisab \u2192 lusa.',
+                  koreksi != null
+                      ? 'Dari ghurub pertama setelah ijtimak: ${koreksi.tanggal} '
+                          '${_namaBulanHijriah[bulanSebelumnyaH]} (${tglStr(koreksi.hari)}), '
+                          'tinggi mar\'i ${koreksi.hasil.tinggiHilalMari.toStringAsFixed(2)}\u00b0, '
+                          'elongasi ${koreksi.hasil.elongasi.toStringAsFixed(2)}\u00b0 \u2192 '
+                          '${memenuhiAwalBulan ? 'memenuhi kriteria, esok harinya' : 'istikmal, lusa'}.'
+                      : memenuhiAwalBulan
+                          ? 'Hilal memenuhi kriteria pada ghurub hari hisab \u2192 esok harinya.'
+                          : 'Istikmal: hilal belum memenuhi kriteria pada ghurub hari hisab \u2192 lusa.',
                   style: TextStyle(color: skema.onSurfaceVariant, fontSize: 11.5),
                 ),
               ],
@@ -894,4 +970,6 @@ class _HisabAwalBulanScreenState extends State<HisabAwalBulanScreen> with Single
 /// - istikmal     : sudah ijtimak tapi belum memenuhi -> awal bulan = hari hisab + 2
 /// - belumIjtimak : (khusus Tashilul) ghurub hari hisab masih sebelum ijtimak ->
 ///                  tidak ada tanggal awal bulan, tanggal hisab terlalu awal
-enum _StatusHisab { terpenuhi, istikmal, belumIjtimak }
+///  - terlambat    : (khusus Tashilul) usia hilal di hari hisab >= 24 jam ->
+///                  awal bulan dihitung ulang dari ghurub pertama setelah ijtimak
+enum _StatusHisab { terpenuhi, istikmal, belumIjtimak, terlambat }

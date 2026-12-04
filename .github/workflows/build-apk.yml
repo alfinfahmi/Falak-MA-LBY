@@ -94,7 +94,7 @@ jobs:
               for line in text.splitlines():
                   if "android:label" in line:
                       print(line)
-              text2 = re.sub(r'android:label="[^"]*"', 'android:label="Aplikasi Falak"', text, count=1)
+              text2 = re.sub(r'android:label="[^"]*"', 'android:label="Falak MA-LBY"', text, count=1)
               p.write_text(text2)
               print("--- SESUDAH ---")
               for line in text2.splitlines():
@@ -201,6 +201,30 @@ jobs:
                   print("Deskripsi izin kamera berhasil ditambahkan ke Info.plist")
               else:
                   print("Deskripsi izin kamera sudah ada, tidak perlu ditambahkan.")
+          PYEOF
+
+      - name: Ganti nama tampilan aplikasi (iOS) menjadi Falak MA-LBY
+        # CFBundleDisplayName = nama di bawah ikon iPhone. `flutter create`
+        # mengisinya dari nama paket (pencari_kecamatan), jadi diganti di sini.
+        run: |
+          python3 << 'PYEOF'
+          import pathlib, re
+
+          p = pathlib.Path("ios/Runner/Info.plist")
+          if p.exists():
+              text = p.read_text()
+              for kunci in ("CFBundleDisplayName", "CFBundleName"):
+                  pola = r"(<key>%s</key>\s*<string>)[^<]*(</string>)" % kunci
+                  if re.search(pola, text):
+                      text = re.sub(pola, r"\g<1>Falak MA-LBY\g<2>", text, count=1)
+                  else:
+                      # sisipkan sebelum </dict> TERAKHIR (dict akar), bukan dict bersarang
+                      kepala, _, ekor = text.rpartition("</dict>")
+                      text = kepala + "\t<key>%s</key>\n\t<string>Falak MA-LBY</string>\n</dict>" % kunci + ekor
+              p.write_text(text)
+              print("Nama tampilan iOS: Falak MA-LBY")
+          else:
+              print("PERINGATAN: Info.plist tidak ditemukan!")
           PYEOF
 
       - name: Buat 3 Widget Android Home Screen (Jam, Waktu Shalat, Kalender)
@@ -812,7 +836,7 @@ jobs:
           echo "Membuat release $TAG"
           gh release create "$TAG" \
             "$APK_PATH" \
-            --title "Aplikasi Falak $TAG" \
+            --title "Falak MA-LBY $TAG" \
             --notes "Build otomatis dari commit ${GITHUB_SHA::7} (LF Ma'had 'Aly Lirboyo -- MHM Kediri)."
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -892,7 +916,7 @@ jobs:
           p = pathlib.Path("web/index.html")
           if p.exists():
               text = p.read_text()
-              text = re.sub(r'<title>[^<]*</title>', '<title>Aplikasi Falak</title>', text)
+              text = re.sub(r'<title>[^<]*</title>', '<title>Falak MA-LBY</title>', text)
               text = re.sub(
                   r'<meta name="description" content="[^"]*">',
                   '<meta name="description" content="Pencarian koordinat presisi seluruh kecamatan Indonesia -- Lajnah Falakiyah Ma\'had \'Aly Lirboyo.">',
@@ -900,7 +924,7 @@ jobs:
               )
               text = re.sub(
                   r'<meta name="apple-mobile-web-app-title" content="[^"]*">',
-                  '<meta name="apple-mobile-web-app-title" content="Aplikasi Falak">',
+                  '<meta name="apple-mobile-web-app-title" content="Falak MA-LBY">',
                   text,
               )
               p.write_text(text)
@@ -911,8 +935,8 @@ jobs:
           p2 = pathlib.Path("web/manifest.json")
           if p2.exists():
               data = json.loads(p2.read_text())
-              data["name"] = "Aplikasi Falak"
-              data["short_name"] = "Koordinat Tashil"
+              data["name"] = "Falak MA-LBY – Falak Ma'had Aly Lirboyo: Hisab, Shalat & Kiblat"
+              data["short_name"] = "Falak MA-LBY"
               data["description"] = "Pencarian koordinat presisi seluruh kecamatan Indonesia -- Lajnah Falakiyah Ma'had 'Aly Lirboyo."
               data["background_color"] = "#0D5C3A"
               data["theme_color"] = "#0D5C3A"

@@ -180,7 +180,7 @@ class _HomeScreenState extends State<HomeScreen> {
           children: [
             const Icon(Icons.explore_rounded, size: 22),
             const SizedBox(width: 8),
-            const Expanded(child: Text('Aplikasi Falak', overflow: TextOverflow.ellipsis)),
+            const Expanded(child: Text('Falak MA-LBY', overflow: TextOverflow.ellipsis)),
           ],
         ),
         actions: [

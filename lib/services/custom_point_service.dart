@@ -75,7 +75,7 @@ class CustomPointService {
 
     await Share.shareXFiles(
       [XFile(file.path)],
-      text: 'Backup titik kustom — Aplikasi Falak',
+      text: 'Backup titik kustom — Falak MA-LBY',
     );
   }
 

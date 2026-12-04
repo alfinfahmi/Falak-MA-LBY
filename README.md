@@ -368,3 +368,10 @@ prepare_build.py                   # pindah/kembalikan assets/data/web/ sebelum 
 
 ---
 *LF Ma'had 'Aly Lirboyo — Madrasah Hidayatul Mubtadiin (MHM), Kediri*
+
+## Lisensi
+
+Hak Cipta (c) 2026 Lajnah Falakiyah Ma'had 'Aly Lirboyo. Seluruh hak dilindungi
+-- lihat [LICENSE](LICENSE). Sumber data dan komponen pihak ketiga tercantum di
+[NOTICE](NOTICE).
+

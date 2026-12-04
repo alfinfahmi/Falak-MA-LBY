@@ -84,7 +84,7 @@ class PencariKecamatanApp extends StatelessWidget {
       valueListenable: themeModeNotifier,
       builder: (context, mode, _) {
         return MaterialApp(
-          title: 'Aplikasi Falak',
+          title: 'Falak MA-LBY',
           debugShowCheckedModeBanner: false,
           themeMode: mode,
           theme: AppTheme.light(),

@@ -1,0 +1,45 @@
+Falak MA-LBY -- Falak Ma'had Aly Lirboyo
+Hak Cipta (c) 2026 Lajnah Falakiyah Ma'had 'Aly Lirboyo. Lihat LICENSE.
+
+Aplikasi ini memakai atau merujuk sumber-sumber berikut. Masing-masing tetap
+tunduk pada ketentuan sumbernya.
+
+1. Kitab Tashilul Amtsilah (Awwalusy Syuhur)
+   Karya Syekh Nawawi Muhammad Yunus al-Kadiri, diadaptasi untuk markaz
+   Kediri dari kitab Mathla'us Sa'id karya Syekh Husain Zaid al-Mishri.
+   Tabel dan prosedurnya diolah dari lembar kerja Excel turunan kitab
+   (assets/data/tashilul/), dengan koreksi salah cetak yang dicatat di
+   dokumentasi_hisab/TASHILUL_AMTSILAH_CATATAN.md.
+
+2. Metode As-Syahru
+   Di-port dari lembar kerja "AS_-_SYAHRU_MANUAL.xlsm".
+
+3. Algoritma Jean Meeus
+   Jean Meeus, "Astronomical Algorithms", 2nd ed., Willmann-Bell, 1998.
+   Rumus diimplementasikan ulang; tidak ada teks buku yang disalin.
+
+4. Data Ephemeris (assets/data/ephemeris/)
+   Disusun dari JPL Planetary and Lunar Ephemeris DE421 (NASA Jet
+   Propulsion Laboratory) menggunakan pustaka Skyfield (lisensi MIT)
+   oleh tools/ephemeris/generate_ephemeris.py. Data ini BUKAN salinan buku
+   Ephemeris Hisab Rukyat Kementerian Agama RI; hanya mengikuti format
+   kolomnya. Prosedur hisab mengikuti metode Ephemeris Hisab Rukyat
+   (Kemenag RI).
+
+5. Data resmi Kementerian Agama RI
+   Data hisab awal Ramadhan 1447 H (Februari 2026) yang diumumkan Kemenag
+   RI dipakai hanya sebagai pembanding validasi; tidak disertakan dalam
+   aplikasi.
+
+6. Kriteria imkan rukyat MABIMS 2021
+   Kesepakatan Menteri-menteri Agama Brunei Darussalam, Indonesia,
+   Malaysia, dan Singapura.
+
+7. Data koordinat kecamatan (data_source/, assets/data/)
+   Dihimpun dan diolah oleh Lajnah Falakiyah Ma'had 'Aly Lirboyo.
+
+8. Paket Flutter/Dart pihak ketiga
+   Seluruh paket yang tercantum di pubspec.yaml beserta dependensinya
+   berlaku menurut lisensinya masing-masing (umumnya BSD, MIT, atau
+   Apache-2.0). Daftar lengkapnya dapat dilihat di dalam aplikasi lewat
+   halaman lisensi Flutter (showLicensePage) atau di pub.dev.

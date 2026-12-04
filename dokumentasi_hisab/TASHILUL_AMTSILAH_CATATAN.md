@@ -508,3 +508,23 @@ jalankan `flutter analyze` sebelum build.
   1 baris dlm FittedBox(scaleDown).
 
 ## Catatan: metode ke-5 "Ephemeris" ditambahkan -- lihat `EPHEMERIS_CATATAN.md`.
+
+## Status ke-4: "Tanggal Hisab Terlalu Lambat" (laporan pengguna, Rajab 1448)
+Pilihan 30 (Rajab 1448, Mojoroto) menampilkan "Awal Rajab Sabtu 12 Des 2026
+-- esok harinya", padahal hilal di ghurub hari hisab itu sudah hilal hari
+kedua. Pengguna: seharusnya bukan esok hari, tapi "kemarin".
+**PERBAIKAN** (`hisab_awal_bulan_screen.dart`, khusus Tashilul): kalau usia
+hilal di ghurub hari hisab >= 24 jam, tanggal hisab dikoreksi mundur
+k = floor(usia/24) hari (min. 27; dicek lagi agar ghurubnya sudah setelah
+ijtimak), detail dihitung ulang dgn `tanggalHisabManual` = tanggal koreksi,
+dan awal bulan = hari koreksi +1 (memenuhi) / +2 (istikmal).
+Tanggal hisab yg sedang dipakai (juga mode Otomatis) diturunkan dari
+selisih hari `hariIjtimakLokal(30)` - hari hisab.
+- Kartu Awal Bulan: tanggal hasil koreksi + keterangan "Dari ghurub pertama
+  setelah ijtimak: <tgl> (<hari>), tinggi, elongasi -> ...".
+- Kartu hasil hisab: abu-abu "Tanggal Hisab Terlalu Lambat", tetap
+  menampilkan angka hari hisab yg dipilih + umur hilal.
+- Kartu Keadaan Hilal: warna mengikuti hari hisab yg dipilih.
+Belum dikompilasi (tidak ada Flutter di sesi ini).
+- Urutan tab Hisab Awal Bulan (permintaan pengguna): Tashilul Amtsilah,
+  As-Syahru, Ephemeris, Jean Meeus, Meeus Presisi Tinggi (`_metodeList`).
