@@ -79,6 +79,31 @@ class TashilulAmtsilahAdapter {
     return HisabTashilulAmtsilahService.jdnKeMasehi(jdnHariIjtimak);
   }
 
+  /// Usia hilal (jam) saat ghurub HARI HISAB Tashil -- dihitung LINTAS
+  /// HARI (hari hisab Tashil bisa beda dgn hari ijtimak lokal), bukan
+  /// sekadar jam ghurub - jam ijtimak pada hari yg sama. Negatif = ghurub
+  /// sebelum ijtimak. Dipakai Tabel Ijtimak & Kalender supaya syarat
+  /// "usia hilal > 0" kriteria imkan rukyat sama dgn layar Hisab.
+  static double usiaHilalJam({
+    required HasilHisabDetail hasil,
+    required DateTime ijtimakUtc,
+    required double lat,
+    required double lng,
+    required double elevasiM,
+    required int utcOffset,
+    int? tanggalHisabManual,
+  }) {
+    final hari = hariIjtimakLokal(
+      ijtimakUtc: ijtimakUtc, lat: lat, lng: lng, elevasiM: elevasiM, utcOffset: utcOffset,
+      tanggalHisabManual: tanggalHisabManual,
+    );
+    final ghurub = DateTime.utc(hari.year, hari.month, hari.day)
+        .add(Duration(seconds: (hasil.ghurubMatahariJam * 3600).round()));
+    final l = ijtimakUtc.add(Duration(hours: utcOffset));
+    final ijtimakDinding = DateTime.utc(l.year, l.month, l.day, l.hour, l.minute, l.second);
+    return ghurub.difference(ijtimakDinding).inSeconds / 3600;
+  }
+
   /// Cocok dgn tipe `HasilHisabDetail Function({required DateTime ijtimakUtc,
   /// required double lat, required double lng, required double elevasiM,
   /// required int utcOffset})` yg dipakai `_metodeList`.

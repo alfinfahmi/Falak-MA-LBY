@@ -94,7 +94,8 @@ class HasilHisabDetail {
   /// Kriteria MABIMS 2021 dievaluasi terhadap tinggi hilal MAR'I (bukan
   /// hakiki) -- ini yang secara metodologis benar untuk kriteria imkan
   /// rukyat, karena MAR'I adalah tinggi yang sungguhan teramati mata.
-  bool get memenuhiMabims2021 => tinggiHilalMari >= 3.0 && elongasi >= 6.4;
+  bool get memenuhiMabims2021 =>
+      cekKriteriaImkanRukyat(KriteriaImkanRukyat.mabims2021, tinggiMari: tinggiHilalMari, elongasi: elongasi);
 
   /// Usia hilal (jam) saat ghurub = jam ghurub - jam ijtimak, keduanya jam
   /// dinding lokal pada hari ijtimak lokal. Negatif kalau ghurub mendahului
@@ -105,15 +106,13 @@ class HasilHisabDetail {
   }
 
   /// Evaluasi kriteria imkan rukyat PILIHAN (bukan hanya MABIMS 2021).
-  /// Ambang sama persis dgn HijriService._hilalMemenuhiMabims; tinggi yg
-  /// dipakai tetap tinggi MAR'I.
-  bool memenuhiKriteria(KriteriaImkanRukyat kriteria, {required double usiaHilalJam}) =>
-      switch (kriteria) {
-        KriteriaImkanRukyat.mabims2021 => tinggiHilalMari >= 3.0 && elongasi >= 6.4,
-        KriteriaImkanRukyat.irtifa2UsiaHilal6Jam => tinggiHilalMari >= 2.0 && usiaHilalJam >= 6.0,
-        KriteriaImkanRukyat.irtifa2UsiaHilal8Jam => tinggiHilalMari >= 2.0 && usiaHilalJam >= 8.0,
-        KriteriaImkanRukyat.irtifa2Saja => tinggiHilalMari >= 2.0,
-      };
+  /// Satu sumber aturan: [cekKriteriaImkanRukyat]; tinggi = MAR'I.
+  bool memenuhiKriteria(KriteriaImkanRukyat kriteria, {required double usiaHilalJam}) => cekKriteriaImkanRukyat(
+        kriteria,
+        tinggiMari: tinggiHilalMari,
+        elongasi: elongasi,
+        usiaHilalJam: usiaHilalJam,
+      );
 
   /// "Miring ke Utara" kalau bulan lebih utara dari matahari (selisih
   /// azimut positif), "Miring ke Selatan" kalau sebaliknya.
@@ -134,4 +133,30 @@ double koreksiHakikiKeMarI(double hakikiDerajat, double elevasiM) {
 
   final b36 = hakikiDerajat - (0.266666666 / 0.2725) * cosd(hakikiDerajat) + 0.266666666;
   return b36 + (0.0167 / tand(b36 + 7.31 / (b36 + 4.4))) + 0.0293 * sqrt(elevasiM.clamp(0, double.infinity));
+}
+
+/// SATU-SATUNYA tempat aturan kriteria imkan rukyat di aplikasi (dipakai
+/// layar Hisab, Tabel Ijtimak, Kalender, Detail, widget lewat HijriService).
+///
+/// MABIMS 2021 (keputusan resmi, dipakai Kemenag sejak 2022): tinggi hilal
+/// MINIMAL 3° dan elongasi MINIMAL 6,4° -> `>=` (nilai tepat 3,000° /
+/// 6,400° sudah memenuhi). Tinggi = mar'i, elongasi = hakiki (geosentrik).
+///
+/// Semua kriteria juga mensyaratkan ijtimak SEBELUM ghurub (usia hilal > 0),
+/// sama dgn mesin Python (`umur > 0`). [usiaHilalJam] null = syarat ini
+/// tidak dicek (pemanggil yg tidak punya data usia hilal).
+bool cekKriteriaImkanRukyat(
+  KriteriaImkanRukyat kriteria, {
+  required double tinggiMari,
+  required double elongasi,
+  double? usiaHilalJam,
+}) {
+  if (usiaHilalJam != null && usiaHilalJam <= 0) return false;
+  final usia = usiaHilalJam ?? double.infinity;
+  return switch (kriteria) {
+    KriteriaImkanRukyat.mabims2021 => tinggiMari >= 3.0 && elongasi >= 6.4,
+    KriteriaImkanRukyat.irtifa2UsiaHilal6Jam => tinggiMari >= 2.0 && usia >= 6.0,
+    KriteriaImkanRukyat.irtifa2UsiaHilal8Jam => tinggiMari >= 2.0 && usia >= 8.0,
+    KriteriaImkanRukyat.irtifa2Saja => tinggiMari >= 2.0,
+  };
 }

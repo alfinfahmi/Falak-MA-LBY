@@ -498,14 +498,17 @@ class _TabelIjtimakScreenState extends State<TabelIjtimakScreen> {
             ijtimakUtc: ijtimakTashilulUtc, lat: lokasi.lat, lng: lokasi.lng,
             elevasiM: (lokasi.elevasiM ?? 0).toDouble(), utcOffset: lokasi.utcOffset!,
           );
-          final ijtimakJamLokal = ijtimakTashilulUtc.add(Duration(hours: lokasi.utcOffset!));
-          final ijtimakJamDesimal = ijtimakJamLokal.hour + ijtimakJamLokal.minute / 60;
+          // Usia hilal lintas hari (hari hisab Tashil bisa beda dgn hari
+          // ijtimak) -- sama dgn cara layar Hisab.
+          final usiaTashilul = TashilulAmtsilahAdapter.usiaHilalJam(
+            hasil: hasilTashilul, ijtimakUtc: ijtimakTashilulUtc, lat: lokasi.lat, lng: lokasi.lng,
+            elevasiM: (lokasi.elevasiM ?? 0).toDouble(), utcOffset: lokasi.utcOffset!,
+          );
           hilalTashilul = (
-            memenuhi: hasilTashilul.memenuhiKriteria(HijriService.kriteriaAktif,
-                usiaHilalJam: hasilTashilul.ghurubMatahariJam - ijtimakJamDesimal),
+            memenuhi: hasilTashilul.memenuhiKriteria(HijriService.kriteriaAktif, usiaHilalJam: usiaTashilul),
             tinggiHilal: hasilTashilul.tinggiHilalMari,
             elongasi: hasilTashilul.elongasi,
-            usiaHilalJam: hasilTashilul.ghurubMatahariJam - ijtimakJamDesimal,
+            usiaHilalJam: usiaTashilul,
           );
         } catch (_) {
           // Kolom Tashilul cuma tidak muncul utk baris ini kalau gagal.

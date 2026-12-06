@@ -105,3 +105,38 @@ untuk ini — otomatis.
 **Kalau build gagal:** klik langkah yang gagal di log Actions untuk melihat
 pesan errornya, lalu kirimkan pesan error tersebut ke saya — saya bantu
 diagnosis dari sini.
+
+## Keystore rilis (tanda tangan APK) — WAJIB sejak Des 2026
+
+Tanpa keystore tetap, `flutter build apk --release` menandatangani APK dengan
+debug keystore milik runner GitHub yang berganti-ganti, sehingga HP menolak
+update ("App not installed as package conflicts with an existing package").
+
+Langkah build "Pasang keystore rilis TETAP" membaca 4 GitHub Secrets:
+
+| Secret | Isi |
+|---|---|
+| `ANDROID_KEYSTORE_BASE64` | isi file `.jks` dalam base64 (satu baris) |
+| `ANDROID_KEYSTORE_PASSWORD` | kata sandi keystore |
+| `ANDROID_KEY_ALIAS` | alias kunci (mis. `falak-upload`) |
+| `ANDROID_KEY_PASSWORD` | kata sandi kunci |
+
+Isi di GitHub: Settings → Secrets and variables → Actions → New repository secret.
+Build gagal dengan pesan jelas bila salah satu belum diisi.
+
+Membuat keystore sendiri (bila perlu, butuh Java/keytool):
+
+```
+keytool -genkeypair -keystore falak-upload.jks -alias falak-upload -keyalg RSA -keysize 2048 -validity 10950
+# Linux/Mac:
+base64 -w0 falak-upload.jks > ANDROID_KEYSTORE_BASE64.txt
+# Windows (PowerShell):
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("falak-upload.jks")) > ANDROID_KEYSTORE_BASE64.txt
+```
+
+**Simpan cadangan keystore + kata sandinya.** Kalau hilang, semua pengguna
+harus uninstall lagi untuk update berikutnya. Jangan commit `.jks` ke repo.
+
+Setelah keystore baru dipasang pertama kali: pengguna yang sudah memasang APK
+lama harus **uninstall sekali**, lalu pasang APK baru. Update berikutnya lancar.
+Bila memakai Shorebird, buat `release` baru (patch lama terikat APK lama).

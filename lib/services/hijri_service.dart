@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'dart:math';
 import 'package:flutter/services.dart' show rootBundle;
 import 'as_syahru_service.dart';
+import 'hisab_detail.dart' show cekKriteriaImkanRukyat;
+import 'meeus_hisab_service.dart';
 
 /// Pilihan kriteria imkan rukyat (ambang batas lolos/tidaknya hilal),
 /// TERPISAH dari mesin hitung posisi bulan/matahari itu sendiri --
@@ -160,7 +162,6 @@ class HijriService {
 
   static double _sind(double x) => sin(x * pi / 180);
   static double _cosd(double x) => cos(x * pi / 180);
-  static double _tand(double x) => tan(x * pi / 180);
   static double _asind(double x) => asin(x.clamp(-1.0, 1.0)) * 180 / pi;
   static double _atan2d(double y, double x) => atan2(y, x) * 180 / pi;
 
@@ -298,32 +299,6 @@ class HijriService {
     return (decl, ra);
   }
 
-  static (double decl, double ra) _moonEquatorial(double jd) {
-    final T = (jd - 2451545.0) / 36525.0;
-    final Lp = _mod(218.3164477 + 481267.88123421 * T - 0.0015786 * T * T, 360);
-    final D = _mod(297.8501921 + 445267.1114034 * T - 0.0018819 * T * T, 360);
-    final M = _mod(357.5291092 + 35999.0502909 * T - 0.0001536 * T * T, 360);
-    final Mp = _mod(134.9633964 + 477198.8675055 * T + 0.0087414 * T * T, 360);
-    final F = _mod(93.2720950 + 483202.0175233 * T - 0.0036539 * T * T, 360);
-
-    final lon = Lp +
-        6.288774 * _sind(Mp) +
-        1.274027 * _sind(2 * D - Mp) +
-        0.658314 * _sind(2 * D) +
-        0.213618 * _sind(2 * Mp) -
-        0.185116 * _sind(M) -
-        0.114332 * _sind(2 * F);
-    final lat = 5.128122 * _sind(F) +
-        0.280602 * _sind(Mp + F) +
-        0.277693 * _sind(Mp - F) +
-        0.173237 * _sind(2 * D - F);
-
-    const eps = 23.4392911;
-    final ra = _atan2d(_sind(lon) * _cosd(eps) - _tand(lat) * _sind(eps), _cosd(lon));
-    final decl = _asind(_sind(lat) * _cosd(eps) + _cosd(lat) * _sind(eps) * _sind(lon));
-    return (decl, ra);
-  }
-
   static double _altitude(double decl, double lat, double hourAngleDeg) {
     return _asind(_sind(lat) * _sind(decl) + _cosd(lat) * _cosd(decl) * _cosd(hourAngleDeg));
   }
@@ -423,23 +398,27 @@ class HijriService {
       altM = hasilAsSyahru.tinggiHilalMari;
       elongasi = hasilAsSyahru.elongasi;
     } else {
-      final jd = _julianDay(maghribUtc);
-      final (declS, raS) = _sunEquatorial(jd);
-      final (declM, raM) = _moonEquatorial(jd);
-      final haM = _hourAngleFromRa(jd, raM, lng);
-      altM = _altitude(declM, lat, haM);
-
-      final cosElong = (_sind(declS) * _sind(declM) + _cosd(declS) * _cosd(declM) * _cosd(raS - raM))
-          .clamp(-1.0, 1.0);
-      elongasi = acos(cosElong) * 180 / pi;
+      // Jean Meeus: pakai MeeusHisabService (tinggi MAR'I + elongasi), mesin
+      // YANG SAMA dgn tab "Jean Meeus" di layar Hisab. Sebelumnya di sini
+      // dipakai tinggi geosentrik tanpa parallaks/refraksi, sehingga
+      // Kalender/Home bisa beda sehari dari layar Hisab di dekat ambang 3°.
+      final hasilMeeus = MeeusHisabService.hitung(
+        ijtimakUtc: ijtimakUtc,
+        lat: lat,
+        lng: lng,
+        elevasiM: elevasiM,
+        utcOffset: utcOffset,
+      );
+      altM = hasilMeeus.tinggiHilalMari;
+      elongasi = hasilMeeus.elongasi;
     }
 
-    final memenuhi = switch (kriteriaAktif) {
-      KriteriaImkanRukyat.mabims2021 => altM >= 3.0 && elongasi >= 6.4,
-      KriteriaImkanRukyat.irtifa2UsiaHilal6Jam => altM >= 2.0 && usiaHilalJam >= 6.0,
-      KriteriaImkanRukyat.irtifa2UsiaHilal8Jam => altM >= 2.0 && usiaHilalJam >= 8.0,
-      KriteriaImkanRukyat.irtifa2Saja => altM >= 2.0,
-    };
+    final memenuhi = cekKriteriaImkanRukyat(
+      kriteriaAktif,
+      tinggiMari: altM,
+      elongasi: elongasi,
+      usiaHilalJam: usiaHilalJam,
+    );
 
     return (memenuhi: memenuhi, tinggiHilal: altM, elongasi: elongasi, usiaHilalJam: usiaHilalJam);
   }

@@ -1001,6 +1001,93 @@ jobs:
               print("PERINGATAN: tidak ditemukan android/app/build.gradle(.kts)!")
           PYEOF
 
+      - name: Pasang keystore rilis TETAP (tanda tangan APK sama di setiap build)
+        # MASALAH (Des 2026): "App not installed as package conflicts with an
+        # existing package" saat update lewat banner. Penyebab: build.gradle
+        # bawaan `flutter create` menandatangani APK release dgn DEBUG
+        # keystore milik runner GitHub, yg dibuat ACAK tiap runner baru --
+        # jadi tiap build punya tanda tangan berbeda & Android menolak update.
+        # SOLUSI: keystore rilis tetap disimpan di GitHub Secrets:
+        #   ANDROID_KEYSTORE_BASE64  (isi file .jks, di-base64)
+        #   ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
+        # Cara membuatnya: lihat PANDUAN_GITHUB_ACTIONS.md bagian "Keystore".
+        # Build GAGAL dgn pesan jelas kalau secret belum diisi -- lebih baik
+        # daripada diam-diam merilis APK yg tidak bisa dipasang sbg update.
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KS_B64" ] || [ -z "$KS_PASS" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASS" ]; then
+            echo "::error::Secret keystore belum diisi (ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD). Lihat PANDUAN_GITHUB_ACTIONS.md bagian Keystore."
+            exit 1
+          fi
+          echo "$KS_B64" | base64 --decode > android/app/upload-keystore.jks
+          {
+            echo "storePassword=$KS_PASS"
+            echo "keyPassword=$KEY_PASS"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "storeFile=upload-keystore.jks"
+          } > android/key.properties
+          echo "Sidik jari sertifikat (harus SAMA di setiap build):"
+          keytool -list -v -keystore android/app/upload-keystore.jks -storepass "$KS_PASS" -alias "$KEY_ALIAS" | grep -E "SHA256|SHA-256" || true
+          python3 << 'PYEOF'
+          import pathlib, re
+
+          MARKER = "CI: signing release tetap"
+          blok_kts = '''
+              // --- CI: signing release tetap (key.properties dari GitHub Secrets) ---
+              signingConfigs {
+                  create("release") {
+                      val props = java.util.Properties()
+                      props.load(java.io.FileInputStream(rootProject.file("key.properties")))
+                      keyAlias = props["keyAlias"] as String
+                      keyPassword = props["keyPassword"] as String
+                      storeFile = file(props["storeFile"] as String)
+                      storePassword = props["storePassword"] as String
+                  }
+              }
+          '''
+          blok_groovy = '''
+              // --- CI: signing release tetap (key.properties dari GitHub Secrets) ---
+              signingConfigs {
+                  release {
+                      def props = new Properties()
+                      props.load(new FileInputStream(rootProject.file("key.properties")))
+                      keyAlias props['keyAlias']
+                      keyPassword props['keyPassword']
+                      storeFile file(props['storeFile'])
+                      storePassword props['storePassword']
+                  }
+              }
+          '''
+
+          def sisip(text, blok, pakai_release):
+              if MARKER in text:
+                  return text
+              # Blok signingConfigs harus SEBELUM buildTypes.
+              text, n = re.subn(r'(\n[ \t]*buildTypes\s*\{)', lambda m: "\n" + blok.rstrip() + m.group(1), text, count=1)
+              if n != 1:
+                  raise SystemExit("GAGAL: blok buildTypes tidak ditemukan di build.gradle")
+              # Ganti signing debug -> release di buildTypes.release.
+              text, n = re.subn(r'signingConfig\s*=?\s*signingConfigs\.(getByName\("debug"\)|debug)', pakai_release, text)
+              if n == 0:
+                  raise SystemExit("GAGAL: baris signingConfig debug tidak ditemukan -- template flutter create berubah?")
+              return text
+
+          kts = pathlib.Path("android/app/build.gradle.kts")
+          groovy = pathlib.Path("android/app/build.gradle")
+          if kts.exists():
+              kts.write_text(sisip(kts.read_text(), blok_kts, 'signingConfig = signingConfigs.getByName("release")'))
+              print("build.gradle.kts: signing release tetap dipasang.")
+          elif groovy.exists():
+              groovy.write_text(sisip(groovy.read_text(), blok_groovy, 'signingConfig signingConfigs.release'))
+              print("build.gradle: signing release tetap dipasang.")
+          else:
+              raise SystemExit("GAGAL: android/app/build.gradle(.kts) tidak ditemukan")
+          PYEOF
+
       - name: Matikan lint vital release (crash lint di camera_android_camerax)
         # Build #109 gagal di ':camera_android_camerax:lintVitalAnalyzeRelease'
         # dgn "Unexpected failure during lint analysis (this is a bug in lint
