@@ -240,14 +240,15 @@ class HisabTashilulAmtsilahService {
   /// Derajat yang dipakai MEMBACA tabel Daqaiqut Tafawut (perbaikan
   /// alfin, Des 2026 -- sama dgn Excel v4_41, Python
   /// `_derajat_baca_tafawut`, Dart paket `derajatBacaTafawut`):
-  ///   1. detik > 30  -> menit + 1
-  ///   2. menit (hasil langkah 1) > 30 -> derajat + 1
-  ///   3. tepat 30 TIDAK naik; buruj tidak berubah.
+  ///   1. detik >= 30 (30 ke atas) -> menit + 1
+  ///   2. menit (hasil langkah 1) >= 30 -> derajat + 1
+  ///   3. buruj tidak berubah.
+  /// (Koreksi alfin: "30 ke atas", bukan "di atas 30".)
   /// Hasil boleh 30 (baris 30 ada di tabel kitab & di data_tabel.json).
-  /// Contoh: 5b 7° 32' 32" -> 8; 7° 30' 32" -> 8; 7° 30' 29" -> 7.
+  /// Contoh: 5b 7° 32' 32" -> 8; 7° 30' 29" -> 8; 7° 29' 29" -> 7; 7° 29' 30" -> 8.
   static int derajatBacaTafawut(num derajat, num menit, num detik) {
-    final menit2 = menit + (detik > 30 ? 1 : 0);
-    return derajat.toInt() + (menit2 > 30 ? 1 : 0);
+    final menit2 = menit + (detik >= 30 ? 1 : 0);
+    return derajat.toInt() + (menit2 >= 30 ? 1 : 0);
   }
 
   /// Lookup T11 (koreksi tafawut) -- tabel dakaik_tafawut cuma 1 angka per

@@ -8,16 +8,21 @@ file `Tashil_Hisab_Awal_Bulan_Fix_PETA_ALUR_v4_41.xlsx`, paket `tashil_awal_bula
 apa adanya (`floor`), menit & detik diabaikan.
 
 ## Aturan yang benar
-1. Jika detik > 30, menit + 1.
-2. Jika menit hasil langkah 1 > 30, derajat + 1.
-3. Tepat 30 tidak naik. Buruj tidak berubah.
+1. Jika detik 30 ke atas (>= 30), menit + 1.
+2. Jika menit hasil langkah 1 30 ke atas (>= 30), derajat + 1.
+3. Buruj tidak berubah.
+
+(Koreksi alfin 6 Des 2026: "30 ke atas", bukan "di atas 30". Versi awal
+memakai > 30.)
 4. Buruj & derajat hasilnya dipakai membaca tabel (derajat boleh 30).
 
 | Buruj | Derajat | Menit | Detik | Dibaca |
 |---|---|---|---|---|
 | 5 | 7 | 32 | 32 | buruj 5, derajat 8 |
 | 5 | 7 | 30 | 32 | buruj 5, derajat 8 |
-| 5 | 7 | 30 | 29 | buruj 5, derajat 7 |
+| 5 | 7 | 30 | 29 | buruj 5, derajat 8 |
+| 5 | 7 | 29 | 30 | buruj 5, derajat 8 |
+| 5 | 7 | 29 | 29 | buruj 5, derajat 7 |
 
 Basis pembacaan = baris 10 (wasath matahari [buruj, derajat, menit, detik]),
 **bukan** wasath_syams setelah dhamimah.
@@ -37,8 +42,7 @@ Basis pembacaan = baris 10 (wasath matahari [buruj, derajat, menit, detik]),
 
 ## Uji
 - `test/hisab_tashilul_amtsilah_service_test.dart`, grup "Derajat baca tabel
-  Daqaiqut Tafawut": tiga contoh di atas + menit 29 detik > 30, detik tepat 30,
-  derajat 29 → 30.
+  Daqaiqut Tafawut": contoh di atas + derajat 29 → 30.
 - Uji contoh kitab yang sudah ada tetap lulus; uji isi tabel (baris 30 & buruj 7 derajat 23–26); seluruh `flutter test` lulus (46 uji).
 - Repo aplikasi ini **tidak punya** golden test massal Tashil (yang ada di proyek
   Tashil terpisah), jadi tidak ada golden yang perlu diregenerasi di sini.

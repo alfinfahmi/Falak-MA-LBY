@@ -111,12 +111,16 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       _HalamanOnboarding(
         gambar: ClipRRect(
           borderRadius: BorderRadius.circular(28),
-          child: Image.asset('assets/images/app_icon.png', width: 120, height: 120,
+          child: Image.asset('assets/images/app_icon.png',
+              width: 120,
+              height: 120,
               errorBuilder: (_, __, ___) => const Icon(Icons.explore_rounded, size: 96, color: AppColors.gold)),
         ),
         judul: 'Selamat datang di Falak MA-LBY',
         isi: "Aplikasi falak Lajnah Falakiyah Ma'had 'Aly Lirboyo: waktu shalat, arah kiblat, "
             'kalender Hijriah, dan hisab awal bulan dengan berbagai metode.',
+        // Permintaan alfin (Des 2026): keterangan masa uji coba.
+        pemberitahuan: const _KotakUjiCoba(),
         tombolUtama: 'Mulai',
         onUtama: _lanjut,
       ),
@@ -192,6 +196,7 @@ class _HalamanOnboarding extends StatelessWidget {
   final String judul;
   final String isi;
   final String? catatan;
+  final Widget? pemberitahuan;
   final String tombolUtama;
   final VoidCallback onUtama;
   final String? tombolKedua;
@@ -203,6 +208,7 @@ class _HalamanOnboarding extends StatelessWidget {
     required this.judul,
     required this.isi,
     this.catatan,
+    this.pemberitahuan,
     required this.tombolUtama,
     required this.onUtama,
     this.tombolKedua,
@@ -214,50 +220,108 @@ class _HalamanOnboarding extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final warnaTeksSekunder = isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 32),
-      child: Column(
-        children: [
-          const Spacer(flex: 3),
-          gambar,
-          const SizedBox(height: 32),
-          Text(judul,
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold, height: 1.3)),
-          const SizedBox(height: 14),
-          Text(isi, textAlign: TextAlign.center, style: TextStyle(fontSize: 14, height: 1.5, color: warnaTeksSekunder)),
-          if (catatan != null) ...[
-            const SizedBox(height: 14),
-            Text(catatan!,
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 13, height: 1.4, color: Colors.deepOrange.shade400)),
-          ],
-          const Spacer(flex: 4),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: AppColors.emerald,
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-              ),
-              onPressed: sibuk ? null : onUtama,
-              child: sibuk
-                  ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                  : Text(tombolUtama, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
-            ),
-          ),
-          SizedBox(
-            height: 52,
-            child: tombolKedua == null
-                ? null
-                : TextButton(
-                    onPressed: sibuk ? null : onKedua,
-                    child: Text(tombolKedua!, style: const TextStyle(fontWeight: FontWeight.bold)),
+    // Bisa digulir di layar pendek (kotak keterangan uji coba menambah
+    // tinggi); di layar biasa Spacer tetap menata posisi seperti semula.
+    return LayoutBuilder(
+        builder: (context, constraints) => SingleChildScrollView(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                child: IntrinsicHeight(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 32),
+                    child: Column(
+                      children: [
+                        const Spacer(flex: 3),
+                        gambar,
+                        const SizedBox(height: 32),
+                        Text(judul,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold, height: 1.3)),
+                        const SizedBox(height: 14),
+                        Text(isi,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(fontSize: 14, height: 1.5, color: warnaTeksSekunder)),
+                        if (pemberitahuan != null) ...[
+                          const SizedBox(height: 20),
+                          pemberitahuan!,
+                        ],
+                        if (catatan != null) ...[
+                          const SizedBox(height: 14),
+                          Text(catatan!,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(fontSize: 13, height: 1.4, color: Colors.deepOrange.shade400)),
+                        ],
+                        const Spacer(flex: 4),
+                        SizedBox(
+                          width: double.infinity,
+                          child: FilledButton(
+                            style: FilledButton.styleFrom(
+                              backgroundColor: AppColors.emerald,
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(vertical: 14),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                            ),
+                            onPressed: sibuk ? null : onUtama,
+                            child: sibuk
+                                ? const SizedBox(
+                                    width: 20,
+                                    height: 20,
+                                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                                : Text(tombolUtama, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
+                          ),
+                        ),
+                        SizedBox(
+                          height: 52,
+                          child: tombolKedua == null
+                              ? null
+                              : TextButton(
+                                  onPressed: sibuk ? null : onKedua,
+                                  child: Text(tombolKedua!, style: const TextStyle(fontWeight: FontWeight.bold)),
+                                ),
+                        ),
+                        const SizedBox(height: 8),
+                      ],
+                    ),
                   ),
+                ),
+              ),
+            ));
+  }
+}
+
+/// Kotak keterangan masa uji coba di halaman sambutan.
+class _KotakUjiCoba extends StatelessWidget {
+  const _KotakUjiCoba();
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final warnaTeks = isDark ? AppColors.textDark : AppColors.textLight;
+    Widget baris(IconData ikon, String teks) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 3),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(ikon, size: 17, color: AppColors.gold),
+              const SizedBox(width: 8),
+              Expanded(child: Text(teks, style: TextStyle(fontSize: 13, height: 1.4, color: warnaTeks))),
+            ],
           ),
-          const SizedBox(height: 8),
+        );
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+      decoration: BoxDecoration(
+        color: AppColors.gold.withOpacity(isDark ? 0.12 : 0.10),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.gold.withOpacity(0.6)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          baris(Icons.science_outlined, 'Aplikasi ini masih dalam tahap uji coba.'),
+          baris(Icons.feedback_outlined, 'Silakan kirim masukan bila menemukan kesalahan atau punya saran.'),
+          baris(Icons.block_rounded, 'Belum boleh disebarluaskan.'),
         ],
       ),
     );

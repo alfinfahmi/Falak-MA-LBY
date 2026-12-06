@@ -82,6 +82,10 @@ Acuan: alur sambutan aplikasi lain (sambutan → izin lokasi → izin notifikasi
   Tombol Lewati / Nanti saja tersedia. Muncul sekali saja (Hive box
   `onboarding`, kunci `selesai_v1`), termasuk sekali untuk pengguna lama
   setelah update.
+- Halaman sambutan memuat kotak keterangan (permintaan alfin): "Aplikasi ini
+  masih dalam tahap uji coba", "Silakan kirim masukan bila menemukan kesalahan
+  atau punya saran", "Belum boleh disebarluaskan". Halaman bisa digulir di
+  layar pendek supaya tidak terpotong.
 - `lib/screens/splash_screen.dart`: arahkan ke Onboarding bila belum pernah;
   teks splash lama "Koordinat Kec. Tashil" diganti "Falak MA-LBY".
 

@@ -12,26 +12,26 @@ import 'package:pencari_kecamatan/services/hisab_tashilul_amtsilah_service.dart'
 ///   Elongasi = 14°29'21,2''
 void main() {
   // Perbaikan alfin (Des 2026): pembacaan tabel Daqaiqut Tafawut memakai
-  // pembulatan bertingkat (detik>30 -> menit+1, menit>30 -> derajat+1;
-  // tepat 30 tidak naik; buruj tetap). Tiga contoh resmi + kasus tepi.
+  // pembulatan bertingkat "30 ke atas" (detik>=30 -> menit+1, menit>=30 ->
+  // derajat+1; buruj tetap).
   group('Derajat baca tabel Daqaiqut Tafawut', () {
-    test('5b 7d 32m 32s -> derajat 8', () {
+    test('7d 32m 32s -> derajat 8', () {
       expect(HisabTashilulAmtsilahService.derajatBacaTafawut(7, 32, 32), 8);
     });
-    test('5b 7d 30m 32s -> derajat 8 (detik naikkan menit jadi 31)', () {
+    test('7d 30m 32s -> derajat 8', () {
       expect(HisabTashilulAmtsilahService.derajatBacaTafawut(7, 30, 32), 8);
     });
-    test('5b 7d 30m 29s -> derajat 7 (menit tepat 30 tidak naik)', () {
-      expect(HisabTashilulAmtsilahService.derajatBacaTafawut(7, 30, 29), 7);
+    test('7d 30m 29s -> derajat 8 (menit tepat 30 ikut naik)', () {
+      expect(HisabTashilulAmtsilahService.derajatBacaTafawut(7, 30, 29), 8);
     });
-    test('kasus tepi: menit 29 detik >30 -> menit 30 -> tidak naik', () {
-      expect(HisabTashilulAmtsilahService.derajatBacaTafawut(7, 29, 45), 7);
+    test('7d 29m 30s -> derajat 8 (detik tepat 30 menaikkan menit jadi 30)', () {
+      expect(HisabTashilulAmtsilahService.derajatBacaTafawut(7, 29, 30), 8);
     });
-    test('kasus tepi: detik tepat 30 tidak menaikkan menit', () {
-      expect(HisabTashilulAmtsilahService.derajatBacaTafawut(7, 30, 30), 7);
+    test('7d 29m 29s -> derajat 7', () {
+      expect(HisabTashilulAmtsilahService.derajatBacaTafawut(7, 29, 29), 7);
     });
     test('derajat 29 bisa naik menjadi 30', () {
-      expect(HisabTashilulAmtsilahService.derajatBacaTafawut(29, 31, 0), 30);
+      expect(HisabTashilulAmtsilahService.derajatBacaTafawut(29, 30, 0), 30);
     });
   });
 
