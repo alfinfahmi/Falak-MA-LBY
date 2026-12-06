@@ -255,6 +255,9 @@ class _HisabAwalBulanScreenState extends State<HisabAwalBulanScreen> with Single
                     labelStyle: const TextStyle(color: Colors.white70, fontSize: 11),
                     floatingLabelStyle: const TextStyle(color: Colors.white, fontSize: 11),
                     isDense: true,
+                    // Matikan isian bawaan tema (abu terang di mode terang)
+                    // -- teks putih tidak terlihat di atasnya.
+                    filled: false,
                     enabledBorder: const UnderlineInputBorder(borderSide: BorderSide(color: Colors.white38)),
                     focusedBorder: const UnderlineInputBorder(borderSide: BorderSide(color: AppColors.gold)),
                   ),
@@ -266,12 +269,14 @@ class _HisabAwalBulanScreenState extends State<HisabAwalBulanScreen> with Single
                 child: DropdownButtonFormField<int>(
                   initialValue: _bulanHDipilih,
                   dropdownColor: AppColors.primaryLight,
+                  iconEnabledColor: Colors.white70,
                   style: const TextStyle(color: Colors.white, fontSize: 13),
                   decoration: const InputDecoration(
                     labelText: 'Bulan',
                     labelStyle: TextStyle(color: Colors.white70, fontSize: 11),
                     floatingLabelStyle: TextStyle(color: Colors.white, fontSize: 11),
                     isDense: true,
+                    filled: false,
                     enabledBorder: UnderlineInputBorder(borderSide: BorderSide(color: Colors.white38)),
                     focusedBorder: UnderlineInputBorder(borderSide: BorderSide(color: AppColors.gold)),
                   ),
@@ -288,12 +293,14 @@ class _HisabAwalBulanScreenState extends State<HisabAwalBulanScreen> with Single
             initialValue: _kriteria,
             isExpanded: true,
             dropdownColor: AppColors.primaryLight,
+            iconEnabledColor: Colors.white70,
             style: const TextStyle(color: Colors.white, fontSize: 13),
             decoration: const InputDecoration(
               labelText: 'Kriteria Imkan Rukyat',
               labelStyle: TextStyle(color: Colors.white70, fontSize: 11),
               floatingLabelStyle: TextStyle(color: Colors.white, fontSize: 11),
               isDense: true,
+              filled: false,
               enabledBorder: UnderlineInputBorder(borderSide: BorderSide(color: Colors.white38)),
               focusedBorder: UnderlineInputBorder(borderSide: BorderSide(color: AppColors.gold)),
             ),
@@ -844,13 +851,21 @@ class _HisabAwalBulanScreenState extends State<HisabAwalBulanScreen> with Single
             ],
           ),
           const SizedBox(height: 10),
+          // Koreksi pengguna: elongasi dipecah Hakiki / Mar'i, sejajar
+          // dgn tinggi hilal Hakiki / Mar'i.
           Row(
             children: [
-              Expanded(child: _statHilal('Hakiki', hasil.tinggiHilalHakiki, warna)),
+              Expanded(child: _statHilal('Tinggi Hakiki', hasil.tinggiHilalHakiki, warna)),
               const SizedBox(width: 10),
-              Expanded(child: _statHilal("Mar'i", hasil.tinggiHilalMari, warna)),
+              Expanded(child: _statHilal("Tinggi Mar'i", hasil.tinggiHilalMari, warna)),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(child: _statHilal('Elongasi Hakiki', hasil.elongasi, warna)),
               const SizedBox(width: 10),
-              Expanded(child: _statHilal('Elongasi', hasil.elongasi, warna)),
+              Expanded(child: _statHilal("Elongasi Mar'i", hasil.elongasiMari, warna)),
             ],
           ),
           const SizedBox(height: 8),

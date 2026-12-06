@@ -431,6 +431,7 @@ class _DetailScreenState extends State<DetailScreen> {
               builder: (_) => CompassFullscreenScreen(
                 bearingDerajat: bearingKiblat,
                 namaLokasi: data.kecamatan,
+                lokasi: data,
               ),
             ));
           },

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../services/app_data_service.dart';
 import '../theme/app_theme.dart';
 import 'home_screen.dart';
+import 'onboarding_screen.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -19,10 +20,14 @@ class _SplashScreenState extends State<SplashScreen> {
 
   Future<void> _init() async {
     await AppDataService.instance.load();
+    // Tampilan awal (sambutan + izin) hanya saat pertama kali dipasang.
+    final sudahOnboarding = await OnboardingScreen.sudahSelesai();
 
     if (!mounted) return;
     Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (_) => const HomeScreen()),
+      MaterialPageRoute(
+        builder: (_) => sudahOnboarding ? const HomeScreen() : const OnboardingScreen(),
+      ),
     );
   }
 
@@ -37,7 +42,7 @@ class _SplashScreenState extends State<SplashScreen> {
             const Icon(Icons.mosque_rounded, color: AppColors.gold, size: 72),
             const SizedBox(height: 16),
             const Text(
-              'Koordinat Kec.\nTashil',
+              'Falak MA-LBY',
               textAlign: TextAlign.center,
               style: TextStyle(
                 color: Colors.white,

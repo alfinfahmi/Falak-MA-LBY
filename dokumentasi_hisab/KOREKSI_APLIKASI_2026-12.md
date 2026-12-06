@@ -1,0 +1,101 @@
+# Koreksi Aplikasi — Desember 2026
+
+Sumber: dokumen "Koreksi Aplikasi.docx" dari alfin (6 Des 2026), berisi
+tangkapan layar aplikasi saat ini dan acuan dari aplikasi falak lain.
+Versi aplikasi dinaikkan ke **1.0.18+19**.
+
+## 1. Beranda: kartu jam & kalender berlatar hijau
+Koreksi: "Background warna hijau, warna font menyesuaikan" (kartu WIB/Istiwa'
+dan kalender di Home).
+
+- `lib/widgets/waktu_clock_widget.dart`: latar `AppColors.emerald` (sama
+  dengan kartu waktu shalat), jam WIB putih, Istiwa' emas muda, label putih
+  transparan. Sama di mode terang & gelap.
+- `lib/widgets/mini_calendar_widget.dart`: latar hijau; angka putih, Ahad
+  merah muda (#FFB3B2), Jumat hijau muda (#8ED6AA), hari ini tetap kotak emas
+  dengan teks gelap; tanggal Hijriah & pasaran putih transparan.
+
+## 2. Kolom input Hisab tidak terlihat di mode terang
+Penyebab: kolom Tahun H / Bulan / Kriteria Imkan Rukyat di header hijau
+mewarisi `inputDecorationTheme` (isian abu sangat terang di mode terang),
+sementara teksnya putih.
+Perbaikan (`lib/screens/hisab_awal_bulan_screen.dart`): `filled: false` di
+ketiga kolom + ikon panah dropdown putih.
+
+## 3. Elongasi Hakiki / Mar'i
+Koreksi: "Mungkin perlu ditambahkan, elongasi Hak/Mar."
+
+- `HasilHisabDetail.elongasiMari` (`lib/services/hisab_detail.dart`): elongasi
+  toposentrik (dari pengamat). Elongasi lama = **hakiki (geosentrik)** dan
+  tetap dipakai kriteria MABIMS 2021 (kriteria resmi memakai elongasi
+  geosentrik).
+- Cara hitung: tinggi bulan toposentrik = hakiki − HP·cos(hakiki), HP =
+  0,2666666/0,2725 (sama dengan rumus tinggi mar'i). Pengurangan akibat
+  parallaks = E(horizon, tinggi hakiki) − E(horizon, tinggi toposentrik), dengan
+  cos E = sin hS·sin hB + cos hS·cos hB·cos(AzB − AzS). Elongasi mar'i =
+  elongasi hakiki metode − pengurangan itu. Dengan cara ini mar'i selalu sejalan
+  dengan hakiki metode masing-masing (Meeus memakai konvensi azimut/tinggi
+  matahari yang sedikit berbeda, selisih 0,2° bila dihitung langsung dari horizon).
+- Kartu "Keadaan Hilal" kini 2 baris: Tinggi Hakiki / Tinggi Mar'i dan
+  Elongasi Hakiki / Elongasi Mar'i.
+- Contoh (Sya'ban 1448, Badas Kediri): Ephemeris hakiki 6,926° → mar'i
+  5,954°; Meeus 6,943° → 5,971°; As-Syahru 7,028° → 6,056°.
+- Uji: `test/elongasi_mari_test.dart`.
+- **Belum divalidasi** terhadap angka elongasi toposentrik resmi (Kemenag/BMKG).
+
+## 4. Kompas Kiblat
+Acuan: kompas kiblat aplikasi lain (kotak info, piringan berskala, tombol
+Kiblat/By Azimut, Rashdul Kiblat hari ini).
+
+- `lib/widgets/qibla_compass.dart`: opsi `tampilanLengkap` — skala tiap 2°,
+  angka derajat tiap 30°, penanda Ka'bah di tepi piringan, segitiga emas tetap
+  di atas (arah hadap HP); callback `onHeadingChanged`. Kompas kecil di Detail
+  tidak berubah.
+- `lib/screens/compass_fullscreen_screen.dart` (ditulis ulang):
+  - Kotak info: Posisi Device (live), Kiblat (derajat + mata angin), Jarak ke
+    Ka'bah, petunjuk "Putar N° ke kanan/kiri" atau "Sudah lurus" (toleransi 3°,
+    HP bergetar sekali saat lurus).
+  - Tombol **Kiblat** / **By Azimut** (masukkan azimut bebas 0–360°).
+  - **Rashdul Kiblat hari ini** (rumus Tashilul Amtsilah yang sama dengan
+    Kalkulator).
+  - Pemanggil (Home & Detail) kini mengirim `lokasi` untuk jarak & rashdul.
+
+## 5. Widget layar HP
+Acuan: pilihan widget aplikasi lain (jadwal shalat daftar, kalender bulanan).
+
+- Dua widget baru: **Jadwal Shalat** (8 waktu hari ini, waktu berikutnya
+  disorot) dan **Kalender Bulan Ini** (kisi Masehi + Hijriah).
+- Semua widget berlatar hijau bersudut membulat; nama widget di daftar
+  launcher kini jelas (Jam WIB & Istiwa', Waktu Shalat Berikutnya, Tanggal
+  Hari Ini, Jadwal Shalat, Kalender Bulan Ini).
+- Dart: `HomeWidgetSyncService._sinkronJadwal`, `_sinkronKalenderBulan`.
+  Native: langkah workflow "Buat 5 Widget Android Home Screen".
+- Generator diuji pada struktur folder tiruan (semua XML valid). **Kotlin belum
+  dikompilasi / diuji di HP** — wajib dicek di build APK berikutnya.
+
+## 6. Tampilan awal saat pertama dipasang
+Acuan: alur sambutan aplikasi lain (sambutan → izin lokasi → izin notifikasi).
+
+- `lib/screens/onboarding_screen.dart`: 3 halaman (web: 2, tanpa notifikasi).
+  Izin lokasi via geolocator; izin notifikasi via
+  `AdzanNotificationService.aktifkan()` (sekaligus menyalakan notifikasi adzan).
+  Tombol Lewati / Nanti saja tersedia. Muncul sekali saja (Hive box
+  `onboarding`, kunci `selesai_v1`), termasuk sekali untuk pengguna lama
+  setelah update.
+- `lib/screens/splash_screen.dart`: arahkan ke Onboarding bila belum pernah;
+  teks splash lama "Koordinat Kec. Tashil" diganti "Falak MA-LBY".
+
+## Belum dikerjakan (perlu keputusan)
+- Tata letak Beranda gaya aplikasi acuan (baris tombol ikon + menu "Fitur
+  Lain" berbentuk kisi) — di dokumen hanya berupa tangkapan layar tanpa
+  keterangan, jadi belum diubah.
+
+## Pengujian
+- `flutter analyze`: tidak ada error (peringatan yang tersisa sudah ada sebelumnya).
+- `flutter test`: semua lulus, termasuk uji baru elongasi mar'i dan layar kompas.
+- Tampilan kartu Home, kompas, dan onboarding dicek lewat render uji (golden).
+
+## Masih perlu diuji di HP
+- Widget baru (kompilasi Kotlin, tampilan di launcher).
+- Getaran & petunjuk "sudah lurus" di kompas dengan sensor sungguhan.
+- Alur izin onboarding di Android 13+ (izin notifikasi).

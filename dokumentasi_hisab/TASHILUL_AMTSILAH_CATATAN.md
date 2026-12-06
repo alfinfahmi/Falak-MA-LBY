@@ -528,3 +528,7 @@ selisih hari `hariIjtimakLokal(30)` - hari hisab.
 Belum dikompilasi (tidak ada Flutter di sesi ini).
 - Urutan tab Hisab Awal Bulan (permintaan pengguna): Tashilul Amtsilah,
   As-Syahru, Ephemeris, Jean Meeus, Meeus Presisi Tinggi (`_metodeList`).
+
+
+## Pembaruan Des 2026
+Pembacaan tabel Daqaiqut Tafawut kini memakai pembulatan bertingkat (detik>30 → menit, menit>30 → derajat). Lihat `TAFAWUT_PEMBULATAN_BERTINGKAT.md`.

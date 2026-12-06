@@ -1,7 +1,7 @@
 name: pencari_kecamatan
 description: "Falak MA-LBY — Falak Ma'had Aly Lirboyo — LF Ma'had 'Aly Lirboyo & MHM Kediri"
 publish_to: "none"
-version: 1.0.17+18
+version: 1.0.19+20
 
 environment:
   sdk: ">=3.3.0 <4.0.0"

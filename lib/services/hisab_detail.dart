@@ -51,6 +51,46 @@ class HasilHisabDetail {
     required this.jarakAzimutMatahariBulan,
   });
 
+  /// Elongasi MAR'I (toposentrik) -- jarak sudut pusat bulan-matahari
+  /// dilihat dari PENGAMAT di permukaan bumi, bukan dari pusat bumi.
+  /// Ditambahkan atas koreksi pengguna ("perlu ditambahkan elongasi
+  /// Hak/Mar"). Elongasi [elongasi] yang sudah ada = HAKIKI (geosentrik),
+  /// dan tetap itu yang dipakai kriteria MABIMS 2021 (kriteria resmi
+  /// memakai elongasi geosentrik).
+  ///
+  /// Cara hitung (sama untuk semua metode, cukup dari data yang sudah ada):
+  ///   - tinggi bulan toposentrik = hakiki - parallaks, parallaks =
+  ///     HP·cos(hakiki) dengan HP = 0,2666666/0,2725 (nilai yang sama
+  ///     seperti di [koreksiHakikiKeMarI], supaya konsisten dgn tinggi mar'i);
+  ///   - tinggi matahari = [tinggiMatahariSaatTerbenam] (parallaks
+  ///     matahari ~9" diabaikan);
+  ///   - cos E = sin hS·sin hB + cos hS·cos hB·cos(AzB − AzS);
+  ///   - yang diambil hanya PENGURANGAN akibat parallaks (E dgn tinggi
+  ///     hakiki − E dgn tinggi toposentrik), lalu dikurangkan dari
+  ///     [elongasi] metode itu sendiri. Dengan begitu elongasi mar'i
+  ///     selalu sejalan dgn elongasi hakiki metode yg sama, walau tiap
+  ///     metode punya konvensi azimut/tinggi matahari sedikit berbeda
+  ///     (Ephemeris: hasilnya identik dgn rumus langsung).
+  double get elongasiMari {
+    const hp = 0.266666666 / 0.2725;
+    final hBulanToposentrik = tinggiHilalHakiki - hp * cos(tinggiHilalHakiki * pi / 180);
+    final pengurangan = _elongasiHorizon(tinggiHilalHakiki) - _elongasiHorizon(hBulanToposentrik);
+    return elongasi - pengurangan;
+  }
+
+  double _elongasiHorizon(double tinggiBulan) {
+    double r(double x) => x * pi / 180;
+    final hS = tinggiMatahariSaatTerbenam;
+    final cosE = sin(r(hS)) * sin(r(tinggiBulan)) +
+        cos(r(hS)) * cos(r(tinggiBulan)) * cos(r(azimutBulan - azimutMatahari));
+    return acos(cosE.clamp(-1.0, 1.0)) * 180 / pi;
+  }
+
+  /// Elongasi HAKIKI dihitung ulang dari koordinat horizon (tinggi hakiki
+  /// + azimut) -- HANYA untuk uji konsistensi [elongasiMari] (selisihnya
+  /// dgn [elongasi] menunjukkan apakah azimut/tinggi tiap metode sejalan).
+  double get elongasiHakikiDariHorizon => _elongasiHorizon(tinggiHilalHakiki);
+
   /// Kriteria MABIMS 2021 dievaluasi terhadap tinggi hilal MAR'I (bukan
   /// hakiki) -- ini yang secara metodologis benar untuk kriteria imkan
   /// rukyat, karena MAR'I adalah tinggi yang sungguhan teramati mata.

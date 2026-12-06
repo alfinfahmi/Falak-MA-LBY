@@ -139,7 +139,6 @@ class _WaktuClockWidgetState extends State<WaktuClockWidget> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     final String jamWib;
     if (_format24Jam) {
@@ -161,9 +160,11 @@ class _WaktuClockWidgetState extends State<WaktuClockWidget> {
       margin: const EdgeInsets.fromLTRB(14, 10, 14, 4),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       decoration: BoxDecoration(
-        color: isDark ? AppColors.surfaceDark : AppColors.surfaceLight,
+        // Koreksi pengguna: latar hijau (selaras kartu waktu shalat di
+        // bawahnya), teks putih/emas menyesuaikan -- sama di mode terang
+        // maupun gelap.
+        color: AppColors.emerald,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: isDark ? Colors.white12 : Colors.black.withOpacity(0.06)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -174,22 +175,22 @@ class _WaktuClockWidgetState extends State<WaktuClockWidget> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('WIB', style: TextStyle(fontSize: 11, color: isDark ? Colors.grey.shade400 : Colors.grey.shade600, fontWeight: FontWeight.w600)),
+                    Text('WIB', style: TextStyle(fontSize: 11, color: Colors.white70, fontWeight: FontWeight.w600)),
                     const SizedBox(height: 2),
-                    Text(jamWib, style: TextStyle(fontSize: _format24Jam ? 22 : 18, fontWeight: FontWeight.bold, color: isDark ? AppColors.textDark : AppColors.textLight)),
+                    Text(jamWib, style: TextStyle(fontSize: _format24Jam ? 22 : 18, fontWeight: FontWeight.bold, color: Colors.white)),
                   ],
                 ),
               ),
-              Container(width: 1, height: 36, color: isDark ? Colors.white12 : Colors.black12),
+              Container(width: 1, height: 36, color: Colors.white24),
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.only(left: 16),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Istiwa\'', style: TextStyle(fontSize: 11, color: isDark ? Colors.grey.shade400 : Colors.grey.shade600, fontWeight: FontWeight.w600)),
+                      Text('Istiwa\'', style: TextStyle(fontSize: 11, color: Colors.white70, fontWeight: FontWeight.w600)),
                       const SizedBox(height: 2),
-                      Text(istiwa, style: TextStyle(fontSize: _format24Jam ? 22 : 17, fontWeight: FontWeight.bold, color: AppColors.gold)),
+                      Text(istiwa, style: TextStyle(fontSize: _format24Jam ? 22 : 17, fontWeight: FontWeight.bold, color: AppColors.goldLight)),
                     ],
                   ),
                 ),
@@ -205,12 +206,12 @@ class _WaktuClockWidgetState extends State<WaktuClockWidget> {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
-                  color: isDark ? Colors.white.withOpacity(0.06) : Colors.black.withOpacity(0.04),
+                  color: Colors.white.withOpacity(0.10),
                   borderRadius: BorderRadius.circular(9999),
                 ),
                 child: Text(
                   _format24Jam ? '24 jam  \u2022  ganti ke 12 jam' : '12 jam  \u2022  ganti ke 24 jam',
-                  style: TextStyle(fontSize: 10.5, color: isDark ? Colors.grey.shade400 : Colors.grey.shade600),
+                  style: const TextStyle(fontSize: 10.5, color: Colors.white70),
                 ),
               ),
             ),

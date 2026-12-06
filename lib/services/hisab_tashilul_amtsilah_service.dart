@@ -237,14 +237,29 @@ class HisabTashilulAmtsilahService {
 
   static const _kunciBesaran = ['ws_matahari', 'khas_matahari', 'ws_bulan', 'khas_bulan', 'simpul_bulan'];
 
+  /// Derajat yang dipakai MEMBACA tabel Daqaiqut Tafawut (perbaikan
+  /// alfin, Des 2026 -- sama dgn Excel v4_41, Python
+  /// `_derajat_baca_tafawut`, Dart paket `derajatBacaTafawut`):
+  ///   1. detik > 30  -> menit + 1
+  ///   2. menit (hasil langkah 1) > 30 -> derajat + 1
+  ///   3. tepat 30 TIDAK naik; buruj tidak berubah.
+  /// Hasil boleh 30 (baris 30 ada di tabel kitab & di data_tabel.json).
+  /// Contoh: 5b 7° 32' 32" -> 8; 7° 30' 32" -> 8; 7° 30' 29" -> 7.
+  static int derajatBacaTafawut(num derajat, num menit, num detik) {
+    final menit2 = menit + (detik > 30 ? 1 : 0);
+    return derajat.toInt() + (menit2 > 30 ? 1 : 0);
+  }
+
   /// Lookup T11 (koreksi tafawut) -- tabel dakaik_tafawut cuma 1 angka per
   /// sel (bukan sexagesimal), dan Excel pakai MATCH APPROXIMATE (bukan
-  /// interpolasi linear).
-  int _lookupTafawut(int burjMatahari, double derajatMatahari) {
+  /// interpolasi linear). Basis pembacaan = baris 10 (wasath matahari
+  /// [buruj, derajat, menit, detik]), BUKAN wasath_syams setelah dhamimah.
+  int _lookupTafawut(List<num> row10WsMatahari) {
     final tabel = _data!['dakaik_tafawut'] as Map<String, dynamic>;
-    final derajatBulat = derajatMatahari.floor().clamp(0, 29);
-    final baris = tabel[derajatBulat.toString()] as List;
-    return (baris[burjMatahari] as num).toInt();
+    final burj = row10WsMatahari[0].toInt();
+    final derajatBaca = derajatBacaTafawut(row10WsMatahari[1], row10WsMatahari[2], row10WsMatahari[3]).clamp(0, 30);
+    final baris = tabel[derajatBaca.toString()] as List;
+    return (baris[burj] as num).toInt();
   }
 
   /// Lookup dakaik_saah (menit->[menit,detik] per besaran) -- dipakai
@@ -290,9 +305,7 @@ class HisabTashilulAmtsilahService {
       );
     }
 
-    final burjMatahari = row10['ws_matahari']![0].toInt();
-    final derajatMatahari = row10['ws_matahari']![1].toDouble();
-    final t11 = _lookupTafawut(burjMatahari, derajatMatahari);
+    final t11 = _lookupTafawut(row10['ws_matahari']!);
     final tandaT11 = t11 < 0 ? -1 : 1;
 
     final n12 = (112 - bujurLokasi) / 15;

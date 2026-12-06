@@ -1,3 +1,5 @@
+import 'dart:io';
+import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pencari_kecamatan/services/hisab_tashilul_amtsilah_service.dart';
 
@@ -9,6 +11,41 @@ import 'package:pencari_kecamatan/services/hisab_tashilul_amtsilah_service.dart'
 ///   Tinggi hilal hakiki = 13°14'28,45'', mar'i = 12°1'52,82''
 ///   Elongasi = 14°29'21,2''
 void main() {
+  // Perbaikan alfin (Des 2026): pembacaan tabel Daqaiqut Tafawut memakai
+  // pembulatan bertingkat (detik>30 -> menit+1, menit>30 -> derajat+1;
+  // tepat 30 tidak naik; buruj tetap). Tiga contoh resmi + kasus tepi.
+  group('Derajat baca tabel Daqaiqut Tafawut', () {
+    test('5b 7d 32m 32s -> derajat 8', () {
+      expect(HisabTashilulAmtsilahService.derajatBacaTafawut(7, 32, 32), 8);
+    });
+    test('5b 7d 30m 32s -> derajat 8 (detik naikkan menit jadi 31)', () {
+      expect(HisabTashilulAmtsilahService.derajatBacaTafawut(7, 30, 32), 8);
+    });
+    test('5b 7d 30m 29s -> derajat 7 (menit tepat 30 tidak naik)', () {
+      expect(HisabTashilulAmtsilahService.derajatBacaTafawut(7, 30, 29), 7);
+    });
+    test('kasus tepi: menit 29 detik >30 -> menit 30 -> tidak naik', () {
+      expect(HisabTashilulAmtsilahService.derajatBacaTafawut(7, 29, 45), 7);
+    });
+    test('kasus tepi: detik tepat 30 tidak menaikkan menit', () {
+      expect(HisabTashilulAmtsilahService.derajatBacaTafawut(7, 30, 30), 7);
+    });
+    test('derajat 29 bisa naik menjadi 30', () {
+      expect(HisabTashilulAmtsilahService.derajatBacaTafawut(29, 31, 0), 30);
+    });
+  });
+
+  // Isi tabel dicocokkan dgn Excel v4_41 (Data!BP6:CB36): baris 30 ada,
+  // dan buruj 7 derajat 23-26 bernilai -15 (aset lama keliru +15).
+  test('data_tabel.json: tabel tafawut 0-30 sesuai Excel v4_41', () {
+    final d = jsonDecode(File('assets/data/tashilul/data_tabel.json').readAsStringSync()) as Map<String, dynamic>;
+    final t = d['dakaik_tafawut'] as Map<String, dynamic>;
+    expect(t['30'], [-1, -4, 2, 6, 2, -8, -16, -14, -1, 11, 14, 7]);
+    for (final deg in ['23', '24', '25', '26']) {
+      expect((t[deg] as List)[7], -15, reason: 'derajat $deg buruj 7');
+    }
+  });
+
   const lintang = -7.7130861;
   const bujurLokasi = 112.205775;
   const zonaWaktu = 7.0;

@@ -53,6 +53,7 @@ class _KompasKiblatCardWidgetState extends State<KompasKiblatCardWidget> {
                 builder: (_) => CompassFullscreenScreen(
                   bearingDerajat: bearing!,
                   namaLokasi: lokasi!.kecamatan,
+                  lokasi: lokasi,
                 ),
               ));
             },
