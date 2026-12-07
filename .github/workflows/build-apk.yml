@@ -1282,7 +1282,7 @@ jobs:
           gh release create "$TAG" \
             "$APK_PATH" \
             --title "Falak MA-LBY $TAG" \
-            --notes "Build otomatis dari commit ${GITHUB_SHA::7} (LF Ma'had 'Aly Lirboyo -- MHM Kediri)."
+            --notes "Build otomatis dari commit ${GITHUB_SHA::7} (Lajnah Falakiyah)."
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -1364,7 +1364,7 @@ jobs:
               text = re.sub(r'<title>[^<]*</title>', '<title>Falak MA-LBY</title>', text)
               text = re.sub(
                   r'<meta name="description" content="[^"]*">',
-                  '<meta name="description" content="Pencarian koordinat presisi seluruh kecamatan Indonesia -- Lajnah Falakiyah Ma\'had \'Aly Lirboyo.">',
+                  '<meta name="description" content="Pencarian koordinat presisi seluruh kecamatan Indonesia -- Lajnah Falakiyah.">',
                   text,
               )
               text = re.sub(
@@ -1380,9 +1380,9 @@ jobs:
           p2 = pathlib.Path("web/manifest.json")
           if p2.exists():
               data = json.loads(p2.read_text())
-              data["name"] = "Falak MA-LBY – Falak Ma'had Aly Lirboyo: Hisab, Shalat & Kiblat"
+              data["name"] = "Falak MA-LBY – Lajnah Falakiyah: Hisab, Shalat & Kiblat"
               data["short_name"] = "Falak MA-LBY"
-              data["description"] = "Pencarian koordinat presisi seluruh kecamatan Indonesia -- Lajnah Falakiyah Ma'had 'Aly Lirboyo."
+              data["description"] = "Pencarian koordinat presisi seluruh kecamatan Indonesia -- Lajnah Falakiyah."
               data["background_color"] = "#0D5C3A"
               data["theme_color"] = "#0D5C3A"
               p2.write_text(json.dumps(data, indent=4))

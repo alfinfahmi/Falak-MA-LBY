@@ -674,7 +674,7 @@ class _HisabAwalBulanScreenState extends State<HisabAwalBulanScreen> with Single
           ),
           const SizedBox(height: 8),
           Text(
-            'Dihitung oleh LF Ma\'had \'Aly Lirboyo -- MHM Kediri. Kriteria: ${_kriteria.label}. '
+            'Dihitung oleh Lajnah Falakiyah. Kriteria: ${_kriteria.label}. '
             'Penetapan resmi Ramadhan/Syawal/Dzulhijjah '
             'tetap menunggu sidang isbat.',
             style: TextStyle(fontSize: 10.5, color: Colors.grey.shade600, height: 1.5),

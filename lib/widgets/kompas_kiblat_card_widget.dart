@@ -63,7 +63,7 @@ class _KompasKiblatCardWidgetState extends State<KompasKiblatCardWidget> {
         decoration: BoxDecoration(
           color: isDark ? AppColors.surfaceDark : AppColors.surfaceLight,
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: isDark ? Colors.white12 : Colors.black.withOpacity(0.06)),
+          border: Border.all(color: (isDark ? AppColors.primaryDark : AppColors.emerald).withOpacity(0.35)),
         ),
         child: Row(
           children: [

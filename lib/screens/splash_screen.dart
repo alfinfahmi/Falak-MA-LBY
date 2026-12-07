@@ -57,7 +57,7 @@ class _SplashScreenState extends State<SplashScreen> {
             const Padding(
               padding: EdgeInsets.only(bottom: 8),
               child: Text(
-                "LF Ma'had 'Aly Lirboyo — MHM Kediri",
+                "Lajnah Falakiyah",
                 style: TextStyle(
                   color: AppColors.goldLight,
                   fontSize: 11,

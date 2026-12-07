@@ -116,7 +116,7 @@ Future<_HasilGeocoding?> _cobaNominatim(double lat, double lng) async {
     );
     final response = await http.get(
       url,
-      headers: {'User-Agent': 'AplikasiFalak-LFLirboyo/1.0'},
+      headers: {'User-Agent': 'FalakMA-LBY/1.0'},
     ).timeout(const Duration(seconds: 6));
 
     if (response.statusCode != 200) return null;

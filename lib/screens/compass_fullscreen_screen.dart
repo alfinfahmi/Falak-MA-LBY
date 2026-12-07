@@ -289,7 +289,7 @@ class _CompassFullscreenScreenState extends State<CompassFullscreenScreen> {
                   ),
                   const SizedBox(height: 10),
                   const Text(
-                    "LF Ma'had 'Aly Lirboyo — MHM Kediri",
+                    "Lajnah Falakiyah",
                     style: TextStyle(color: AppColors.goldLight, fontSize: 11, fontStyle: FontStyle.italic),
                   ),
                 ],

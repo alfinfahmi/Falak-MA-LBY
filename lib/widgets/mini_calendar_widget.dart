@@ -12,10 +12,6 @@ const _namaBulanMiniKalender = {
 // Ahad di kolom pertama (indeks 0), sesuai contoh acuan pengguna.
 const _namaHariMiniKalender = ['Ahad', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 const _angkaArabMini = ['\u0660', '\u0661', '\u0662', '\u0663', '\u0664', '\u0665', '\u0666', '\u0667', '\u0668', '\u0669'];
-// Warna khusus di atas latar hijau (AppColors.emerald) -- merah/hijau
-// biasa tidak terbaca di atas hijau tua.
-const _merahDiHijau = Color(0xFFFFB3B2);
-const _hijauMudaDiHijau = Color(0xFF8ED6AA);
 String _keAngkaArabMini(int n) => n.toString().split('').map((d) => _angkaArabMini[int.parse(d)]).join();
 
 /// Kalender bulan berjalan, ringkas -- tampilan utama Home. Menampilkan
@@ -47,6 +43,7 @@ class _MiniCalendarWidgetState extends State<MiniCalendarWidget> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final sekarang = DateTime.now();
     final hari1BulanIni = DateTime(sekarang.year, sekarang.month, 1);
     final jumlahHari = DateTime(sekarang.year, sekarang.month + 1, 0).day;
@@ -67,10 +64,9 @@ class _MiniCalendarWidgetState extends State<MiniCalendarWidget> {
         margin: const EdgeInsets.fromLTRB(14, 8, 14, 4),
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          // Koreksi pengguna: latar hijau, warna teks menyesuaikan
-          // (putih; Ahad merah muda, Jumat hijau muda; hari ini emas).
-          color: AppColors.emerald,
+          color: isDark ? AppColors.surfaceDark : AppColors.surfaceLight,
           borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: (isDark ? AppColors.primaryDark : AppColors.emerald).withOpacity(0.35)),
         ),
         child: Column(
           children: [
@@ -79,9 +75,9 @@ class _MiniCalendarWidgetState extends State<MiniCalendarWidget> {
               children: [
                 Text(
                   '${_namaBulanMiniKalender[sekarang.month]} ${sekarang.year}',
-                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white),
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: isDark ? AppColors.primaryDark : AppColors.emerald),
                 ),
-                const Icon(Icons.chevron_right_rounded, color: Colors.white70, size: 20),
+                Icon(Icons.chevron_right_rounded, color: isDark ? Colors.grey.shade400 : Colors.grey.shade600, size: 20),
               ],
             ),
             const SizedBox(height: 10),
@@ -97,10 +93,10 @@ class _MiniCalendarWidgetState extends State<MiniCalendarWidget> {
                         fontSize: 10,
                         fontWeight: FontWeight.w600,
                         color: iniAhad
-                            ? _merahDiHijau
+                            ? Colors.red.shade300
                             : iniJumat
-                                ? _hijauMudaDiHijau
-                                : Colors.white70,
+                                ? (isDark ? AppColors.primaryDark : AppColors.emerald)
+                                : (isDark ? Colors.grey.shade500 : Colors.grey.shade500),
                       ),
                     ),
                   ),
@@ -135,13 +131,13 @@ class _MiniCalendarWidgetState extends State<MiniCalendarWidget> {
                   } else if (iniHariIni) {
                     warnaAngka = AppColors.textLight; // teks gelap -- kontras lebih baik di atas lingkaran emas
                   } else if (iniAhad) {
-                    warnaAngka = _merahDiHijau;
+                    warnaAngka = Colors.red.shade300;
                   } else if (iniJumat) {
-                    warnaAngka = _hijauMudaDiHijau;
+                    warnaAngka = isDark ? AppColors.primaryDark : AppColors.emerald;
                   } else {
-                    warnaAngka = Colors.white;
+                    warnaAngka = isDark ? AppColors.textDark : AppColors.textLight;
                   }
-                  const warnaKecil = Colors.white60;
+                  final warnaKecil = isDark ? Colors.grey.shade500 : Colors.grey.shade500;
 
                   return Expanded(
                     child: Padding(

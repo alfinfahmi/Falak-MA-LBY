@@ -12,7 +12,7 @@ class WatermarkFooter extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Center(
         child: Text(
-          "LF Ma'had 'Aly Lirboyo — MHM Kediri",
+          "Lajnah Falakiyah",
           style: TextStyle(
             fontSize: 11,
             fontStyle: FontStyle.italic,

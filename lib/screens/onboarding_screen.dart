@@ -117,7 +117,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               errorBuilder: (_, __, ___) => const Icon(Icons.explore_rounded, size: 96, color: AppColors.gold)),
         ),
         judul: 'Selamat datang di Falak MA-LBY',
-        isi: "Aplikasi falak Lajnah Falakiyah Ma'had 'Aly Lirboyo: waktu shalat, arah kiblat, "
+        isi: "Aplikasi falak Lajnah Falakiyah: waktu shalat, arah kiblat, "
             'kalender Hijriah, dan hisab awal bulan dengan berbagai metode.',
         // Permintaan alfin (Des 2026): keterangan masa uji coba.
         pemberitahuan: const _KotakUjiCoba(),

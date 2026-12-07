@@ -103,3 +103,15 @@ Acuan: alur sambutan aplikasi lain (sambutan → izin lokasi → izin notifikasi
 - Widget baru (kompilasi Kotlin, tampilan di launcher).
 - Getaran & petunjuk "sudah lurus" di kompas dengan sensor sungguhan.
 - Alur izin onboarding di Android 13+ (izin notifikasi).
+
+## Pembaruan 7 Des 2026 (permintaan alfin)
+- **Identitas sementara:** semua teks "LF Ma'had 'Aly Lirboyo -- MHM Kediri" /
+  "Ma'had 'Aly Lirboyo" diganti "Lajnah Falakiyah" (footer, splash, layar
+  sambutan, kompas, catatan kriteria di layar Hisab, PDF jadwal, deskripsi
+  pubspec, judul/deskripsi web & catatan rilis di workflow, User-Agent geocoding).
+  Tidak diubah: nama aplikasi "Falak MA-LBY", ID aplikasi `com.lflirboyo...`
+  (wajib tetap agar update masuk), dan fitur "Jarak ke Lirboyo" di Detail.
+- **Beranda kurang hijau:** hanya kartu waktu shalat yang berlatar hijau. Kartu
+  jam dan kalender kembali netral (surface) dengan aksen hijau: garis tepi hijau
+  tipis, label WIB/Istiwa' dan nama bulan hijau, Istiwa' emas, Ahad merah,
+  Jumat hijau, hari ini kotak emas. Kartu Kompas Kiblat ikut bertepi hijau tipis.

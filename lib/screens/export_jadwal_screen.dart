@@ -310,7 +310,7 @@ class _ExportJadwalScreenState extends State<ExportJadwalScreen> {
                       ),
                     ],
                   ),
-                  pw.Text("Lajnah Falakiyah\nMa'had 'Aly Lirboyo",
+                  pw.Text("Lajnah Falakiyah",
                       textAlign: pw.TextAlign.right,
                       style: pw.TextStyle(fontSize: 9, color: warnaAbuTeks, fontStyle: pw.FontStyle.italic)),
                 ],
@@ -340,7 +340,7 @@ class _ExportJadwalScreenState extends State<ExportJadwalScreen> {
               mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
               children: [
                 pw.Text(
-                  "LF Ma'had 'Aly Lirboyo -- MHM Kediri",
+                  "Lajnah Falakiyah",
                   style: pw.TextStyle(fontSize: 7.5, color: warnaAbuTeks, fontWeight: pw.FontWeight.bold),
                 ),
                 pw.Text('Halaman ${context.pageNumber} / ${context.pagesCount}',
