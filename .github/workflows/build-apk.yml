@@ -245,143 +245,253 @@ jobs:
           (RES / "layout").mkdir(parents=True, exist_ok=True)
           (RES / "xml").mkdir(parents=True, exist_ok=True)
 
+          # ================= GAYA WIDGET (7 Des 2026) =================
+          # Masukan alfin: widget harus sesuai tampilan aplikasi baru (latar
+          # terang, hijau tidak dominan, kalender gaya cetak, identitas Lajnah
+          # Falakiyah) dan isinya ikut menyesuaikan ukuran widget. Caranya:
+          # baris memakai layout_weight (mengisi tinggi widget) dan teks memakai
+          # autoSize (Android 8+; versi lebih lama memakai ukuran maksimum).
+          HIJAU = "#0D5C3A"
+          MERAH = "#B3261E"
+          COKLAT = "#3B2A2A"
+          GELAP = "#1B1C1A"
+          ABU = "#6E6A64"
+          EMAS = "#D4AF37"
+          EMAS_TUA = "#8A6D00"
+
+          def ukur(mn, mx):
+              return (f'android:autoSizeTextType="uniform" android:autoSizeMinTextSize="{mn}sp" '
+                      f'android:autoSizeMaxTextSize="{mx}sp" android:autoSizeStepGranularity="1sp"')
+
+          (RES / "drawable").mkdir(parents=True, exist_ok=True)
+          (RES / "drawable" / "widget_bg.xml").write_text('''<?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+              <solid android:color="#F7FFFFFF" />
+              <stroke android:width="1dp" android:color="#550D5C3A" />
+              <corners android:radius="18dp" />
+          </shape>
+          ''')
+          (RES / "drawable" / "widget_row_highlight.xml").write_text('''<?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+              <solid android:color="#1F0D5C3A" />
+              <corners android:radius="8dp" />
+          </shape>
+          ''')
+          (RES / "drawable" / "widget_hari_ini.xml").write_text('''<?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+              <solid android:color="#40D4AF37" />
+              <stroke android:width="1.5dp" android:color="#FFD4AF37" />
+              <corners android:radius="7dp" />
+          </shape>
+          ''')
+          for nama, warna in [("ahad", MERAH), ("jumat", HIJAU), ("biasa", COKLAT)]:
+              (RES / "drawable" / f"widget_hari_{nama}.xml").write_text(f'''<?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+              <solid android:color="{warna}" />
+              <corners android:radius="6dp" />
+          </shape>
+          ''')
+
+          FOOTER = f'''
+              <TextView
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:gravity="end"
+                  android:text="Lajnah Falakiyah"
+                  android:textColor="#8C0D5C3A"
+                  android:textSize="8sp"
+                  android:textStyle="italic" />'''
+
           # ================= LAYOUT: widget_jam.xml =================
-          (RES / "layout" / "widget_jam.xml").write_text('''<?xml version="1.0" encoding="utf-8"?>
+          def kolom_jam(label, view):
+              return f'''
+                  <LinearLayout
+                      android:layout_width="0dp"
+                      android:layout_height="match_parent"
+                      android:layout_weight="1"
+                      android:orientation="vertical">
+                      <TextView
+                          android:layout_width="match_parent"
+                          android:layout_height="wrap_content"
+                          android:text="{label}"
+                          android:textColor="{ABU}"
+                          android:textSize="10sp" />{view}
+                  </LinearLayout>'''
+
+          clock_wib = f'''
+                      <TextClock
+                          android:id="@+id/clock_wib"
+                          android:layout_width="match_parent"
+                          android:layout_height="0dp"
+                          android:layout_weight="1"
+                          android:gravity="center_vertical"
+                          android:maxLines="1"
+                          android:format12Hour="HH:mm:ss"
+                          android:format24Hour="HH:mm:ss"
+                          android:textColor="{HIJAU}"
+                          android:textStyle="bold"
+                          {ukur(12, 40)} />'''
+          istiwa = f'''
+                      <TextView
+                          android:id="@+id/text_istiwa"
+                          android:layout_width="match_parent"
+                          android:layout_height="0dp"
+                          android:layout_weight="1"
+                          android:gravity="center_vertical"
+                          android:maxLines="1"
+                          android:text="--:--:--"
+                          android:textColor="{EMAS_TUA}"
+                          android:textStyle="bold"
+                          {ukur(12, 40)} />'''
+          (RES / "layout" / "widget_jam.xml").write_text(f'''<?xml version="1.0" encoding="utf-8"?>
           <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
               android:id="@+id/widget_jam_root"
               android:layout_width="match_parent"
               android:layout_height="match_parent"
               android:orientation="vertical"
-              android:background="#0D5B3E"
+              android:background="@drawable/widget_bg"
               android:padding="12dp">
               <TextView
                   android:id="@+id/label_lokasi"
                   android:layout_width="match_parent"
                   android:layout_height="wrap_content"
-                  android:textColor="#CCFFFFFF"
-                  android:textSize="10sp"
+                  android:textColor="{GELAP}"
+                  android:textSize="11sp"
+                  android:textStyle="bold"
                   android:maxLines="1"
                   android:ellipsize="end" />
               <LinearLayout
                   android:layout_width="match_parent"
-                  android:layout_height="wrap_content"
-                  android:layout_marginTop="4dp"
-                  android:orientation="horizontal">
-                  <LinearLayout
-                      android:layout_width="0dp"
-                      android:layout_height="wrap_content"
-                      android:layout_weight="1"
-                      android:orientation="vertical">
-                      <TextView
-                          android:layout_width="wrap_content"
-                          android:layout_height="wrap_content"
-                          android:text="WIB"
-                          android:textColor="#99FFFFFF"
-                          android:textSize="10sp" />
-                      <TextClock
-                          android:id="@+id/clock_wib"
-                          android:layout_width="wrap_content"
-                          android:layout_height="wrap_content"
-                          android:format12Hour="HH:mm:ss"
-                          android:format24Hour="HH:mm:ss"
-                          android:textColor="#FFFFFF"
-                          android:textSize="18sp"
-                          android:textStyle="bold" />
-                  </LinearLayout>
-                  <LinearLayout
-                      android:layout_width="0dp"
-                      android:layout_height="wrap_content"
-                      android:layout_weight="1"
-                      android:orientation="vertical">
-                      <TextView
-                          android:layout_width="wrap_content"
-                          android:layout_height="wrap_content"
-                          android:text="Istiwa'"
-                          android:textColor="#99FFFFFF"
-                          android:textSize="10sp" />
-                      <TextView
-                          android:id="@+id/text_istiwa"
-                          android:layout_width="wrap_content"
-                          android:layout_height="wrap_content"
-                          android:text="--:--:--"
-                          android:textColor="#FFD700"
-                          android:textSize="18sp"
-                          android:textStyle="bold" />
-                  </LinearLayout>
+                  android:layout_height="0dp"
+                  android:layout_weight="1"
+                  android:layout_marginTop="2dp"
+                  android:orientation="horizontal">{kolom_jam("WIB", clock_wib)}{kolom_jam("Istiwa'", istiwa)}
               </LinearLayout>
           </LinearLayout>
           ''')
 
           # ================= LAYOUT: widget_shalat.xml =================
-          (RES / "layout" / "widget_shalat.xml").write_text('''<?xml version="1.0" encoding="utf-8"?>
+          (RES / "layout" / "widget_shalat.xml").write_text(f'''<?xml version="1.0" encoding="utf-8"?>
           <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
               android:id="@+id/widget_shalat_root"
               android:layout_width="match_parent"
               android:layout_height="match_parent"
               android:orientation="vertical"
-              android:background="#0D5B3E"
-              android:padding="12dp"
-              android:gravity="center_vertical">
+              android:background="@drawable/widget_bg"
+              android:padding="12dp">
               <TextView
                   android:id="@+id/label_lokasi_shalat"
                   android:layout_width="match_parent"
                   android:layout_height="wrap_content"
-                  android:textColor="#CCFFFFFF"
+                  android:textColor="{ABU}"
                   android:textSize="10sp"
                   android:maxLines="1"
                   android:ellipsize="end" />
               <TextView
                   android:id="@+id/text_nama_shalat"
-                  android:layout_width="wrap_content"
-                  android:layout_height="wrap_content"
-                  android:layout_marginTop="4dp"
+                  android:layout_width="match_parent"
+                  android:layout_height="0dp"
+                  android:layout_weight="1.2"
+                  android:gravity="center_vertical"
+                  android:maxLines="1"
                   android:text="--"
-                  android:textColor="#FFFFFF"
-                  android:textSize="20sp"
-                  android:textStyle="bold" />
+                  android:textColor="{HIJAU}"
+                  android:textStyle="bold"
+                  {ukur(12, 44)} />
               <TextView
                   android:id="@+id/text_jam_shalat"
-                  android:layout_width="wrap_content"
-                  android:layout_height="wrap_content"
+                  android:layout_width="match_parent"
+                  android:layout_height="0dp"
+                  android:layout_weight="1"
+                  android:gravity="center_vertical"
+                  android:maxLines="1"
                   android:text="--:--"
-                  android:textColor="#FFD700"
-                  android:textSize="16sp" />
+                  android:textColor="{GELAP}"
+                  android:textStyle="bold"
+                  {ukur(11, 36)} />
           </LinearLayout>
           ''')
 
-          # ================= LAYOUT: widget_kalender.xml =================
-          (RES / "layout" / "widget_kalender.xml").write_text('''<?xml version="1.0" encoding="utf-8"?>
+          # ================= LAYOUT: widget_kalender.xml (tanggal hari ini) =================
+          (RES / "layout" / "widget_kalender.xml").write_text(f'''<?xml version="1.0" encoding="utf-8"?>
           <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
               android:id="@+id/widget_kalender_root"
               android:layout_width="match_parent"
               android:layout_height="match_parent"
-              android:orientation="vertical"
-              android:background="#0D5B3E"
-              android:padding="12dp"
-              android:gravity="center_vertical">
-              <TextView
-                  android:id="@+id/text_tanggal_masehi"
-                  android:layout_width="wrap_content"
-                  android:layout_height="wrap_content"
-                  android:text="--"
-                  android:textColor="#CCFFFFFF"
-                  android:textSize="11sp" />
-              <TextView
-                  android:id="@+id/text_tanggal_hijri"
-                  android:layout_width="wrap_content"
-                  android:layout_height="wrap_content"
-                  android:layout_marginTop="2dp"
-                  android:text="--"
-                  android:textColor="#FFFFFF"
-                  android:textSize="16sp"
-                  android:textStyle="bold" />
-              <TextView
-                  android:id="@+id/text_pasaran"
-                  android:layout_width="wrap_content"
-                  android:layout_height="wrap_content"
-                  android:text="--"
-                  android:textColor="#FFD700"
-                  android:textSize="11sp" />
+              android:orientation="horizontal"
+              android:background="@drawable/widget_bg"
+              android:padding="10dp">
+              <LinearLayout
+                  android:id="@+id/kal_kotak_hari"
+                  android:layout_width="0dp"
+                  android:layout_height="match_parent"
+                  android:layout_weight="0.9"
+                  android:orientation="vertical"
+                  android:background="@drawable/widget_hari_biasa"
+                  android:padding="6dp">
+                  <TextView
+                      android:id="@+id/text_nama_hari"
+                      android:layout_width="match_parent"
+                      android:layout_height="0dp"
+                      android:layout_weight="0.6"
+                      android:gravity="center"
+                      android:maxLines="1"
+                      android:text="--"
+                      android:textColor="#FFFFFF"
+                      android:textStyle="bold"
+                      {ukur(8, 22)} />
+                  <TextView
+                      android:id="@+id/text_tanggal_angka"
+                      android:layout_width="match_parent"
+                      android:layout_height="0dp"
+                      android:layout_weight="1.4"
+                      android:gravity="center"
+                      android:maxLines="1"
+                      android:text="--"
+                      android:textColor="#FFFFFF"
+                      android:textStyle="bold"
+                      {ukur(14, 72)} />
+              </LinearLayout>
+              <LinearLayout
+                  android:layout_width="0dp"
+                  android:layout_height="match_parent"
+                  android:layout_weight="1.6"
+                  android:layout_marginStart="10dp"
+                  android:orientation="vertical">
+                  <TextView
+                      android:id="@+id/text_tanggal_masehi"
+                      android:layout_width="match_parent"
+                      android:layout_height="0dp"
+                      android:layout_weight="1"
+                      android:gravity="center_vertical"
+                      android:maxLines="1"
+                      android:text="--"
+                      android:textColor="{GELAP}"
+                      android:textStyle="bold"
+                      {ukur(9, 22)} />
+                  <TextView
+                      android:id="@+id/text_tanggal_hijri"
+                      android:layout_width="match_parent"
+                      android:layout_height="0dp"
+                      android:layout_weight="1"
+                      android:gravity="center_vertical"
+                      android:maxLines="1"
+                      android:text="--"
+                      android:textColor="{HIJAU}"
+                      android:textStyle="bold"
+                      {ukur(9, 22)} />
+                  <TextView
+                      android:id="@+id/text_pasaran"
+                      android:layout_width="match_parent"
+                      android:layout_height="0dp"
+                      android:layout_weight="0.8"
+                      android:gravity="center_vertical"
+                      android:maxLines="1"
+                      android:text="--"
+                      android:textColor="{EMAS_TUA}"
+                      android:textStyle="bold"
+                      {ukur(8, 18)} />{FOOTER}
+              </LinearLayout>
           </LinearLayout>
           ''')
 
@@ -391,18 +501,180 @@ jobs:
           <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
               android:minWidth="{min_w}dp"
               android:minHeight="{min_h}dp"
+              android:minResizeWidth="110dp"
+              android:minResizeHeight="40dp"
               android:updatePeriodMillis="1800000"
               android:resizeMode="horizontal|vertical"
               android:previewImage="@mipmap/ic_launcher"
               android:widgetCategory="home_screen">
           </appwidget-provider>
           '''
-          (RES / "xml" / "widget_jam_info.xml").write_text(info_xml(180, 60).replace(
-              'android:widgetCategory="home_screen">', 'android:widgetCategory="home_screen"\n    android:initialLayout="@layout/widget_jam">'))
-          (RES / "xml" / "widget_shalat_info.xml").write_text(info_xml(180, 100).replace(
-              'android:widgetCategory="home_screen">', 'android:widgetCategory="home_screen"\n    android:initialLayout="@layout/widget_shalat">'))
-          (RES / "xml" / "widget_kalender_info.xml").write_text(info_xml(180, 90).replace(
-              'android:widgetCategory="home_screen">', 'android:widgetCategory="home_screen"\n    android:initialLayout="@layout/widget_kalender">'))
+          def tulis_info(nama, w, h, layout):
+              (RES / "xml" / nama).write_text(info_xml(w, h).replace(
+                  'android:widgetCategory="home_screen">', f'android:widgetCategory="home_screen"\n    android:initialLayout="@layout/{layout}">'))
+          tulis_info("widget_jam_info.xml", 180, 60, "widget_jam")
+          tulis_info("widget_shalat_info.xml", 110, 60, "widget_shalat")
+          tulis_info("widget_kalender_info.xml", 180, 60, "widget_kalender")
+          tulis_info("widget_jadwal_info.xml", 180, 180, "widget_jadwal")
+          tulis_info("widget_kalender_bulan_info.xml", 250, 250, "widget_kalender_bulan")
+
+          # ---------- LAYOUT: widget_jadwal.xml (daftar 8 waktu) ----------
+          baris_jadwal = ""
+          for i in range(8):
+              baris_jadwal += f'''
+              <LinearLayout
+                  android:id="@+id/jadwal_row_{i}"
+                  android:layout_width="match_parent"
+                  android:layout_height="0dp"
+                  android:layout_weight="1"
+                  android:orientation="horizontal"
+                  android:gravity="center_vertical"
+                  android:paddingStart="8dp"
+                  android:paddingEnd="8dp">
+                  <TextView
+                      android:id="@+id/jadwal_nama_{i}"
+                      android:layout_width="0dp"
+                      android:layout_height="match_parent"
+                      android:layout_weight="1"
+                      android:gravity="center_vertical"
+                      android:maxLines="1"
+                      android:text="--"
+                      android:textColor="{GELAP}"
+                      {ukur(8, 20)} />
+                  <TextView
+                      android:id="@+id/jadwal_jam_{i}"
+                      android:layout_width="0dp"
+                      android:layout_height="match_parent"
+                      android:layout_weight="0.8"
+                      android:gravity="center_vertical|end"
+                      android:maxLines="1"
+                      android:text="--:--"
+                      android:textColor="{GELAP}"
+                      android:textStyle="bold"
+                      {ukur(8, 20)} />
+              </LinearLayout>'''
+          (RES / "layout" / "widget_jadwal.xml").write_text(f'''<?xml version="1.0" encoding="utf-8"?>
+          <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+              android:id="@+id/widget_jadwal_root"
+              android:layout_width="match_parent"
+              android:layout_height="match_parent"
+              android:orientation="vertical"
+              android:background="@drawable/widget_bg"
+              android:padding="10dp">
+              <TextView
+                  android:id="@+id/jadwal_lokasi"
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:text="Jadwal Shalat"
+                  android:textColor="{HIJAU}"
+                  android:textSize="13sp"
+                  android:textStyle="bold"
+                  android:maxLines="1"
+                  android:ellipsize="end"
+                  android:paddingStart="8dp" />
+              <TextView
+                  android:id="@+id/jadwal_tanggal"
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:textColor="{ABU}"
+                  android:textSize="10sp"
+                  android:maxLines="1"
+                  android:ellipsize="end"
+                  android:paddingStart="8dp"
+                  android:layout_marginBottom="2dp" />{baris_jadwal}{FOOTER}
+          </LinearLayout>
+          ''')
+
+          # ---------- LAYOUT: widget_kalender_bulan.xml (kisi 6x7, gaya cetak) ----------
+          nama_hari = ["Ahad", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"]
+          latar_hari = ["ahad", "biasa", "biasa", "biasa", "biasa", "jumat", "biasa"]
+          kepala = ""
+          for k in range(7):
+              kepala += f'''
+                  <TextView
+                      android:layout_width="0dp"
+                      android:layout_height="match_parent"
+                      android:layout_weight="1"
+                      android:layout_marginStart="1.5dp"
+                      android:layout_marginEnd="1.5dp"
+                      android:background="@drawable/widget_hari_{latar_hari[k]}"
+                      android:gravity="center"
+                      android:maxLines="1"
+                      android:paddingStart="2dp"
+                      android:paddingEnd="2dp"
+                      android:text="{nama_hari[k]}"
+                      android:textColor="#FFFFFF"
+                      android:textStyle="bold"
+                      {ukur(6, 13)} />'''
+          kisi = ""
+          for r in range(6):
+              sel_xml = ""
+              for k in range(7):
+                  i = r * 7 + k
+                  sel_xml += f'''
+                  <TextView
+                      android:id="@+id/kal_cell_{i}"
+                      android:layout_width="0dp"
+                      android:layout_height="match_parent"
+                      android:layout_weight="1"
+                      android:layout_margin="1dp"
+                      android:gravity="center"
+                      android:maxLines="3"
+                      android:textColor="{GELAP}"
+                      android:lineSpacingMultiplier="0.85"
+                      {ukur(6, 20)} />'''
+              kisi += f'''
+              <LinearLayout
+                  android:id="@+id/kal_row_{r}"
+                  android:layout_width="match_parent"
+                  android:layout_height="0dp"
+                  android:layout_weight="1"
+                  android:orientation="horizontal">{sel_xml}
+              </LinearLayout>'''
+          (RES / "layout" / "widget_kalender_bulan.xml").write_text(f'''<?xml version="1.0" encoding="utf-8"?>
+          <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+              android:id="@+id/widget_kalbln_root"
+              android:layout_width="match_parent"
+              android:layout_height="match_parent"
+              android:orientation="vertical"
+              android:background="@drawable/widget_bg"
+              android:padding="10dp">
+              <LinearLayout
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:orientation="horizontal"
+                  android:gravity="center_vertical">
+                  <TextView
+                      android:id="@+id/kalbln_judul"
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:text="--"
+                      android:textColor="{HIJAU}"
+                      android:textSize="15sp"
+                      android:textStyle="bold" />
+                  <TextView
+                      android:id="@+id/kalbln_sub"
+                      android:layout_width="0dp"
+                      android:layout_height="wrap_content"
+                      android:layout_weight="1"
+                      android:layout_marginStart="8dp"
+                      android:gravity="end"
+                      android:text=""
+                      android:textColor="{EMAS_TUA}"
+                      android:textSize="10sp"
+                      android:textStyle="bold"
+                      android:maxLines="1"
+                      android:ellipsize="end" />
+              </LinearLayout>
+              <LinearLayout
+                  android:layout_width="match_parent"
+                  android:layout_height="20dp"
+                  android:layout_marginTop="4dp"
+                  android:layout_marginBottom="2dp"
+                  android:orientation="horizontal">{kepala}
+              </LinearLayout>{kisi}{FOOTER}
+          </LinearLayout>
+          ''')
 
           # ================= KOTLIN PROVIDERS =================
           (KOTLIN / "WidgetJamProvider.kt").write_text(f'''package {PKG}
@@ -425,10 +697,7 @@ jobs:
               ) {{
                   appWidgetIds.forEach {{ widgetId ->
                       val views = RemoteViews(context.packageName, R.layout.widget_jam)
-
-                      val lokasiLabel = widgetData.getString("jam_lokasi_label", "") ?: ""
-                      views.setTextViewText(R.id.label_lokasi, lokasiLabel)
-
+                      views.setTextViewText(R.id.label_lokasi, widgetData.getString("jam_lokasi_label", "") ?: "")
                       val offsetMenit = widgetData.getString("jam_istiwa_offset_menit", "0")?.toDoubleOrNull() ?: 0.0
                       val cal = Calendar.getInstance()
                       cal.add(Calendar.SECOND, (offsetMenit * 60).toInt())
@@ -437,10 +706,8 @@ jobs:
                           cal.get(Calendar.HOUR_OF_DAY), cal.get(Calendar.MINUTE), cal.get(Calendar.SECOND)
                       )
                       views.setTextViewText(R.id.text_istiwa, istiwaStr)
-
                       val pendingIntent = HomeWidgetLaunchIntent.getActivity(context, MainActivity::class.java)
                       views.setOnClickPendingIntent(R.id.widget_jam_root, pendingIntent)
-
                       appWidgetManager.updateAppWidget(widgetId, views)
                   }}
               }}
@@ -465,16 +732,14 @@ jobs:
               ) {{
                   appWidgetIds.forEach {{ widgetId ->
                       val views = RemoteViews(context.packageName, R.layout.widget_shalat)
-
-                      views.setTextViewText(R.id.label_lokasi_shalat, widgetData.getString("shalat_lokasi_label", "") ?: "")
+                      val lokasi = widgetData.getString("shalat_lokasi_label", "") ?: ""
+                      views.setTextViewText(R.id.label_lokasi_shalat, if (lokasi.isEmpty()) "Shalat berikutnya" else "Shalat berikutnya \\u2022 $lokasi")
                       views.setTextViewText(R.id.text_nama_shalat, widgetData.getString("shalat_nama", "--") ?: "--")
                       val jam = widgetData.getString("shalat_jam", "--:--") ?: "--:--"
                       val zona = widgetData.getString("shalat_zona", "WIB") ?: "WIB"
                       views.setTextViewText(R.id.text_jam_shalat, "$jam $zona")
-
                       val pendingIntent = HomeWidgetLaunchIntent.getActivity(context, MainActivity::class.java)
                       views.setOnClickPendingIntent(R.id.widget_shalat_root, pendingIntent)
-
                       appWidgetManager.updateAppWidget(widgetId, views)
                   }}
               }}
@@ -499,192 +764,24 @@ jobs:
               ) {{
                   appWidgetIds.forEach {{ widgetId ->
                       val views = RemoteViews(context.packageName, R.layout.widget_kalender)
-
-                      views.setTextViewText(R.id.text_tanggal_masehi, widgetData.getString("kal_tanggal_masehi", "--") ?: "--")
+                      views.setTextViewText(R.id.text_nama_hari, widgetData.getString("kal_hari", "--") ?: "--")
+                      views.setTextViewText(R.id.text_tanggal_angka, widgetData.getString("kal_angka", "--") ?: "--")
+                      views.setTextViewText(R.id.text_tanggal_masehi, widgetData.getString("kal_bulan_tahun", widgetData.getString("kal_tanggal_masehi", "--")) ?: "--")
                       views.setTextViewText(R.id.text_tanggal_hijri, widgetData.getString("kal_tanggal_hijri", "--") ?: "--")
                       views.setTextViewText(R.id.text_pasaran, widgetData.getString("kal_pasaran", "--") ?: "--")
-
+                      val latar = when (widgetData.getString("kal_jenis", "n")) {{
+                          "a" -> R.drawable.widget_hari_ahad
+                          "j" -> R.drawable.widget_hari_jumat
+                          else -> R.drawable.widget_hari_biasa
+                      }}
+                      views.setInt(R.id.kal_kotak_hari, "setBackgroundResource", latar)
                       val pendingIntent = HomeWidgetLaunchIntent.getActivity(context, MainActivity::class.java)
                       views.setOnClickPendingIntent(R.id.widget_kalender_root, pendingIntent)
-
                       appWidgetManager.updateAppWidget(widgetId, views)
                   }}
               }}
           }}
           ''')
-
-          # ================= TAMBAHAN: latar bersudut bulat + 2 widget baru =================
-          # Koreksi pengguna (dokumen "Koreksi Aplikasi"): pilihan widget
-          # seperti aplikasi falak lain -- jadwal shalat lengkap & kalender
-          # bulanan -- dan tampilan widget yang lebih rapi (sudut membulat).
-          (RES / "drawable").mkdir(parents=True, exist_ok=True)
-          (RES / "drawable" / "widget_bg.xml").write_text('''<?xml version="1.0" encoding="utf-8"?>
-          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-              <solid android:color="#F20D5C3A" />
-              <corners android:radius="18dp" />
-          </shape>
-          ''')
-          (RES / "drawable" / "widget_row_highlight.xml").write_text('''<?xml version="1.0" encoding="utf-8"?>
-          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-              <solid android:color="#33FFFFFF" />
-              <corners android:radius="10dp" />
-          </shape>
-          ''')
-          (RES / "drawable" / "widget_hari_ini.xml").write_text('''<?xml version="1.0" encoding="utf-8"?>
-          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-              <solid android:color="#FFD4AF37" />
-              <corners android:radius="8dp" />
-          </shape>
-          ''')
-          for nama_layout in ["widget_jam.xml", "widget_shalat.xml", "widget_kalender.xml"]:
-              p_layout = RES / "layout" / nama_layout
-              p_layout.write_text(p_layout.read_text().replace('android:background="#0D5B3E"', 'android:background="@drawable/widget_bg"', 1))
-
-          # ---------- LAYOUT: widget_jadwal.xml (daftar 8 waktu) ----------
-          baris_jadwal = ""
-          for i in range(8):
-              baris_jadwal += f'''
-              <LinearLayout
-                  android:id="@+id/jadwal_row_{i}"
-                  android:layout_width="match_parent"
-                  android:layout_height="wrap_content"
-                  android:orientation="horizontal"
-                  android:paddingStart="8dp"
-                  android:paddingEnd="8dp"
-                  android:paddingTop="2dp"
-                  android:paddingBottom="2dp">
-                  <TextView
-                      android:id="@+id/jadwal_nama_{i}"
-                      android:layout_width="0dp"
-                      android:layout_height="wrap_content"
-                      android:layout_weight="1"
-                      android:text="--"
-                      android:textColor="#FFFFFF"
-                      android:textSize="12sp" />
-                  <TextView
-                      android:id="@+id/jadwal_jam_{i}"
-                      android:layout_width="wrap_content"
-                      android:layout_height="wrap_content"
-                      android:text="--:--"
-                      android:textColor="#FFFFFF"
-                      android:textSize="12sp"
-                      android:textStyle="bold" />
-              </LinearLayout>'''
-          (RES / "layout" / "widget_jadwal.xml").write_text(f'''<?xml version="1.0" encoding="utf-8"?>
-          <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-              android:id="@+id/widget_jadwal_root"
-              android:layout_width="match_parent"
-              android:layout_height="match_parent"
-              android:orientation="vertical"
-              android:background="@drawable/widget_bg"
-              android:padding="10dp">
-              <TextView
-                  android:id="@+id/jadwal_lokasi"
-                  android:layout_width="match_parent"
-                  android:layout_height="wrap_content"
-                  android:text="Jadwal Shalat"
-                  android:textColor="#FFFFFF"
-                  android:textSize="12sp"
-                  android:textStyle="bold"
-                  android:maxLines="1"
-                  android:ellipsize="end"
-                  android:paddingStart="8dp" />
-              <TextView
-                  android:id="@+id/jadwal_tanggal"
-                  android:layout_width="match_parent"
-                  android:layout_height="wrap_content"
-                  android:textColor="#E9C349"
-                  android:textSize="10sp"
-                  android:maxLines="1"
-                  android:ellipsize="end"
-                  android:paddingStart="8dp"
-                  android:layout_marginBottom="4dp" />{baris_jadwal}
-          </LinearLayout>
-          ''')
-
-          # ---------- LAYOUT: widget_kalender_bulan.xml (kisi 6x7) ----------
-          nama_hari = ["Ahd", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"]
-          warna_hari = ["#FFB3B2", "#CCFFFFFF", "#CCFFFFFF", "#CCFFFFFF", "#CCFFFFFF", "#8ED6AA", "#CCFFFFFF"]
-          kepala = ""
-          for k in range(7):
-              kepala += f'''
-                  <TextView
-                      android:layout_width="0dp"
-                      android:layout_height="wrap_content"
-                      android:layout_weight="1"
-                      android:gravity="center"
-                      android:text="{nama_hari[k]}"
-                      android:textColor="{warna_hari[k]}"
-                      android:textSize="9sp" />'''
-          kisi = ""
-          for r in range(6):
-              sel_xml = ""
-              for k in range(7):
-                  i = r * 7 + k
-                  sel_xml += f'''
-                  <TextView
-                      android:id="@+id/kal_cell_{i}"
-                      android:layout_width="0dp"
-                      android:layout_height="match_parent"
-                      android:layout_weight="1"
-                      android:layout_margin="1dp"
-                      android:gravity="center"
-                      android:textColor="#FFFFFF"
-                      android:textSize="12sp"
-                      android:lineSpacingMultiplier="0.9" />'''
-              kisi += f'''
-              <LinearLayout
-                  android:id="@+id/kal_row_{r}"
-                  android:layout_width="match_parent"
-                  android:layout_height="0dp"
-                  android:layout_weight="1"
-                  android:orientation="horizontal">{sel_xml}
-              </LinearLayout>'''
-          (RES / "layout" / "widget_kalender_bulan.xml").write_text(f'''<?xml version="1.0" encoding="utf-8"?>
-          <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-              android:id="@+id/widget_kalbln_root"
-              android:layout_width="match_parent"
-              android:layout_height="match_parent"
-              android:orientation="vertical"
-              android:background="@drawable/widget_bg"
-              android:padding="10dp">
-              <LinearLayout
-                  android:layout_width="match_parent"
-                  android:layout_height="wrap_content"
-                  android:orientation="horizontal">
-                  <TextView
-                      android:id="@+id/kalbln_judul"
-                      android:layout_width="wrap_content"
-                      android:layout_height="wrap_content"
-                      android:text="--"
-                      android:textColor="#FFFFFF"
-                      android:textSize="13sp"
-                      android:textStyle="bold" />
-                  <TextView
-                      android:id="@+id/kalbln_sub"
-                      android:layout_width="0dp"
-                      android:layout_height="wrap_content"
-                      android:layout_weight="1"
-                      android:gravity="end"
-                      android:text=""
-                      android:textColor="#E9C349"
-                      android:textSize="10sp"
-                      android:maxLines="1"
-                      android:ellipsize="end" />
-              </LinearLayout>
-              <LinearLayout
-                  android:layout_width="match_parent"
-                  android:layout_height="wrap_content"
-                  android:layout_marginTop="4dp"
-                  android:orientation="horizontal">{kepala}
-              </LinearLayout>{kisi}
-          </LinearLayout>
-          ''')
-
-          (RES / "xml" / "widget_jadwal_info.xml").write_text(info_xml(180, 180).replace(
-              'android:widgetCategory="home_screen">', 'android:widgetCategory="home_screen"\n    android:initialLayout="@layout/widget_jadwal">'))
-          (RES / "xml" / "widget_kalender_bulan_info.xml").write_text(info_xml(250, 250).replace(
-              'android:widgetCategory="home_screen">', 'android:widgetCategory="home_screen"\n    android:initialLayout="@layout/widget_kalender_bulan">'))
 
           (KOTLIN / "WidgetJadwalProvider.kt").write_text(f'''package {PKG}
 
@@ -723,10 +820,7 @@ jobs:
                   appWidgetIds.forEach {{ widgetId ->
                       val views = RemoteViews(context.packageName, R.layout.widget_jadwal)
                       views.setTextViewText(R.id.jadwal_lokasi, if (lokasi.isEmpty()) "Jadwal Shalat" else "$lokasi ($zona)")
-                      views.setTextViewText(
-                          R.id.jadwal_tanggal,
-                          if (samaHari) tanggal else "Buka aplikasi untuk memperbarui jadwal"
-                      )
+                      views.setTextViewText(R.id.jadwal_tanggal, if (samaHari) tanggal else "Buka aplikasi untuk memperbarui jadwal")
                       for (i in 0 until 8) {{
                           val rowId = context.resources.getIdentifier("jadwal_row_$i", "id", context.packageName)
                           val namaId = context.resources.getIdentifier("jadwal_nama_$i", "id", context.packageName)
@@ -736,7 +830,7 @@ jobs:
                               views.setTextViewText(namaId, entri[i].first)
                               views.setTextViewText(jamId, entri[i].second)
                               val berikut = i == idxBerikut
-                              val warna = if (berikut) Color.parseColor("#E9C349") else Color.WHITE
+                              val warna = if (berikut) Color.parseColor("{HIJAU}") else Color.parseColor("{GELAP}")
                               views.setTextColor(namaId, warna)
                               views.setTextColor(jamId, warna)
                               views.setInt(
@@ -761,9 +855,12 @@ jobs:
           import android.content.Context
           import android.content.SharedPreferences
           import android.graphics.Color
+          import android.graphics.Typeface
           import android.text.SpannableStringBuilder
           import android.text.Spanned
+          import android.text.style.ForegroundColorSpan
           import android.text.style.RelativeSizeSpan
+          import android.text.style.StyleSpan
           import android.view.View
           import android.widget.RemoteViews
           import es.antonborri.home_widget.HomeWidgetLaunchIntent
@@ -790,24 +887,38 @@ jobs:
                       }}
                       for (i in 0 until 42) {{
                           val id = context.resources.getIdentifier("kal_cell_$i", "id", context.packageName)
+                          // Sel: "masehi,hijriah,jenis,pasaran" (jenis a=Ahad, j=Jumat, n=biasa)
                           val bagian = if (i < sel.size) sel[i].split(",") else listOf("", "", "")
                           if (bagian.size < 3 || bagian[0].isEmpty()) {{
                               views.setTextViewText(id, "")
                               views.setInt(id, "setBackgroundResource", android.R.color.transparent)
                               continue
                           }}
-                          val teks = SpannableStringBuilder(bagian[0])
-                          val awalHijri = teks.length
-                          teks.append("\\n").append(bagian[1])
-                          teks.setSpan(RelativeSizeSpan(0.62f), awalHijri, teks.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                          val warna = when {{
-                              i == hariIni -> "#1B1C1A"
-                              bagian[2] == "a" -> "#FFB3B2"
-                              bagian[2] == "j" -> "#8ED6AA"
-                              else -> "#FFFFFF"
+                          val warna = when (bagian[2]) {{
+                              "a" -> Color.parseColor("{MERAH}")
+                              "j" -> Color.parseColor("{HIJAU}")
+                              else -> Color.parseColor("{COKLAT}")
+                          }}
+                          // Baris 1: hijriah kecil (pojok), baris 2: angka Masehi besar,
+                          // baris 3: pasaran kecil abu -- meniru kalender cetak.
+                          val teks = SpannableStringBuilder()
+                          val awalH = teks.length
+                          teks.append(bagian[1])
+                          teks.setSpan(RelativeSizeSpan(0.55f), awalH, teks.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                          teks.append("\\n")
+                          val awalM = teks.length
+                          teks.append(bagian[0])
+                          teks.setSpan(StyleSpan(Typeface.BOLD), awalM, teks.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                          val pasaran = bagian.getOrNull(3) ?: ""
+                          if (pasaran.isNotEmpty()) {{
+                              teks.append("\\n")
+                              val awalP = teks.length
+                              teks.append(pasaran)
+                              teks.setSpan(RelativeSizeSpan(0.45f), awalP, teks.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                              teks.setSpan(ForegroundColorSpan(Color.parseColor("#8A8A8A")), awalP, teks.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                           }}
                           views.setTextViewText(id, teks)
-                          views.setTextColor(id, Color.parseColor(warna))
+                          views.setTextColor(id, warna)
                           views.setInt(
                               id, "setBackgroundResource",
                               if (i == hariIni) R.drawable.widget_hari_ini else android.R.color.transparent

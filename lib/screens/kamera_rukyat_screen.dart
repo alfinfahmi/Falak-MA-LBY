@@ -60,7 +60,14 @@ class _KameraRukyatScreenState extends State<KameraRukyatScreen> with WidgetsBin
 
   StreamSubscription<CompassEvent>? _compassSub;
   StreamSubscription<AccelerometerEvent>? _accelSub;
-  double _headingDerajat = 0;
+  StreamSubscription<MagnetometerEvent>? _magSub;
+  // Arah dari flutter_compass -- hanya cadangan kalau magnetometer tidak
+  // tersedia (lihat KameraRukyatService.azimutKamera).
+  double _headingKompas = 0;
+  double _magX = 0, _magY = 0, _magZ = 0;
+  bool _adaMagnetometer = false;
+  double? _azimutTerakhir;
+  DeviceOrientation? _orientasiTerkunci;
   double _akurasiKompas = -1; // derajat, -1 = tidak diketahui
   // Accelerometer (sudah dihaluskan low-pass) -- pitch/roll dihitung di
   // getter supaya roll bisa mengikuti orientasi tampilan (potret/lanskap).
@@ -88,6 +95,39 @@ class _KameraRukyatScreenState extends State<KameraRukyatScreen> with WidgetsBin
   double get _pitchMentahDerajat => KameraRukyatService.pitchDariAccelerometer(_accX, _accY, _accZ);
   double get _rollDerajat => KameraRukyatService.rollDariAccelerometer(_accX, _accY, _accZ, lanskap: _lanskap);
   double get _pitchTerkoreksi => _pitchMentahDerajat + _kalibrasiOffset;
+
+  /// Azimut bidik kamera: dari accelerometer+magnetometer kalau ada;
+  /// saat kamera hampir tegak lurus ke zenit (azimut tak terdefinisi)
+  /// pakai nilai terakhir; cadangan terakhir flutter_compass.
+  double get _headingDerajat {
+    if (_adaMagnetometer) {
+      final az = KameraRukyatService.azimutKamera(_accX, _accY, _accZ, _magX, _magY, _magZ);
+      if (az != null) {
+        _azimutTerakhir = az;
+        return az;
+      }
+      if (_azimutTerakhir != null) return _azimutTerakhir!;
+    }
+    return _headingKompas;
+  }
+
+  /// Kunci orientasi preview kamera mengikuti tampilan. Tanpa ini, saat HP
+  /// dibidikkan tinggi (hampir datar) sensor orientasi kamera bisa berganti
+  /// sendiri sehingga gambar preview tampil miring 90° (laporan uji).
+  /// Orientasi hanya diperbarui saat HP cukup tegak (bukan hampir datar).
+  void _kunciOrientasiPreview() {
+    final c = _cameraController;
+    if (c == null || !c.value.isInitialized) return;
+    DeviceOrientation? target;
+    if (_lanskap) {
+      if (_accX.abs() > 5) target = _accX > 0 ? DeviceOrientation.landscapeLeft : DeviceOrientation.landscapeRight;
+    } else {
+      target = DeviceOrientation.portraitUp;
+    }
+    if (target == null || target == _orientasiTerkunci) return;
+    _orientasiTerkunci = target;
+    c.lockCaptureOrientation(target).catchError((_) {});
+  }
 
   @override
   void initState() {
@@ -136,6 +176,7 @@ class _KameraRukyatScreenState extends State<KameraRukyatScreen> with WidgetsBin
       if (!mounted) return;
       setState(() {
         _cameraController = controller;
+        _orientasiTerkunci = null;
         _minExposure = minExp;
         _maxExposure = maxExp;
       });
@@ -150,7 +191,7 @@ class _KameraRukyatScreenState extends State<KameraRukyatScreen> with WidgetsBin
         _compassSub = FlutterCompass.events!.listen((event) {
           if (mounted && event.heading != null) {
             setState(() {
-              _headingDerajat = KameraRukyatService.normalisasiArah(event.heading!);
+              _headingKompas = KameraRukyatService.normalisasiArah(event.heading!);
               _akurasiKompas = event.accuracy ?? -1;
             });
           }
@@ -158,6 +199,22 @@ class _KameraRukyatScreenState extends State<KameraRukyatScreen> with WidgetsBin
       } else {
         _sensorTersedia = false;
       }
+      // Magnetometer: azimut bidik kamera dihitung sendiri (benar juga saat
+      // HP mendongak tinggi/lanskap -- flutter_compass bisa terbalik 180°).
+      _magSub = magnetometerEventStream().listen((event) {
+        if (!mounted) return;
+        const a = 0.2;
+        setState(() {
+          if (!_adaMagnetometer) {
+            _magX = event.x; _magY = event.y; _magZ = event.z;
+            _adaMagnetometer = true;
+          } else {
+            _magX += a * (event.x - _magX);
+            _magY += a * (event.y - _magY);
+            _magZ += a * (event.z - _magZ);
+          }
+        });
+      }, onError: (_) { if (mounted) setState(() => _adaMagnetometer = false); });
       _accelSub = accelerometerEventStream().listen((event) {
         if (!mounted) return;
         // Low-pass sederhana supaya angka & marker tidak bergetar.
@@ -167,6 +224,7 @@ class _KameraRukyatScreenState extends State<KameraRukyatScreen> with WidgetsBin
           _accY += a * (event.y - _accY);
           _accZ += a * (event.z - _accZ);
         });
+        _kunciOrientasiPreview();
       }, onError: (_) { if (mounted) setState(() => _sensorTersedia = false); });
     } catch (_) {
       setState(() => _sensorTersedia = false);
@@ -377,6 +435,7 @@ class _KameraRukyatScreenState extends State<KameraRukyatScreen> with WidgetsBin
     _cameraController?.dispose();
     _compassSub?.cancel();
     _accelSub?.cancel();
+    _magSub?.cancel();
     _timerJam?.cancel();
     super.dispose();
   }

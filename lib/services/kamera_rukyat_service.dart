@@ -288,6 +288,39 @@ class KameraRukyatService {
     return accX >= 0 ? atan2(-accY, accX) * 180 / pi : atan2(accY, -accX) * 180 / pi;
   }
 
+  /// Azimut arah bidik kamera BELAKANG (derajat dari utara magnetik,
+  /// 0..360) dihitung langsung dari accelerometer + magnetometer --
+  /// tidak bergantung pada orientasi layar maupun seberapa mendongak HP.
+  ///
+  /// Perbaikan 7 Des 2026: flutter_compass memberi arah SISI ATAS HP saat
+  /// HP agak datar dan baru beralih ke arah kamera saat HP tegak. Ketika
+  /// kamera dibidikkan ke Matahari yang tinggi (~73 derajat), HP hampir
+  /// datar sehingga arah yang terbaca berbalik ~180 derajat (laporan uji:
+  /// arah 14 derajat saat membidik Matahari di azimut 210 derajat).
+  ///
+  /// Rumus (sama seperti SensorManager.getRotationMatrix Android):
+  /// Timur = M x G, Utara = G x Timur (dalam koordinat perangkat; G =
+  /// pembacaan accelerometer yang menunjuk ke atas). Kamera menghadap -Z,
+  /// jadi azimut = atan2(-Timur.z, -Utara.z). Null kalau kamera hampir
+  /// tegak lurus ke atas/bawah (azimut tak terdefinisi) atau data rusak.
+  static double? azimutKamera(double ax, double ay, double az, double mx, double my, double mz) {
+    // Timur = M x G
+    var ex = my * az - mz * ay;
+    var ey = mz * ax - mx * az;
+    var ez = mx * ay - my * ax;
+    final nE = sqrt(ex * ex + ey * ey + ez * ez);
+    final nG = sqrt(ax * ax + ay * ay + az * az);
+    if (nE < 1e-6 || nG < 1e-6) return null;
+    ex /= nE; ey /= nE; ez /= nE;
+    final gx = ax / nG, gy = ay / nG, gz = az / nG;
+    // Utara = G x Timur
+    final nz = gx * ey - gy * ex;
+    final komponenTimur = -ez;
+    final komponenUtara = -nz;
+    if (sqrt(komponenTimur * komponenTimur + komponenUtara * komponenUtara) < 0.05) return null;
+    return _mod(atan2(komponenTimur, komponenUtara) * 180 / pi, 360);
+  }
+
   /// Normalisasi arah kompas ke 0..360 derajat. flutter_compass di
   /// Android mengirim -180..180 (laporan uji: "arah -130").
   static double normalisasiArah(double derajat) => _mod(derajat, 360);

@@ -6,6 +6,7 @@ import 'lokasi_cache_service.dart';
 import 'hijri_service.dart';
 import 'hisab_service.dart';
 import 'prayer_settings_service.dart';
+import '../widgets/kalender_cetak.dart';
 
 /// Mengirim data ke 3 widget Android launcher (Jam, Waktu Shalat,
 /// Kalender) -- lihat WIDGET_ANDROID.md untuk penjelasan lengkap.
@@ -143,6 +144,12 @@ class HomeWidgetSyncService {
       final now = DateTime.now();
 
       await HomeWidget.saveWidgetData<String>('kal_tanggal_masehi', '${now.day}/${now.month}/${now.year}');
+      // Widget "Tanggal Hari Ini" gaya cetak (7 Des 2026): kotak hari
+      // berwarna (Ahad merah, Jumat hijau) + angka besar.
+      await HomeWidget.saveWidgetData<String>('kal_hari', _namaHari[now.weekday - 1]);
+      await HomeWidget.saveWidgetData<String>('kal_angka', '${now.day}');
+      await HomeWidget.saveWidgetData<String>('kal_bulan_tahun', '${_namaBulanMasehi[now.month - 1]} ${now.year}');
+      await HomeWidget.saveWidgetData<String>('kal_jenis', now.weekday == 7 ? 'a' : (now.weekday == 5 ? 'j' : 'n'));
       await HomeWidget.saveWidgetData<String>('kal_tanggal_hijri', '${hijri.hari} ${hijri.namaBulanH} ${hijri.tahunH} H');
       await HomeWidget.saveWidgetData<String>('kal_pasaran', pasaran);
       await HomeWidget.updateWidget(androidName: _namaProviderKalender);
@@ -193,8 +200,9 @@ class HomeWidgetSyncService {
 
   /// Widget "Kalender Bulan Ini" -- kisi 6x7 (Ahad di kolom pertama, sama
   /// seperti kalender di Home): tanggal Masehi + tanggal Hijriah kecil.
-  /// Tiap sel dikirim "masehi,hijri,jenis" (jenis: a=Ahad, j=Jumat,
-  /// n=biasa; sel kosong = ",,"), 42 sel dipisah ";".
+  /// Tiap sel dikirim "masehi,hijri,jenis,pasaran" (hijri dalam angka
+  /// Arab; jenis: a=Ahad, j=Jumat, n=biasa; sel kosong = ",,"), 42 sel
+  /// dipisah ";".
   Future<void> _sinkronKalenderBulan(KecamatanModel lokasi) async {
     try {
       final now = DateTime.now();
@@ -221,7 +229,7 @@ class HomeWidgetSyncService {
         bulanHAkhir = h.namaBulanH;
         tahunHAkhir = h.tahunH;
         final jenis = tanggal.weekday == 7 ? 'a' : (tanggal.weekday == 5 ? 'j' : 'n');
-        sel.add('$tgl,${h.hari},$jenis');
+        sel.add('$tgl,${KalenderCetak.angkaArab(h.hari)},$jenis,${HijriService.hitungPasaran(tanggal)}');
       }
       final jumlahBaris = ((offsetAwal + jumlahHari) / 7).ceil();
       final subJudul = bulanHAwal == bulanHAkhir

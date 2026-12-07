@@ -138,3 +138,21 @@ Uji: `test/kamera_rukyat_service_test.dart` (6 uji). Belum diuji di HP: perlu di
 - Kalender di Beranda (mode terang) kini memakai gaya yang sama.
 - Detail hari di Kalender: kartu **Tashilul Amtsilah** ditambahkan ke perbandingan metode (4 kartu, lembar bisa digulir).
 - Perbaikan `TashilulAmtsilahAdapter.cariIjtimakUtc`: tanggal ijtimak dulu ditaksir dari kalender tabular dan bisa meleset sehari (Rajab 1448 tampil 10/12, seharusnya 9/12). Sekarang dipilih tanggal yang membuat ijtimak Tashil paling dekat dengan ijtimak Meeus; JAM tetap murni dari tabel Tashil (selisih maksimal 36 menit vs Meeus pada 1445–1452 H). Kolom Tashil di Tabel Ijtimak ikut terkoreksi.
+
+## Pembaruan 7 Des 2026 (12.00 WIB): arah Kamera Rukyat & widget (v1.0.22+23)
+
+**Kamera Rukyat (laporan uji: arah 14° saat membidik Matahari di azimut 210°).**
+- Penyebab: flutter_compass memberi arah SISI ATAS HP selama HP belum tegak (mode kamera baru aktif saat HP hampir vertikal). Saat membidik benda tinggi (Matahari 73°) HP hampir datar, sehingga arahnya terbalik ~180°.
+- Perbaikan: `KameraRukyatService.azimutKamera` menghitung azimut arah bidik kamera (sumbu -Z) langsung dari accelerometer + magnetometer (Timur = M×G, Utara = G×Timur). Hasilnya tidak bergantung pada orientasi layar atau tinggi bidik. flutter_compass hanya jadi cadangan kalau magnetometer tidak ada. Saat kamera tegak lurus ke zenit, nilai terakhir dipakai.
+- Preview kamera kini dikunci mengikuti orientasi tampilan (`lockCaptureOrientation`) supaya gambar tidak tampil miring 90° saat HP hampir datar.
+- Uji: `test/kamera_rukyat_service_test.dart` (HP tegak ke utara → 0°, HP mendongak 73° ke azimut 210° potret & lanskap → 210°).
+- Catatan: azimut mengacu utara MAGNETIK (deklinasi di Jawa ±1°, belum dikoreksi).
+
+**Widget Android (5 widget) mengikuti gaya aplikasi.**
+- Latar putih bersudut bulat dengan garis tepi hijau tipis; teks gelap, hijau hanya aksen; tulisan kecil "Lajnah Falakiyah".
+- Isi menyesuaikan ukuran: baris memakai `layout_weight` (mengisi tinggi widget) dan teks `autoSize` (Android 8+).
+- Kalender Bulan Ini: gaya cetak, yaitu label hari berwarna (Ahad merah, Jumat hijau, lainnya coklat), angka Masehi tebal, tanggal Hijriah (angka Arab) kecil di atas, pasaran di bawah, hari ini kotak emas.
+- Tanggal Hari Ini: kotak hari berwarna dengan angka besar + bulan/tahun, tanggal Hijriah, pasaran.
+- Jadwal Shalat: 8 baris mengisi tinggi widget, waktu berikutnya disorot hijau muda.
+- Data baru dari aplikasi: `kal_hari`, `kal_angka`, `kal_bulan_tahun`, `kal_jenis`; sel `kalbln_sel` kini "masehi,hijriah(Arab),jenis,pasaran".
+- Kode Kotlin/XML diperiksa (XML valid, skrip pembuat jalan), tapi belum dikompilasi; perlu dicek di build Actions & HP. Widget yang sudah terpasang mungkin perlu dihapus lalu ditambahkan ulang supaya tata letak baru terpakai.
