@@ -189,3 +189,7 @@ Pembanding: Excel Tashil v4_41 dihitung ulang (LibreOffice) untuk Kras, Kab. Ked
 - Diperbaiki: (1) konstanta paralaks tinggi mar'i 0.2752 → 0.272481 (sama Excel CD23); (2) lama hilal & ghurub hilal kini dari tinggi mar'i + refraksi + kerendahan ufuk (Excel CD25/CD35); dulu hanya mar'i/15 sehingga muksu ~2 menit terlalu pendek.
 - Catatan: tinggi mar'i Tashil (= hakiki − paralaks − semidiameter, tanpa refraksi) memang ~1° lebih rendah dari mar'i As-Syahru/Meeus (hakiki − paralaks + semidiameter + refraksi + kerendahan ufuk). Itu perbedaan definisi, bukan salah hitung.
 - Belum diubah (menunggu keputusan alfin): "Arah Rukyatul Hilal". Excel menampilkan jarak Matahari–Bulan ("4°9'12.92" dari titik Barat, Miring ke Selatan"), aplikasi menampilkan azimut Bulan dari titik Barat.
+
+## Pembaruan 8 Des 2026: label azimut (v1.0.27+28)
+- Layar Hisab Awal Bulan: label "Azimut" di kartu Data Matahari menjadi "Azimut Matahari", di kartu Data Bulan menjadi "Azimut Bulan".
+- Nurul Hilal diberi satuan "cm" (mis. 0.927 cm).
