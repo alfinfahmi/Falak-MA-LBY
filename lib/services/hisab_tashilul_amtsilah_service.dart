@@ -682,9 +682,11 @@ class HisabTashilulAmtsilahService {
         180 /
         math.pi;
 
-    // Tinggi mar'i: koreksi paralaks (16'/0.2752, konstanta empiris file
-    // sumber) + semi-diameter bulan (16').
-    final tinggiMari = tinggiHakiki - ((16 / 60) / 0.2752) * math.cos(tinggiHakiki * math.pi / 180) - (16 / 60);
+    // Tinggi mar'i: koreksi paralaks (16'/0.272481) + semi-diameter bulan
+    // (16') -- persis Excel Tashil v4_41 'Hisab Awwalusy Syuhur'!CD23.
+    // (Dulu konstanta 0.2752 -> tinggi mar'i selisih ~0,5' dari Excel;
+    // dicocokkan 8 Des 2026, kasus Kras Rajab 1448.)
+    final tinggiMari = tinggiHakiki - ((16 / 60) / 0.272481) * math.cos(tinggiHakiki * math.pi / 180) - (16 / 60);
 
     // Elongasi SEJATI 3D (bukan cuma selisih bujur) -- pakai lintang
     // ekliptika bulan (CD7).
@@ -790,7 +792,14 @@ class HisabTashilulAmtsilahService {
     final azimutMatahari = azimutMatahariMentah;
     final azimutBulan = azimutBulanMentah;
     final jarakAzimut = azimutBulan - azimutMatahari;
-    final lamaHilalJam = hilal.tinggiHilalMari / 15;
+    // Lama hilal (muksu) = tinggi mar'i + refraksi + kerendahan ufuk, dibagi
+    // 15 -- persis Excel Tashil v4_41 CD25/CD35. Dulu cuma tinggi mar'i / 15
+    // sehingga muksu & ghurub hilal ~2 menit terlalu cepat (Kras Rajab 1448:
+    // app 9m53d vs Excel 12m10d).
+    final tinggiUntukMuksu = hilal.tinggiHilalMari +
+        0.0167 / tand(hilal.tinggiHilalMari + 7.31 / (hilal.tinggiHilalMari + 4.4)) +
+        0.0293 * math.sqrt(elevasiMeter < 0 ? 0 : elevasiMeter);
+    final lamaHilalJam = tinggiUntukMuksu / 15;
     final ghurubHilalJam = acuan.bi7 + lamaHilalJam;
     final nurulHilal = math.sqrt(jarakAzimut * jarakAzimut + hilal.tinggiHilalHakiki * hilal.tinggiHilalHakiki) / 15 * 2.5;
 

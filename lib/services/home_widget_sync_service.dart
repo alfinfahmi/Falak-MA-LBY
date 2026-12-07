@@ -1,5 +1,5 @@
 import 'dart:math';
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show kIsWeb, visibleForTesting;
 import 'package:home_widget/home_widget.dart';
 import '../models/kecamatan_model.dart';
 import 'lokasi_cache_service.dart';
@@ -31,6 +31,7 @@ class HomeWidgetSyncService {
   // lain -- jadwal shalat lengkap & kalender bulanan).
   static const _namaProviderJadwal = 'WidgetJadwalProvider';
   static const _namaProviderKalenderBulan = 'WidgetKalenderBulanProvider';
+  static const _namaProviderIstiwa = 'WidgetIstiwaProvider';
 
   static const _namaBulanMasehi = [
     'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
@@ -84,6 +85,15 @@ class HomeWidgetSyncService {
     await _sinkronKalenderBulan(lokasi);
   }
 
+  /// "GMT+hh:mm" untuk jam Istiwa' di bujur [lng] dengan equation of
+  /// time [eotMenit] (dibulatkan ke menit terdekat).
+  @visibleForTesting
+  static String zonaIstiwa(double lng, double eotMenit) {
+    final total = (lng * 4 + eotMenit).round();
+    final a = total.abs();
+    return 'GMT${total < 0 ? '-' : '+'}${_dua(a ~/ 60)}:${_dua(a % 60)}';
+  }
+
   Future<void> _sinkronJam(KecamatanModel lokasi) async {
     // Kirim OFFSET (menit) dari WIB/WITA/WIT ke Istiwa', BUKAN jam
     // Istiwa' itu sendiri -- offset ini berubah SANGAT lambat (orde
@@ -97,7 +107,11 @@ class HomeWidgetSyncService {
 
     await HomeWidget.saveWidgetData<String>('jam_istiwa_offset_menit', offsetMenit.toString());
     await HomeWidget.saveWidgetData<String>('jam_lokasi_label', lokasi.kecamatan);
+    // Zona waktu Istiwa' untuk TextClock widget: UTC + bujur x 4 menit +
+    // equation of time, dibulatkan ke menit (format "GMT+hh:mm").
+    await HomeWidget.saveWidgetData<String>('istiwa_tz', zonaIstiwa(lokasi.lng, eot));
     await HomeWidget.updateWidget(androidName: _namaProviderJam);
+    await HomeWidget.updateWidget(androidName: _namaProviderIstiwa);
   }
 
   final _prayerSettings = PrayerSettingsService();

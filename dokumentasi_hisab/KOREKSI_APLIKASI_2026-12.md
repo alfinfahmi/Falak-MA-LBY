@@ -160,3 +160,32 @@ Uji: `test/kamera_rukyat_service_test.dart` (6 uji). Belum diuji di HP: perlu di
 ## Pembaruan 7 Des 2026 (malam): mode gelap ikut gaya cetak (v1.0.23+24)
 - Kalender Beranda & Kalender penuh kini memakai gaya cetak di mode gelap juga (permintaan alfin). Grid lama dihapus.
 - Warna gelap di `KalenderCetak.warnaKolom/latarLabel(gelap: true)`: label hari Ahad merah tua, Jumat hijau tua, lainnya abu-coklat; angka Ahad merah muda, Jumat hijau muda, lainnya terang; hari ini tetap kotak emas; kartu memakai warna permukaan gelap.
+
+## Pembaruan 7 Des 2026 (22.20 WIB): WIB & WIS sama jelas (v1.0.24+25)
+- Kartu waktu shalat Beranda: nama waktu di atas, lalu jam WIB dan jam WIS (Istiwa') berdampingan dengan ukuran 26, tebal, putih, dipisah garis tipis (dulu WIS kecil & redup). Baris mengecil otomatis di layar sempit.
+
+## Pembaruan 7 Des 2026 (22.30 WIB): widget Jam Istiwa' transparan (v1.0.25+26)
+- Widget ke-6 "Jam Istiwa' (transparan)": tanpa latar, jam besar "HH:mm WIS" putih berbayang + baris "Senin Pon, 07/12/2026 M".
+- Jam memakai TextClock dengan zona `istiwa_tz` = "GMT±hh:mm" (UTC + bujur×4 menit + equation of time, dibulatkan ke menit; dihitung aplikasi saat dibuka), jadi berjalan sendiri tanpa aplikasi aktif. Selisih maksimal ±30 detik akibat pembulatan menit; equation of time berubah < 30 detik/hari, diperbarui setiap aplikasi dibuka.
+- Tanggal & pasaran dihitung di widget (pasaran = siklus 5 hari, 7 Des 2026 = Pon), diperbarui tiap refresh widget (≤ 30 menit).
+- Widget "Jam WIB & Istiwa'": Istiwa' kini juga TextClock yang berjalan (dulu teks statis).
+- Uji: `test/zona_istiwa_test.dart`. Kotlin belum dikompilasi lokal.
+
+## Pembaruan 8 Des 2026: cek azimut Matahari & Bulan Tashil (v1.0.26+27)
+Pembanding: Excel Tashil v4_41 dihitung ulang (LibreOffice) untuk Kras, Kab. Kediri (-7,9508°, 111,9616°, 89 m), Rajab 1448, tanggal hisab 28 (hari ijtimak Rabu Kliwon 9 Des 2026).
+
+| Besaran | Excel v4_41 | Aplikasi (sekarang) |
+|---|---|---|
+| Azimut Matahari | -23°15'22.38" (B→S) | -23°15'22.35" |
+| Azimut Bulan | -27°24'35.30" | -27°24'35.83" |
+| Jarak Matahari–Bulan | 4°9'12.92" (selatan) | 4°9'13.48" |
+| Tinggi hakiki | 3°44'27.86" | 3°44'22.66" |
+| Tinggi mar'i | 2°29'52.18" | 2°29'46.98" |
+| Elongasi | 6°23'28.29" | 6°23'24.71" |
+| Lama hilal | 0j 12m 10d | 0j 12m 10d |
+| Ghurub hilal | 17:54 | 17:54:57 |
+
+- Azimut Matahari & Bulan cocok (selisih < 1"), konvensi sama: negatif = dari titik Barat ke Selatan.
+- Diperbaiki: (1) konstanta paralaks tinggi mar'i 0.2752 → 0.272481 (sama Excel CD23); (2) lama hilal & ghurub hilal kini dari tinggi mar'i + refraksi + kerendahan ufuk (Excel CD25/CD35); dulu hanya mar'i/15 sehingga muksu ~2 menit terlalu pendek.
+- Catatan: tinggi mar'i Tashil (= hakiki − paralaks − semidiameter, tanpa refraksi) memang ~1° lebih rendah dari mar'i As-Syahru/Meeus (hakiki − paralaks + semidiameter + refraksi + kerendahan ufuk). Itu perbedaan definisi, bukan salah hitung.
+- Belum diubah (menunggu keputusan alfin): "Arah Rukyatul Hilal". Excel menampilkan jarak Matahari–Bulan ("4°9'12.92" dari titik Barat, Miring ke Selatan"), aplikasi menampilkan azimut Bulan dari titik Barat.

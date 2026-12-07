@@ -227,7 +227,7 @@ jobs:
               print("PERINGATAN: Info.plist tidak ditemukan!")
           PYEOF
 
-      - name: Buat 5 Widget Android Home Screen (Jam, Waktu Shalat, Tanggal, Jadwal Shalat, Kalender Bulan)
+      - name: Buat 6 Widget Android Home Screen (Jam, Waktu Shalat, Tanggal, Jadwal Shalat, Kalender Bulan, Jam Istiwa transparan)
         # Widget launcher Android -- BEDA dari tampilan "Home" DI DALAM
         # aplikasi. Ini kode native Kotlin + XML yang TIDAK BISA diuji di
         # lingkungan pengembangan (tidak ada emulator/device Android) --
@@ -332,14 +332,15 @@ jobs:
                           android:textStyle="bold"
                           {ukur(12, 40)} />'''
           istiwa = f'''
-                      <TextView
+                      <TextClock
                           android:id="@+id/text_istiwa"
                           android:layout_width="match_parent"
                           android:layout_height="0dp"
                           android:layout_weight="1"
                           android:gravity="center_vertical"
                           android:maxLines="1"
-                          android:text="--:--:--"
+                          android:format12Hour="HH:mm:ss"
+                          android:format24Hour="HH:mm:ss"
                           android:textColor="{EMAS_TUA}"
                           android:textStyle="bold"
                           {ukur(12, 40)} />'''
@@ -698,14 +699,16 @@ jobs:
                   appWidgetIds.forEach {{ widgetId ->
                       val views = RemoteViews(context.packageName, R.layout.widget_jam)
                       views.setTextViewText(R.id.label_lokasi, widgetData.getString("jam_lokasi_label", "") ?: "")
-                      val offsetMenit = widgetData.getString("jam_istiwa_offset_menit", "0")?.toDoubleOrNull() ?: 0.0
-                      val cal = Calendar.getInstance()
-                      cal.add(Calendar.SECOND, (offsetMenit * 60).toInt())
-                      val istiwaStr = String.format(
-                          Locale.US, "%02d:%02d:%02d",
-                          cal.get(Calendar.HOUR_OF_DAY), cal.get(Calendar.MINUTE), cal.get(Calendar.SECOND)
-                      )
-                      views.setTextViewText(R.id.text_istiwa, istiwaStr)
+                      // Istiwa' sebagai TextClock berzona "GMT+hh:mm" -> berjalan sendiri
+                      // (dulu teks statis yang hanya berubah saat widget di-refresh).
+                      var tz = widgetData.getString("istiwa_tz", "") ?: ""
+                      if (tz.isEmpty()) {{
+                          val offsetMenit = widgetData.getString("jam_istiwa_offset_menit", "0")?.toDoubleOrNull() ?: 0.0
+                          val total = Math.round(java.util.TimeZone.getDefault().getOffset(System.currentTimeMillis()) / 60000.0 + offsetMenit).toInt()
+                          val a = Math.abs(total)
+                          tz = String.format(Locale.US, "GMT%s%02d:%02d", if (total < 0) "-" else "+", a / 60, a % 60)
+                      }}
+                      views.setString(R.id.text_istiwa, "setTimeZone", tz)
                       val pendingIntent = HomeWidgetLaunchIntent.getActivity(context, MainActivity::class.java)
                       views.setOnClickPendingIntent(R.id.widget_jam_root, pendingIntent)
                       appWidgetManager.updateAppWidget(widgetId, views)
@@ -932,7 +935,121 @@ jobs:
           }}
           ''')
 
-          # ================= ANDROIDMANIFEST.XML: daftarkan 5 receiver =================
+          # ================= WIDGET 6: Jam Istiwa' transparan (7 Des 2026) =================
+          # Permintaan alfin: jam istiwa (WIS) berlatar transparan, gaya jam layar
+          # utama (angka besar putih berbayang + "Senin Pon, 07/12/2026 M").
+          # Jam memakai TextClock dengan zona waktu "GMT+hh:mm" = bujur x 4 menit
+          # + equation of time (dikirim aplikasi sebagai istiwa_tz), jadi jam
+          # berjalan sendiri tiap menit tanpa aplikasi aktif.
+          BAYANGAN = 'android:shadowColor="#B3000000" android:shadowDx="1" android:shadowDy="2" android:shadowRadius="5"'
+          (RES / "layout" / "widget_istiwa.xml").write_text(f'''<?xml version="1.0" encoding="utf-8"?>
+          <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+              android:id="@+id/widget_istiwa_root"
+              android:layout_width="match_parent"
+              android:layout_height="match_parent"
+              android:orientation="vertical"
+              android:gravity="center"
+              android:background="@android:color/transparent"
+              android:padding="4dp">
+              <LinearLayout
+                  android:layout_width="match_parent"
+                  android:layout_height="0dp"
+                  android:layout_weight="1"
+                  android:orientation="horizontal"
+                  android:gravity="center">
+                  <TextClock
+                      android:id="@+id/istiwa_jam"
+                      android:layout_width="wrap_content"
+                      android:layout_height="match_parent"
+                      android:gravity="center_vertical"
+                      android:includeFontPadding="false"
+                      android:maxLines="1"
+                      android:format12Hour="HH:mm"
+                      android:format24Hour="HH:mm"
+                      android:textColor="#FFFFFF"
+                      android:textSize="56sp"
+                      android:textStyle="bold"
+                      {BAYANGAN} />
+                  <TextView
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:layout_gravity="bottom"
+                      android:layout_marginStart="8dp"
+                      android:layout_marginBottom="10dp"
+                      android:text="WIS"
+                      android:textColor="#FFFFFF"
+                      android:textSize="22sp"
+                      {BAYANGAN} />
+              </LinearLayout>
+              <TextView
+                  android:id="@+id/istiwa_tanggal"
+                  android:layout_width="wrap_content"
+                  android:layout_height="wrap_content"
+                  android:maxLines="1"
+                  android:text="--"
+                  android:textColor="#FFFFFF"
+                  android:textSize="15sp"
+                  {BAYANGAN} />
+          </LinearLayout>
+          ''')
+          tulis_info("widget_istiwa_info.xml", 250, 110, "widget_istiwa")
+
+          (KOTLIN / "WidgetIstiwaProvider.kt").write_text(f'''package {PKG}
+
+          import android.appwidget.AppWidgetManager
+          import android.content.Context
+          import android.content.SharedPreferences
+          import android.widget.RemoteViews
+          import es.antonborri.home_widget.HomeWidgetLaunchIntent
+          import es.antonborri.home_widget.HomeWidgetProvider
+          import java.util.Calendar
+          import java.util.Locale
+          import java.util.TimeZone
+
+          class WidgetIstiwaProvider : HomeWidgetProvider() {{
+              private val namaHari = arrayOf("Ahad", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu")
+              private val namaPasaran = arrayOf("Legi", "Pahing", "Pon", "Wage", "Kliwon")
+
+              override fun onUpdate(
+                  context: Context,
+                  appWidgetManager: AppWidgetManager,
+                  appWidgetIds: IntArray,
+                  widgetData: SharedPreferences
+              ) {{
+                  // Zona Istiwa' dari aplikasi; cadangan: zona HP + offset menit.
+                  var tz = widgetData.getString("istiwa_tz", "") ?: ""
+                  if (tz.isEmpty()) {{
+                      val offsetMenit = widgetData.getString("jam_istiwa_offset_menit", "0")?.toDoubleOrNull() ?: 0.0
+                      val total = Math.round(TimeZone.getDefault().getOffset(System.currentTimeMillis()) / 60000.0 + offsetMenit).toInt()
+                      val tanda = if (total < 0) "-" else "+"
+                      val a = Math.abs(total)
+                      tz = String.format(Locale.US, "GMT%s%02d:%02d", tanda, a / 60, a % 60)
+                  }}
+                  // Tanggal lokal + pasaran (siklus 5 hari dari hari epoch;
+                  // 7 Des 2026 = Pon).
+                  val cal = Calendar.getInstance()
+                  val zonaMs = cal.timeZone.getOffset(cal.timeInMillis).toLong()
+                  val hariEpoch = (cal.timeInMillis + zonaMs) / 86400000L
+                  val pasaran = namaPasaran[(((hariEpoch + 3L) % 5L + 5L) % 5L).toInt()]
+                  val tanggal = String.format(
+                      Locale.US, "%s %s, %02d/%02d/%04d M",
+                      namaHari[cal.get(Calendar.DAY_OF_WEEK) - 1], pasaran,
+                      cal.get(Calendar.DAY_OF_MONTH), cal.get(Calendar.MONTH) + 1, cal.get(Calendar.YEAR)
+                  )
+
+                  appWidgetIds.forEach {{ widgetId ->
+                      val views = RemoteViews(context.packageName, R.layout.widget_istiwa)
+                      views.setString(R.id.istiwa_jam, "setTimeZone", tz)
+                      views.setTextViewText(R.id.istiwa_tanggal, tanggal)
+                      val pendingIntent = HomeWidgetLaunchIntent.getActivity(context, MainActivity::class.java)
+                      views.setOnClickPendingIntent(R.id.widget_istiwa_root, pendingIntent)
+                      appWidgetManager.updateAppWidget(widgetId, views)
+                  }}
+              }}
+          }}
+          ''')
+
+          # ================= ANDROIDMANIFEST.XML: daftarkan 6 receiver =================
           import re
           manifest_path = pathlib.Path("android/app/src/main/AndroidManifest.xml")
           text = manifest_path.read_text()
@@ -952,7 +1069,8 @@ jobs:
               receiver_block("WidgetShalatProvider", "widget_shalat_info", "Waktu Shalat Berikutnya") +
               receiver_block("WidgetKalenderProvider", "widget_kalender_info", "Tanggal Hari Ini") +
               receiver_block("WidgetJadwalProvider", "widget_jadwal_info", "Jadwal Shalat") +
-              receiver_block("WidgetKalenderBulanProvider", "widget_kalender_bulan_info", "Kalender Bulan Ini")
+              receiver_block("WidgetKalenderBulanProvider", "widget_kalender_bulan_info", "Kalender Bulan Ini") +
+              receiver_block("WidgetIstiwaProvider", "widget_istiwa_info", "Jam Istiwa' (transparan)")
           )
 
           if "WidgetJamProvider" not in text:

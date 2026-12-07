@@ -340,24 +340,29 @@ class _HomePrayerWidgetState extends State<HomePrayerWidget> {
                 ],
               ),
               const SizedBox(height: 10),
-              RichText(
-                text: TextSpan(
+              // Nama waktu, lalu jam WIB dan WIS berdampingan dengan ukuran
+              // & tebal yang SAMA (permintaan alfin 7 Des 2026: "biar sama
+              // sama jelas").
+              Text(
+                berikutnya.nama,
+                style: AppTypography.headlineLg(color: Colors.white).copyWith(fontSize: 22, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 2),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    TextSpan(
-                      text: '${berikutnya.nama} ${fmt(berikutnya.waktuDaerah)} ',
-                      style: AppTypography.headlineLg(color: Colors.white).copyWith(fontSize: 26, fontWeight: FontWeight.bold),
+                    _jamDenganZona(fmt(berikutnya.waktuDaerah), _lokasi!.zonaWaktu ?? 'WIB'),
+                    Container(
+                      width: 1, height: 30,
+                      margin: const EdgeInsets.symmetric(horizontal: 14),
+                      color: Colors.white30,
                     ),
-                    TextSpan(
-                      text: _lokasi!.zonaWaktu ?? '',
-                      style: AppTypography.bodyMd(color: Colors.white70).copyWith(fontSize: 14),
-                    ),
+                    _jamDenganZona(fmt(berikutnya.jamIstiwa), 'WIS'),
                   ],
                 ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'WIs ${fmt(berikutnya.jamIstiwa)}',
-                style: AppTypography.bodyMd(color: Colors.white60).copyWith(fontSize: 12.5),
               ),
               const SizedBox(height: 4),
               Text(
@@ -373,6 +378,23 @@ class _HomePrayerWidgetState extends State<HomePrayerWidget> {
           ),
         );
     }
+  }
+
+  Widget _jamDenganZona(String jam, String zona) {
+    return RichText(
+      text: TextSpan(
+        children: [
+          TextSpan(
+            text: '$jam ',
+            style: AppTypography.headlineLg(color: Colors.white).copyWith(fontSize: 26, fontWeight: FontWeight.bold),
+          ),
+          TextSpan(
+            text: zona,
+            style: AppTypography.bodyMd(color: Colors.white70).copyWith(fontSize: 14, fontWeight: FontWeight.w600),
+          ),
+        ],
+      ),
+    );
   }
 
   Widget _pesanAksi({
