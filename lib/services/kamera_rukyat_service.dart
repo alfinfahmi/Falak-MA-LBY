@@ -1,5 +1,7 @@
 import 'dart:math';
 
+import 'meeus_hisab_service.dart';
+
 /// Layanan pendukung Kamera Rukyat: hitung kemiringan (pitch/roll) perangkat
 /// dari data accelerometer, posisi Bulan/Matahari real-time (azimut,
 /// tinggi, elongasi, umur bulan, ghurub), dan proyeksikan posisi hilal ke
@@ -145,18 +147,56 @@ class KameraRukyatService {
     return _acosd(cosD);
   }
 
-  /// Umur Bulan (jam) sejak ijtimak (konjungsi) TERAKHIR -- perkiraan
-  /// dari elongasi saat ini dan laju rata-rata Bulan menjauhi Matahari
-  /// (360 derajat / 29.53059 hari, siklus sinodis rata-rata). Ini
-  /// PERKIRAAN cepat untuk tampilan live, bukan pencarian ijtimak presisi
-  /// tinggi seperti mesin hisab utama aplikasi (HijriService) -- selisih
-  /// wajar beberapa puluh menit sampai ~1 jam (lihat catatan lengkap di
-  /// [elongasiSaatIni] soal beda definisi elongasi vs ijtimak ekliptika).
-  static double umurBulanJam({required DateTime utc}) {
-    final elongasi = elongasiSaatIni(utc: utc);
+  /// Selisih bujur ekliptika Bulan - Matahari (derajat, dinormalisasi ke
+  /// -180..180). Positif = Bulan di timur Matahari (sesudah ijtimak, bulan
+  /// muda); negatif = Bulan masih di barat Matahari (bulan tua, ijtimak
+  /// belum terjadi).
+  static double _selisihBujur(double jd) {
+    final (_, _, bujurBulan) = _posisiEkuatorialBulan(jd);
+    final (_, _, bujurMatahari) = _posisiEkuatorialMatahari(jd);
+    var d = _mod(bujurBulan - bujurMatahari, 360);
+    if (d > 180) d -= 360;
+    return d;
+  }
+
+  /// Waktu ijtimak (UTC) terdekat dengan [utc]: ijtimak TERAKHIR kalau
+  /// Bulan sudah di timur Matahari, ijtimak BERIKUTNYA kalau Bulan masih di
+  /// barat Matahari (bulan tua). Dicari dengan iterasi Newton pada selisih
+  /// bujur ekliptika (definisi ijtimak yang sama dengan mesin hisab utama),
+  /// presisi beberapa menit (cukup untuk tampilan live).
+  static DateTime waktuIjtimakTerdekat({required DateTime utc}) {
     const lajuDerajatPerHari = 360 / 29.53058868;
-    final hari = elongasi / lajuDerajatPerHari;
-    return hari * 24;
+    var jd = _julianDay(utc);
+    for (var i = 0; i < 8; i++) {
+      final d = _selisihBujur(jd);
+      // Laju sesaat (derajat/hari) dari beda hingga 0,1 hari -- lebih
+      // presisi dibanding laju rata-rata.
+      var laju = (_selisihBujur(jd + 0.05) - _selisihBujur(jd - 0.05)) / 0.1;
+      if (laju < 9 || laju > 17) laju = lajuDerajatPerHari;
+      final langkah = d / laju;
+      jd -= langkah;
+      if (langkah.abs() < 1e-5) break;
+    }
+    // Deret posisi Bulan di sini presisi rendah (meleset s.d. ~2 jam untuk
+    // waktu ijtimak). Hasil iterasi hanya dipakai untuk MEMILIH ijtimak
+    // yang mana; waktunya diambil dari algoritma fase Bulan Meeus bab 49
+    // (MeeusHisabService.cariIjtimakUtc, presisi menit), yang juga dipakai
+    // mesin hisab aplikasi.
+    final k = ((jd - 2451550.09766) / 29.530588861).round();
+    final n = k - 231; // k=231 = ijtimak awal Muharram 1440 H
+    final tahunH = 1440 + (n / 12).floor();
+    final bulanH = n - (n / 12).floor() * 12 + 1;
+    return MeeusHisabService.cariIjtimakUtc(tahunH: tahunH, bulanH: bulanH);
+  }
+
+  /// Umur Bulan (jam) sejak ijtimak terakhir. NEGATIF kalau ijtimak belum
+  /// terjadi (bulan tua, akhir bulan Hijriah): nilainya minus sisa jam
+  /// menuju ijtimak. Dulu umur diperkirakan dari elongasi saja sehingga
+  /// bulan tua (elongasi besar sebelum ijtimak) keliru tampil sebagai
+  /// "umur ~42 jam" -- dikoreksi 7 Des 2026.
+  static double umurBulanJam({required DateTime utc}) {
+    final ijtimak = waktuIjtimakTerdekat(utc: utc);
+    return utc.difference(ijtimak).inSeconds / 3600;
   }
 
   /// Cari waktu ghurub (altitude melintasi ambang batas standar, turun)
@@ -219,27 +259,38 @@ class KameraRukyatService {
 
   // ============== Sensor perangkat ==============
 
-  /// Pitch (kemiringan depan-belakang) perangkat dari horizontal, derajat.
-  /// 0 derajat = perangkat tegak lurus, kamera (belakang) mengarah ke
-  /// ufuk/horizon. Makin besar = kamera makin mengarah ke atas (langit).
+  /// Tinggi arah bidik kamera belakang dari bidang horizontal, derajat:
+  /// 0 = kamera mengarah ke ufuk, +90 = ke zenit, -90 = ke bawah.
   ///
-  /// Konvensi sumbu accelerometer standar (posisi "natural portrait"):
-  ///   X = ke kanan layar, Y = ke atas layar, Z = keluar dari layar
-  ///   (ke arah pengguna, BERLAWANAN dengan arah kamera belakang).
-  /// Saat perangkat tegak & mengarah ke ufuk: gravitasi terbaca di +Y.
-  /// Saat ditegakkan mengarah ke atas (zenith): gravitasi pindah ke +Z.
+  /// Konvensi sumbu accelerometer standar (Android; sensors_plus
+  /// menyamakan iOS): X = kanan layar, Y = atas layar, Z = keluar layar
+  /// (ke arah pengguna). Saat diam, accelerometer membaca vektor "ke atas"
+  /// (reaksi gravitasi). Kamera belakang menghadap -Z, jadi tinggi bidik =
+  /// asin(-Z / |g|).
+  ///
+  /// Perbaikan 7 Des 2026: rumus lama atan2(Z, Y) (a) terbalik tanda
+  /// (kamera menunduk terbaca positif) dan (b) rusak saat HP dipegang
+  /// lanskap (Y mendekati 0, hasil melompat ke -128 s.d. -133 derajat
+  /// seperti laporan uji alfin). Rumus baru tidak bergantung pada
+  /// orientasi potret/lanskap.
   static double pitchDariAccelerometer(double accX, double accY, double accZ) {
-    return atan2(accZ, accY) * 180 / pi;
+    final datar = sqrt(accX * accX + accY * accY);
+    if (datar == 0 && accZ == 0) return 0;
+    return atan2(-accZ, datar) * 180 / pi;
   }
 
-  /// Roll (kemiringan kiri-kanan/putar) perangkat dari tegak, derajat --
-  /// 0 = layar benar-benar tegak lurus horizon (tidak miring ke
-  /// kiri/kanan). Dipakai untuk indikator waterpass digital (bersama
-  /// pitch) -- membantu pengguna menjaga HP benar-benar rata sebelum
-  /// memotret, supaya horizon di foto tidak miring.
-  static double rollDariAccelerometer(double accX, double accY, double accZ) {
-    return atan2(accX, accY) * 180 / pi;
+  /// Kemiringan samping (roll) layar terhadap tegak, derajat -- 0 = sisi
+  /// atas tampilan (UI) tepat menghadap ke atas. Untuk waterpass digital.
+  /// [lanskap] = tampilan sedang lanskap: sumbu "atas" tampilan lalu
+  /// adalah sumbu X perangkat (tandanya mengikuti arah HP diputar).
+  static double rollDariAccelerometer(double accX, double accY, double accZ, {bool lanskap = false}) {
+    if (!lanskap) return atan2(accX, accY) * 180 / pi;
+    return accX >= 0 ? atan2(-accY, accX) * 180 / pi : atan2(accY, -accX) * 180 / pi;
   }
+
+  /// Normalisasi arah kompas ke 0..360 derajat. flutter_compass di
+  /// Android mengirim -180..180 (laporan uji: "arah -130").
+  static double normalisasiArah(double derajat) => _mod(derajat, 360);
 
   /// Proyeksikan selisih sudut (target - arah_kamera) ke posisi piksel
   /// layar, pakai proyeksi perspektif (tan-based, bukan linear) supaya

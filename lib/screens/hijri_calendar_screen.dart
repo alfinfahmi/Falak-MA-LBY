@@ -24,7 +24,10 @@ import '../widgets/location_picker_sheet.dart';
 /// kalender ini tetap PERKIRAAN hisab (bisa berbeda 1 hari dari
 /// penetapan resmi), sama seperti fitur Hijriah lain di aplikasi ini.
 class HijriCalendarScreen extends StatefulWidget {
-  const HijriCalendarScreen({super.key});
+  const HijriCalendarScreen({super.key, this.lokasiAwal});
+
+  /// Lokasi awal (opsional). Kalau null, lokasi diambil dari GPS.
+  final KecamatanModel? lokasiAwal;
 
   @override
   State<HijriCalendarScreen> createState() => _HijriCalendarScreenState();
@@ -60,7 +63,11 @@ class _HijriCalendarScreenState extends State<HijriCalendarScreen> {
   @override
   void initState() {
     super.initState();
-    _muatLokasiDariGps();
+    if (widget.lokasiAwal != null) {
+      _lokasi = widget.lokasiAwal;
+    } else {
+      _muatLokasiDariGps();
+    }
   }
 
   Future<void> _muatLokasiDariGps() async {
@@ -114,7 +121,9 @@ class _HijriCalendarScreenState extends State<HijriCalendarScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final gayaCetak = Theme.of(context).brightness == Brightness.light;
     return Scaffold(
+      backgroundColor: gayaCetak ? const Color(0xFFF7F5F1) : null,
       appBar: AppBar(
         automaticallyImplyLeading: false,
         centerTitle: true,
@@ -135,10 +144,10 @@ class _HijriCalendarScreenState extends State<HijriCalendarScreen> {
         child: Column(
           children: [
             _buildBarisLokasi(),
-            _buildNavigasiBulan(),
-            const Divider(height: 1),
+            if (gayaCetak) _buildHeaderCetak() else ...[_buildNavigasiBulan(), const Divider(height: 1)],
             Expanded(
-              child: Center(
+              child: Align(
+                alignment: gayaCetak ? Alignment.topCenter : Alignment.center,
                 child: ConstrainedBox(
                   // Batasi lebar maksimum -- tanpa ini, di layar lebar
                   // (desktop/tablet/web) 7 kolom jadi sangat lebar, dan
@@ -147,7 +156,7 @@ class _HijriCalendarScreenState extends State<HijriCalendarScreen> {
                   // tetap wajar seperti di HP, cukup diberi ruang kosong
                   // di kiri-kanan pada layar lebar.
                   constraints: const BoxConstraints(maxWidth: 480),
-                  child: _buildGridKalender(),
+                  child: gayaCetak ? _buildKalenderCetak() : _buildGridKalender(),
                 ),
               ),
             ),
@@ -343,6 +352,211 @@ class _HijriCalendarScreenState extends State<HijriCalendarScreen> {
           ),
           const SizedBox(height: 8),
         ],
+      ),
+    );
+  }
+
+  // ===================== Gaya "kalender cetak" (mode terang) =====================
+  //
+  // Permintaan alfin (7 Des 2026): di mode terang kalender dibuat seperti
+  // kalender dinding cetak -- latar putih, baris = hari (label berwarna,
+  // Ahad merah, Jumat hijau), kolom = pekan, angka Masehi besar, tanggal
+  // Hijriah kecil (angka Arab) di pojok kanan atas, pasaran di bawah.
+  // Mode gelap tetap memakai grid lama.
+
+  static const _merahAhad = Color(0xFFB3261E);
+  static const _hijauJumat = AppColors.emerald;
+  static const _gelapHari = Color(0xFF3B2A2A);
+  static const _namaHariArab = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+
+  Color _warnaBarisHari(int indeksKolom) => switch (indeksKolom) {
+        0 => _merahAhad,
+        5 => _hijauJumat,
+        _ => _gelapHari,
+      };
+
+  /// Bulan Hijriah awal & akhir yang tercakup bulan Masehi yang tampil.
+  (TanggalHijriah, TanggalHijriah)? _rentangHijriah() {
+    final lokasi = _lokasi;
+    if (lokasi == null || lokasi.utcOffset == null) return null;
+    final hariTerakhir = DateTime(_bulanTampil.year, _bulanTampil.month + 1, 0);
+    TanggalHijriah k(DateTime t) => HijriService.instance.konversi(t, lat: lokasi.lat, lng: lokasi.lng, utcOffset: lokasi.utcOffset!, elevasiM: (lokasi.elevasiM ?? 0).toDouble());
+    return (k(_bulanTampil), k(hariTerakhir));
+  }
+
+  Widget _buildHeaderCetak() {
+    final rentang = _rentangHijriah();
+    Widget pilHijriah() {
+      if (rentang == null) return const SizedBox.shrink();
+      final (awal, akhir) = rentang;
+      final sama = awal.bulanH == akhir.bulanH && awal.tahunH == akhir.tahunH;
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        decoration: BoxDecoration(color: const Color(0xFF2B2B2B), borderRadius: BorderRadius.circular(20)),
+        child: Text.rich(
+          TextSpan(children: [
+            TextSpan(text: '${awal.namaBulanH} ${awal.tahunH}', style: const TextStyle(color: Colors.white)),
+            if (!sama) ...[
+              const TextSpan(text: '  |  ', style: TextStyle(color: Colors.white54)),
+              TextSpan(text: '${akhir.namaBulanH} ${akhir.tahunH}', style: const TextStyle(color: AppColors.goldLight)),
+            ],
+          ]),
+          style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 2, 4, 8),
+      child: Row(
+        children: [
+          IconButton(icon: const Icon(Icons.chevron_left_rounded), onPressed: () => _gantiBulan(-1)),
+          Container(
+            width: 42, height: 42,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(color: const Color(0xFF4A2C2C), borderRadius: BorderRadius.circular(10)),
+            child: Text(_bulanTampil.month.toString().padLeft(2, '0'),
+                style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w800)),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                pilHijriah(),
+                const SizedBox(height: 2),
+                Text.rich(
+                  TextSpan(children: [
+                    TextSpan(text: '${_namaBulanMasehi[_bulanTampil.month]} ', style: const TextStyle(color: AppColors.emerald, fontSize: 24, fontWeight: FontWeight.w800)),
+                    TextSpan(text: '${_bulanTampil.year}', style: const TextStyle(color: _gelapHari, fontSize: 16, fontWeight: FontWeight.w600)),
+                  ]),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          ),
+          IconButton(icon: const Icon(Icons.chevron_right_rounded), onPressed: () => _gantiBulan(1)),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildKalenderCetak() {
+    final lokasi = _lokasi;
+    final hari1 = DateTime(_bulanTampil.year, _bulanTampil.month, 1);
+    final jumlahHari = DateTime(_bulanTampil.year, _bulanTampil.month + 1, 0).day;
+    final offsetAwal = hari1.weekday % 7; // Ahad = 0
+    final jumlahPekan = ((offsetAwal + jumlahHari) / 7).ceil();
+    final now = DateTime.now();
+
+    Widget labelHari(int baris) {
+      final warna = _warnaBarisHari(baris);
+      return Container(
+        margin: const EdgeInsets.symmetric(vertical: 1.5),
+        padding: const EdgeInsets.only(left: 8, right: 4),
+        decoration: BoxDecoration(
+          color: warna,
+          borderRadius: const BorderRadius.horizontal(left: Radius.circular(6), right: Radius.circular(14)),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(_namaHariKolom[baris], style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w800)),
+            ),
+            Text(_namaHariArab[baris], style: const TextStyle(color: Colors.white70, fontSize: 10), textDirection: TextDirection.rtl),
+          ],
+        ),
+      );
+    }
+
+    Widget sel(int baris, int pekan) {
+      final tanggal = hari1.add(Duration(days: pekan * 7 + baris - offsetAwal));
+      final diLuar = tanggal.month != _bulanTampil.month || tanggal.year != _bulanTampil.year;
+      final hariIni = tanggal.year == now.year && tanggal.month == now.month && tanggal.day == now.day;
+      final warna = diLuar ? const Color(0xFFBDBDBD) : _warnaBarisHari(baris);
+
+      TanggalHijriah? hijri;
+      String? namaPenting;
+      if (!diLuar && lokasi != null && lokasi.utcOffset != null) {
+        hijri = HijriService.instance.konversi(tanggal, lat: lokasi.lat, lng: lokasi.lng, utcOffset: lokasi.utcOffset!, elevasiM: (lokasi.elevasiM ?? 0).toDouble());
+        namaPenting = _hariPenting[(hijri.bulanH, hijri.hari)];
+      }
+
+      return InkWell(
+        onTap: diLuar ? null : () => _tampilkanDetailHari(tanggal, hijri, namaPenting),
+        borderRadius: BorderRadius.circular(8),
+        child: Container(
+          margin: const EdgeInsets.all(1.5),
+          decoration: BoxDecoration(
+            color: hariIni ? AppColors.emerald.withOpacity(0.08) : null,
+            borderRadius: BorderRadius.circular(8),
+            border: hariIni ? Border.all(color: AppColors.emerald, width: 1.6) : null,
+          ),
+          child: Stack(
+            children: [
+              if (hijri != null)
+                Positioned(
+                  top: 2, right: 3,
+                  child: Text(_keAngkaArab(hijri.hari), style: TextStyle(fontSize: 12.5, color: warna, fontWeight: FontWeight.w600)),
+                ),
+              if (namaPenting != null)
+                const Positioned(
+                  top: 5, left: 4,
+                  child: SizedBox(width: 6, height: 6, child: DecoratedBox(decoration: BoxDecoration(color: AppColors.gold, shape: BoxShape.circle))),
+                ),
+              Align(
+                alignment: const Alignment(-0.15, 0.05),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text('${tanggal.day}', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: warna, height: 1)),
+                ),
+              ),
+              if (!diLuar)
+                Positioned(
+                  left: 0, right: 0, bottom: 2,
+                  child: Text(
+                    HijriService.hitungPasaran(tanggal).toUpperCase(),
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    style: const TextStyle(fontSize: 7.5, letterSpacing: 0.3, color: Color(0xFF8A8A8A), fontWeight: FontWeight.w600),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
+      child: Container(
+        padding: const EdgeInsets.all(6),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: const Color(0xFFE6E2DC)),
+        ),
+        child: Column(
+          children: List.generate(7, (baris) {
+            return SizedBox(
+              height: 58,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SizedBox(width: 74, child: labelHari(baris)),
+                  const SizedBox(width: 4),
+                  for (var pekan = 0; pekan < jumlahPekan; pekan++) Expanded(child: sel(baris, pekan)),
+                ],
+              ),
+            );
+          }),
+        ),
       ),
     );
   }

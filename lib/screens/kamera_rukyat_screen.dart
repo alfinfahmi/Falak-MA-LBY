@@ -62,8 +62,11 @@ class _KameraRukyatScreenState extends State<KameraRukyatScreen> with WidgetsBin
   StreamSubscription<AccelerometerEvent>? _accelSub;
   double _headingDerajat = 0;
   double _akurasiKompas = -1; // derajat, -1 = tidak diketahui
-  double _pitchMentahDerajat = 0;
-  double _rollDerajat = 0;
+  // Accelerometer (sudah dihaluskan low-pass) -- pitch/roll dihitung di
+  // getter supaya roll bisa mengikuti orientasi tampilan (potret/lanskap).
+  double _accX = 0, _accY = 9.81, _accZ = 0;
+  bool _lanskap = false;
+  bool _panelTerbuka = false;
   double _kalibrasiOffset = 0; // derajat, dikoreksi manual oleh pengguna
   bool _sensorTersedia = true;
 
@@ -82,6 +85,8 @@ class _KameraRukyatScreenState extends State<KameraRukyatScreen> with WidgetsBin
   // --- Haptic saat target terkunci ---
   DateTime? _terakhirGetar;
 
+  double get _pitchMentahDerajat => KameraRukyatService.pitchDariAccelerometer(_accX, _accY, _accZ);
+  double get _rollDerajat => KameraRukyatService.rollDariAccelerometer(_accX, _accY, _accZ, lanskap: _lanskap);
   double get _pitchTerkoreksi => _pitchMentahDerajat + _kalibrasiOffset;
 
   @override
@@ -145,7 +150,7 @@ class _KameraRukyatScreenState extends State<KameraRukyatScreen> with WidgetsBin
         _compassSub = FlutterCompass.events!.listen((event) {
           if (mounted && event.heading != null) {
             setState(() {
-              _headingDerajat = event.heading!;
+              _headingDerajat = KameraRukyatService.normalisasiArah(event.heading!);
               _akurasiKompas = event.accuracy ?? -1;
             });
           }
@@ -155,11 +160,12 @@ class _KameraRukyatScreenState extends State<KameraRukyatScreen> with WidgetsBin
       }
       _accelSub = accelerometerEventStream().listen((event) {
         if (!mounted) return;
-        final pitch = KameraRukyatService.pitchDariAccelerometer(event.x, event.y, event.z);
-        final roll = KameraRukyatService.rollDariAccelerometer(event.x, event.y, event.z);
+        // Low-pass sederhana supaya angka & marker tidak bergetar.
+        const a = 0.2;
         setState(() {
-          _pitchMentahDerajat = pitch;
-          _rollDerajat = roll;
+          _accX += a * (event.x - _accX);
+          _accY += a * (event.y - _accY);
+          _accZ += a * (event.z - _accZ);
         });
       }, onError: (_) { if (mounted) setState(() => _sensorTersedia = false); });
     } catch (_) {
@@ -464,123 +470,164 @@ class _KameraRukyatScreenState extends State<KameraRukyatScreen> with WidgetsBin
       ]);
     }
 
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        // Dibungkus RepaintBoundary -- membolehkan tampilan ini (kamera +
-        // overlay hilal/matahari + HUD + panel data) di-"screenshot"
-        // sebagai satu gambar untuk fitur "foto dengan data". Kontrol
-        // bawah SENGAJA di luar boundary ini (lihat akhir Stack), supaya
-        // tombol tidak ikut termuat di foto.
-        RepaintBoundary(
-          key: _repaintKey,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              preview,
-              LayoutBuilder(
-                builder: (context, constraints) {
-                  return CustomPaint(
-                    size: Size(constraints.maxWidth, constraints.maxHeight),
-                    painter: _OverlayPainter(
-                      headingDerajat: _headingDerajat,
-                      pitchDerajat: _pitchTerkoreksi,
-                      posisiHilal: posisiHilal,
-                      posisiMatahari: posisiMatahari,
-                      warnaAksen: warnaAksen,
-                      modeMalam: _modeMalam,
-                    ),
-                  );
-                },
-              ),
-              // --- HUD atas: koordinat, arah kompas, jam presisi, status sensor ---
-              Positioned(
-                left: 10, right: 10, top: 6,
-                child: _hudAtas(lokasi, warnaAksen),
-              ),
-              if (!_sensorTersedia)
-                Positioned(
-                  top: 60, left: 0, right: 0,
-                  child: Center(
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                      decoration: BoxDecoration(color: Colors.red.shade900.withOpacity(0.85), borderRadius: BorderRadius.circular(8)),
-                      child: const Text('Sensor kompas/kemiringan tidak tersedia -- overlay tidak akurat', style: TextStyle(color: Colors.white, fontSize: 11)),
-                    ),
+    return LayoutBuilder(builder: (context, ukuran) {
+      // Tata letak menyesuaikan orientasi: potret -> kontrol di bawah;
+      // lanskap -> kontrol jadi kolom di kanan, panel info di kiri-bawah
+      // dengan lebar terbatas, supaya bidang pandang kamera tidak tertutup
+      // (laporan uji 7 Des 2026: di lanskap panel menutup hampir seluruh
+      // layar dan menimpa baris koordinat & jam).
+      final lanskap = ukuran.maxWidth > ukuran.maxHeight;
+      _lanskap = lanskap;
+      // FOV kamera belakang tipikal ~60 x 45 derajat pada sisi panjang x
+      // pendek sensor; di potret sisi panjang menjadi vertikal.
+      final fovH = lanskap ? 60.0 : 45.0;
+      final fovV = lanskap ? 45.0 : 60.0;
+      final lebarPanel = lanskap ? min(380.0, ukuran.maxWidth * 0.48) : ukuran.maxWidth - 20;
+      final tinggiMaksPanel = lanskap ? ukuran.maxHeight - 62 : ukuran.maxHeight * 0.42;
+      const lebarKolomKontrol = 84.0;
+
+      return Stack(
+        fit: StackFit.expand,
+        children: [
+          // Dibungkus RepaintBoundary -- membolehkan tampilan ini (kamera +
+          // overlay hilal/matahari + HUD + panel data) di-"screenshot"
+          // sebagai satu gambar untuk fitur "foto dengan data". Kontrol
+          // SENGAJA di luar boundary ini, supaya tombol tidak ikut termuat.
+          RepaintBoundary(
+            key: _repaintKey,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                preview,
+                CustomPaint(
+                  size: Size(ukuran.maxWidth, ukuran.maxHeight),
+                  painter: _OverlayPainter(
+                    headingDerajat: _headingDerajat,
+                    pitchDerajat: _pitchTerkoreksi,
+                    posisiHilal: posisiHilal,
+                    posisiMatahari: posisiMatahari,
+                    warnaAksen: warnaAksen,
+                    modeMalam: _modeMalam,
+                    fovHorizontal: fovH,
+                    fovVertikal: fovV,
+                    // Panah penunjuk arah dijaga di luar HUD atas & area
+                    // kontrol, supaya tidak tertimpa.
+                    tepiAman: lanskap
+                        ? const EdgeInsets.fromLTRB(36, 58, lebarKolomKontrol + 20, 36)
+                        : const EdgeInsets.fromLTRB(36, 58, 36, 110),
                   ),
-                )
-              else if (_akurasiKompas >= 0 && _akurasiKompas > 15)
-                // CATATAN JUJUR: skala pasti nilai `accuracy` dari flutter_compass
-                // (derajat kontinu, atau level diskrit 0-3) belum saya pastikan
-                // tanpa uji di device sungguhan -- ambang "15" di sini asumsi
-                // "derajat", bisa jadi perlu disesuaikan (mis. jadi ambang ">1"
-                // kalau ternyata levelnya diskrit). Peringatan ini aman diabaikan
-                // kalau ternyata salah ambang -- tidak memengaruhi akurasi
-                // overlay itu sendiri, cuma teks bantuan.
+                ),
+                // --- HUD atas: koordinat, arah & tinggi bidik, jam ---
                 Positioned(
-                  top: 60, left: 0, right: 0,
-                  child: Center(
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                      decoration: BoxDecoration(color: Colors.orange.shade900.withOpacity(0.85), borderRadius: BorderRadius.circular(8)),
-                      child: const Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.explore_off_outlined, color: Colors.white, size: 14),
-                          SizedBox(width: 6),
-                          Text('Kompas kurang akurat -- gerakkan HP pola angka 8 untuk kalibrasi ulang', style: TextStyle(color: Colors.white, fontSize: 10.5)),
-                        ],
+                  left: 10, right: lanskap ? lebarKolomKontrol + 6 : 10, top: 6,
+                  child: _hudAtas(lokasi, warnaAksen),
+                ),
+                if (!_sensorTersedia)
+                  Positioned(
+                    top: 46, left: 0, right: lanskap ? lebarKolomKontrol : 0,
+                    child: Center(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                        decoration: BoxDecoration(color: Colors.red.shade900.withOpacity(0.85), borderRadius: BorderRadius.circular(8)),
+                        child: const Text('Sensor kompas/kemiringan tidak tersedia -- overlay tidak akurat', style: TextStyle(color: Colors.white, fontSize: 11)),
+                      ),
+                    ),
+                  )
+                else if (_akurasiKompas >= 0 && _akurasiKompas > 15)
+                  // Ambang "15" mengasumsikan accuracy dalam derajat (lihat
+                  // catatan di flutter_compass); hanya teks bantuan.
+                  Positioned(
+                    top: 46, left: 0, right: lanskap ? lebarKolomKontrol : 0,
+                    child: Center(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                        decoration: BoxDecoration(color: Colors.orange.shade900.withOpacity(0.85), borderRadius: BorderRadius.circular(8)),
+                        child: const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.explore_off_outlined, color: Colors.white, size: 14),
+                            SizedBox(width: 6),
+                            Flexible(child: Text('Kompas kurang akurat -- gerakkan HP pola angka 8', style: TextStyle(color: Colors.white, fontSize: 10.5))),
+                          ],
+                        ),
                       ),
                     ),
                   ),
+                // --- Waterpass digital (kiri atas, di bawah HUD) ---
+                Positioned(
+                  left: 10, top: 48,
+                  child: _waterpass(warnaAksen),
                 ),
-              // --- Waterpass digital (kiri atas, di bawah HUD) ---
-              Positioned(
-                left: 10, top: 78,
-                child: _waterpass(warnaAksen),
-              ),
-              Positioned(
-                left: 10, right: 10, bottom: 96,
-                child: _panelInfo(lokasi, posisiHilal, posisiMatahari, elongasi, umurBulanJam, ghurubMatahari, ghurubBulan, lagMenit, warnaAksen),
-              ),
-            ],
+                Positioned(
+                  left: 10,
+                  bottom: lanskap ? 8 : 92,
+                  width: lebarPanel,
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(maxHeight: tinggiMaksPanel),
+                    child: _panelInfo(lokasi, posisiHilal, posisiMatahari, elongasi, umurBulanJam, ghurubMatahari, ghurubBulan, lagMenit, warnaAksen),
+                  ),
+                ),
+              ],
+            ),
           ),
-        ),
-        // --- Kontrol thumb-zone: semua di area bawah, mudah dijangkau satu tangan ---
-        // SENGAJA di luar RepaintBoundary di atas -- tombol tidak boleh
-        // ikut termuat saat fitur "foto dengan data" dipakai.
-        Positioned(
-          left: 10, right: 10, bottom: 8,
-          child: _kontrolBawah(warnaAksen),
-        ),
-      ],
-    );
+          // --- Kontrol (thumb-zone) ---
+          if (lanskap)
+            Positioned(
+              right: 6, top: 6, bottom: 6, width: lebarKolomKontrol - 10,
+              child: _kontrol(warnaAksen, vertikal: true),
+            )
+          else
+            Positioned(
+              left: 10, right: 10, bottom: 8,
+              child: _kontrol(warnaAksen, vertikal: false),
+            ),
+        ],
+      );
+    });
   }
 
   Widget _hudAtas(KecamatanModel? lokasi, Color warnaAksen) {
-    final jamStr = '${_sekarangUtc.toLocal().hour.toString().padLeft(2, '0')}:'
-        '${_sekarangUtc.toLocal().minute.toString().padLeft(2, '0')}:'
-        '${_sekarangUtc.toLocal().second.toString().padLeft(2, '0')}';
+    final lokal = _sekarangUtc.toLocal();
+    final jamStr = '${lokal.hour.toString().padLeft(2, '0')}:'
+        '${lokal.minute.toString().padLeft(2, '0')}:'
+        '${lokal.second.toString().padLeft(2, '0')}';
+    final warnaTeks = _modeMalam ? _merahMalam : Colors.white;
+    final warnaRedup = _modeMalam ? _merahMalam : Colors.white70;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
       decoration: BoxDecoration(color: Colors.black.withOpacity(0.55), borderRadius: BorderRadius.circular(10)),
       child: Row(
         children: [
-          Icon(Icons.gps_fixed, size: 12, color: lokasi != null ? warnaAksen : Colors.grey),
+          Icon(Icons.gps_fixed, size: 13, color: lokasi != null ? warnaAksen : Colors.grey),
           const SizedBox(width: 4),
           Expanded(
             child: Text(
               lokasi != null ? '${lokasi.lat.toStringAsFixed(4)}, ${lokasi.lng.toStringAsFixed(4)}' : 'Lokasi belum tersedia',
-              style: TextStyle(color: _modeMalam ? _merahMalam : Colors.white, fontSize: 10.5),
+              style: TextStyle(color: warnaTeks, fontSize: 11),
+              maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
           ),
           const SizedBox(width: 8),
-          Icon(Icons.explore_outlined, size: 12, color: _modeMalam ? _merahMalam : Colors.white70),
-          const SizedBox(width: 3),
-          Text('${_headingDerajat.toStringAsFixed(0)}\u00b0', style: TextStyle(color: _modeMalam ? _merahMalam : Colors.white70, fontSize: 10.5)),
+          Tooltip(
+            message: 'Arah (azimut) bidikan kamera',
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Icon(Icons.explore_outlined, size: 13, color: warnaRedup),
+              const SizedBox(width: 3),
+              Text('${_headingDerajat.toStringAsFixed(0)}°', style: TextStyle(color: warnaRedup, fontSize: 11)),
+            ]),
+          ),
           const SizedBox(width: 8),
-          Text(jamStr, style: TextStyle(color: _modeMalam ? _merahMalam : Colors.white70, fontSize: 10.5, fontWeight: FontWeight.bold)),
+          Tooltip(
+            message: 'Tinggi bidikan kamera dari ufuk',
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Icon(Icons.height, size: 13, color: warnaRedup),
+              const SizedBox(width: 2),
+              Text('${_pitchTerkoreksi.toStringAsFixed(0)}°', style: TextStyle(color: warnaRedup, fontSize: 11)),
+            ]),
+          ),
+          const SizedBox(width: 8),
+          Text(jamStr, style: TextStyle(color: warnaTeks, fontSize: 11, fontWeight: FontWeight.bold, fontFeatures: const [FontFeature.tabularFigures()])),
         ],
       ),
     );
@@ -639,115 +686,155 @@ class _KameraRukyatScreenState extends State<KameraRukyatScreen> with WidgetsBin
       return '${wib.hour.toString().padLeft(2, '0')}:${wib.minute.toString().padLeft(2, '0')} WIB';
     }
 
-    return Container(
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(color: Colors.black.withOpacity(0.65), borderRadius: BorderRadius.circular(12)),
-      child: Column(
+    String fmtUmur(double jam) {
+      if (jam < 0) return 'belum ijtimak (ijtimak ~${(-jam).toStringAsFixed(1)} jam lagi)';
+      return 'umur ${jam.toStringAsFixed(1)} jam';
+    }
+
+    final warnaTeks = _modeMalam ? _merahMalam : Colors.white;
+    final warnaRedup = _modeMalam ? _merahMalam.withOpacity(0.8) : Colors.grey.shade300;
+    final warnaHilal = _modeMalam ? _merahMalam : Colors.greenAccent;
+    final warnaMatahari = _modeMalam ? _merahMalam : Colors.orange.shade200;
+    final warnaTombol = _modeMalam ? _merahMalam : Colors.greenAccent;
+
+    Widget baris(String label, String isi, Color warna, {bool tebal = false}) => Padding(
+          padding: const EdgeInsets.only(top: 3),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(width: 62, child: Text(label, style: TextStyle(color: warna, fontSize: 11, fontWeight: FontWeight.w700))),
+              Expanded(child: Text(isi, style: TextStyle(color: warna, fontSize: 11, fontWeight: tebal ? FontWeight.w600 : FontWeight.normal))),
+            ],
+          ),
+        );
+
+    final ringkas = <Widget>[
+      if (posisiHilal != null) ...[
+        baris('Hilal', 'Az ${posisiHilal.$1.toStringAsFixed(1)}°  •  Tinggi ${posisiHilal.$2.toStringAsFixed(1)}°'
+            '${elongasi != null ? '  •  Elong ${elongasi.toStringAsFixed(1)}°' : ''}', warnaHilal, tebal: true),
+        if (umurBulanJam != null) baris('', fmtUmur(umurBulanJam), warnaHilal),
+      ],
+      if (posisiMatahari != null)
+        baris('Matahari', 'Az ${posisiMatahari.$1.toStringAsFixed(1)}°  •  Tinggi ${posisiMatahari.$2.toStringAsFixed(1)}°', warnaMatahari),
+    ];
+
+    final detail = <Widget>[
+      const SizedBox(height: 6),
+      Row(
         crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
         children: [
-          Row(
-            children: [
-              Icon(Icons.location_on_outlined, size: 13, color: Colors.grey.shade300),
-              const SizedBox(width: 4),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      lokasi?.kecamatan ?? 'Lokasi belum tersedia',
-                      style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w600),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    if (lokasi != null) ...[
-                      Text(
-                        [lokasi.kabupaten, lokasi.provinsi].where((e) => e != null).join(', '),
-                        style: TextStyle(color: Colors.grey.shade300, fontSize: 10),
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      Text(
-                        '${lokasi.lat.toStringAsFixed(4)}, ${lokasi.lng.toStringAsFixed(4)}'
-                        '${lokasi.elevasiM != null ? '  \u2022  ${lokasi.elevasiM} mdpl' : ''}',
-                        style: TextStyle(color: Colors.grey.shade400, fontSize: 9.5),
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              TextButton(
-                onPressed: _gantiLokasi,
-                style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 0)),
-                child: Text('Ganti', style: TextStyle(fontSize: 11, color: warnaAksen)),
-              ),
-            ],
+          Padding(
+            padding: const EdgeInsets.only(top: 1),
+            child: Icon(Icons.location_on_outlined, size: 14, color: warnaRedup),
           ),
-          if (posisiHilal != null) ...[
-            const SizedBox(height: 4),
-            Text(
-              'Hilal: azimut ${posisiHilal.$1.toStringAsFixed(1)}\u00b0, tinggi ${posisiHilal.$2.toStringAsFixed(1)}\u00b0'
-              '${elongasi != null ? ', elong. ${elongasi.toStringAsFixed(1)}\u00b0' : ''}'
-              '${umurBulanJam != null ? ', umur ~${umurBulanJam.toStringAsFixed(1)} jam' : ''}',
-              style: const TextStyle(color: Colors.greenAccent, fontSize: 11.5, fontWeight: FontWeight.w600),
-            ),
-          ],
-          if (posisiMatahari != null) ...[
-            Text(
-              'Matahari: azimut ${posisiMatahari.$1.toStringAsFixed(1)}\u00b0, tinggi ${posisiMatahari.$2.toStringAsFixed(1)}\u00b0',
-              style: TextStyle(color: Colors.orange.shade200, fontSize: 11),
-            ),
-          ],
-          if (ghurubMatahari != null || ghurubBulan != null) ...[
-            const SizedBox(height: 2),
-            Text(
-              'Ghurub: Matahari ${fmtJamWib(ghurubMatahari)}  \u2022  Bulan ${fmtJamWib(ghurubBulan)}'
-              '${lagMenit != null ? '  \u2022  Lag ${lagMenit.toStringAsFixed(0)} mnt' : ''}',
-              style: TextStyle(color: Colors.grey.shade300, fontSize: 10.5),
-            ),
-          ],
-          Text(
-            'Kamera: arah ${_headingDerajat.toStringAsFixed(0)}\u00b0, kemiringan ${_pitchTerkoreksi.toStringAsFixed(0)}\u00b0',
-            style: TextStyle(color: Colors.grey.shade400, fontSize: 10.5),
-          ),
-          const SizedBox(height: 4),
-          Row(
-            children: [
-              const Text('Kalibrasi:', style: TextStyle(color: Colors.grey, fontSize: 10.5)),
-              Expanded(
-                child: Slider(
-                  value: _kalibrasiOffset,
-                  min: -30, max: 30,
-                  activeColor: warnaAksen,
-                  onChanged: (v) => setState(() => _kalibrasiOffset = v),
-                ),
-              ),
-              Text('${_kalibrasiOffset.toStringAsFixed(0)}\u00b0', style: const TextStyle(color: Colors.grey, fontSize: 10.5)),
-            ],
-          ),
-          if (_maxExposure > _minExposure)
-            Row(
+          const SizedBox(width: 4),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(Icons.exposure, size: 14, color: Colors.grey.shade400),
-                const SizedBox(width: 4),
-                Expanded(
-                  child: Slider(
-                    value: _exposureOffset.clamp(_minExposure, _maxExposure),
-                    min: _minExposure, max: _maxExposure,
-                    activeColor: warnaAksen,
-                    onChanged: _ubahExposure,
-                  ),
+                Text(
+                  lokasi?.kecamatan ?? 'Lokasi belum tersedia',
+                  style: TextStyle(color: warnaTeks, fontSize: 11.5, fontWeight: FontWeight.w600),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
-                Text(_exposureOffset.toStringAsFixed(1), style: const TextStyle(color: Colors.grey, fontSize: 10.5)),
+                if (lokasi != null) ...[
+                  Text(
+                    [lokasi.kabupaten, lokasi.provinsi].where((e) => e != null).join(', '),
+                    style: TextStyle(color: warnaRedup, fontSize: 10),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  Text(
+                    '${lokasi.lat.toStringAsFixed(4)}, ${lokasi.lng.toStringAsFixed(4)}'
+                    '${lokasi.elevasiM != null ? '  •  ${lokasi.elevasiM} mdpl' : ''}',
+                    style: TextStyle(color: warnaRedup, fontSize: 10),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
               ],
             ),
+          ),
+          const SizedBox(width: 6),
+          OutlinedButton(
+            onPressed: _gantiLokasi,
+            style: OutlinedButton.styleFrom(
+              foregroundColor: warnaTombol,
+              side: BorderSide(color: warnaTombol.withOpacity(0.7)),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              minimumSize: const Size(0, 28),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            child: const Text('Ganti', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
+          ),
         ],
+      ),
+      if (ghurubMatahari != null || ghurubBulan != null)
+        baris('Ghurub', 'Matahari ${fmtJamWib(ghurubMatahari)}  •  Bulan ${fmtJamWib(ghurubBulan)}'
+            '${lagMenit != null ? '  •  Lag ${lagMenit.toStringAsFixed(0)} mnt' : ''}', warnaRedup),
+      baris('Kamera', 'Arah ${_headingDerajat.toStringAsFixed(0)}°  •  Tinggi bidik ${_pitchTerkoreksi.toStringAsFixed(0)}°', warnaRedup),
+      Row(
+        children: [
+          SizedBox(width: 62, child: Text('Kalibrasi', style: TextStyle(color: warnaRedup, fontSize: 10.5))),
+          Expanded(
+            child: Slider(
+              value: _kalibrasiOffset,
+              min: -30, max: 30,
+              activeColor: warnaAksen,
+              onChanged: (v) => setState(() => _kalibrasiOffset = v),
+            ),
+          ),
+          SizedBox(width: 34, child: Text('${_kalibrasiOffset.toStringAsFixed(0)}°', textAlign: TextAlign.end, style: TextStyle(color: warnaRedup, fontSize: 10.5))),
+        ],
+      ),
+      if (_maxExposure > _minExposure)
+        Row(
+          children: [
+            SizedBox(width: 62, child: Text('Exposure', style: TextStyle(color: warnaRedup, fontSize: 10.5))),
+            Expanded(
+              child: Slider(
+                value: _exposureOffset.clamp(_minExposure, _maxExposure),
+                min: _minExposure, max: _maxExposure,
+                activeColor: warnaAksen,
+                onChanged: _ubahExposure,
+              ),
+            ),
+            SizedBox(width: 34, child: Text(_exposureOffset.toStringAsFixed(1), textAlign: TextAlign.end, style: TextStyle(color: warnaRedup, fontSize: 10.5))),
+          ],
+        ),
+    ];
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(10, 6, 6, 8),
+      decoration: BoxDecoration(color: Colors.black.withOpacity(0.62), borderRadius: BorderRadius.circular(12)),
+      child: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // Panel bisa diciutkan supaya bidang pandang kamera lega.
+            InkWell(
+              onTap: () => setState(() => _panelTerbuka = !_panelTerbuka),
+              child: Row(
+                children: [
+                  Expanded(child: Text(_panelTerbuka ? 'Data hisab & pengaturan' : 'Data hisab', style: TextStyle(color: warnaRedup, fontSize: 10.5, fontWeight: FontWeight.w600))),
+                  Text(_panelTerbuka ? 'Ringkas' : 'Detail & kalibrasi', style: TextStyle(color: warnaTombol, fontSize: 10.5)),
+                  Icon(_panelTerbuka ? Icons.expand_more : Icons.expand_less, size: 18, color: warnaTombol),
+                ],
+              ),
+            ),
+            ...ringkas,
+            if (_panelTerbuka) ...detail,
+          ],
+        ),
       ),
     );
   }
 
-  /// Semua tombol kontrol ditempatkan di sini (thumb-zone, bawah layar)
-  /// supaya mudah dijangkau satu ibu jari saat HP dipasang di tripod.
-  Widget _kontrolBawah(Color warnaAksen) {
+  /// Tombol kontrol (thumb-zone): baris di bawah layar saat potret, kolom
+  /// di sisi kanan saat lanskap.
+  Widget _kontrol(Color warnaAksen, {required bool vertikal}) {
     Widget tombolBulat({required IconData icon, required VoidCallback onTap, bool aktif = false, String? tooltip}) {
       return Tooltip(
         message: tooltip ?? '',
@@ -767,46 +854,48 @@ class _KameraRukyatScreenState extends State<KameraRukyatScreen> with WidgetsBin
       );
     }
 
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-      children: [
-        tombolBulat(
-          icon: _modeGrayscale ? Icons.filter_b_and_w : Icons.filter_b_and_w_outlined,
-          aktif: _modeGrayscale,
-          tooltip: 'Mode Monokrom',
-          onTap: () => setState(() => _modeGrayscale = !_modeGrayscale),
-        ),
-        tombolBulat(
-          icon: _fokusTerkunci ? Icons.center_focus_strong : Icons.center_focus_weak_outlined,
-          aktif: _fokusTerkunci,
-          tooltip: 'Kunci Fokus',
-          onTap: _toggleFokusKunci,
-        ),
-        InkWell(
-          onTap: _jepret,
-          borderRadius: BorderRadius.circular(36),
-          child: Container(
-            width: 68, height: 68,
-            decoration: BoxDecoration(
-              color: warnaAksen,
-              shape: BoxShape.circle,
-              border: Border.all(color: Colors.white, width: 3),
-            ),
-            child: const Icon(Icons.camera_alt, color: Colors.white, size: 28),
+    final tombol = <Widget>[
+      tombolBulat(
+        icon: _modeGrayscale ? Icons.filter_b_and_w : Icons.filter_b_and_w_outlined,
+        aktif: _modeGrayscale,
+        tooltip: 'Mode Monokrom',
+        onTap: () => setState(() => _modeGrayscale = !_modeGrayscale),
+      ),
+      tombolBulat(
+        icon: _fokusTerkunci ? Icons.center_focus_strong : Icons.center_focus_weak_outlined,
+        aktif: _fokusTerkunci,
+        tooltip: 'Kunci Fokus',
+        onTap: _toggleFokusKunci,
+      ),
+      InkWell(
+        onTap: _jepret,
+        borderRadius: BorderRadius.circular(36),
+        child: Container(
+          width: 64, height: 64,
+          decoration: BoxDecoration(
+            color: warnaAksen,
+            shape: BoxShape.circle,
+            border: Border.all(color: Colors.white, width: 3),
           ),
+          child: const Icon(Icons.camera_alt, color: Colors.white, size: 28),
         ),
-        tombolBulat(
-          icon: Icons.refresh_rounded,
-          tooltip: 'Segarkan Lokasi',
-          onTap: () => _muatLokasi(paksaRefresh: true),
-        ),
-        tombolBulat(
-          icon: Icons.wb_iridescent_outlined,
-          tooltip: 'Reset Exposure',
-          onTap: () => _ubahExposure(0),
-        ),
-      ],
-    );
+      ),
+      tombolBulat(
+        icon: Icons.refresh_rounded,
+        tooltip: 'Segarkan Lokasi',
+        onTap: () => _muatLokasi(paksaRefresh: true),
+      ),
+      tombolBulat(
+        icon: Icons.wb_iridescent_outlined,
+        tooltip: 'Reset Exposure',
+        onTap: () => _ubahExposure(0),
+      ),
+    ];
+
+    if (vertikal) {
+      return Column(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: tombol);
+    }
+    return Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: tombol);
   }
 }
 
@@ -817,15 +906,29 @@ class _OverlayPainter extends CustomPainter {
   final (double, double)? posisiMatahari;
   final Color warnaAksen;
   final bool modeMalam;
+  final double fovHorizontal;
+  final double fovVertikal;
+
+  /// Jarak minimum panah penunjuk dari tepi layar (menghindari HUD atas &
+  /// area tombol).
+  final EdgeInsets tepiAman;
 
   _OverlayPainter({
     required this.headingDerajat, required this.pitchDerajat,
     this.posisiHilal, this.posisiMatahari,
     required this.warnaAksen, required this.modeMalam,
+    this.fovHorizontal = 60, this.fovVertikal = 45,
+    this.tepiAman = const EdgeInsets.all(36),
   });
+
+  /// Kotak label yang sudah digambar pada frame ini -- label berikutnya
+  /// digeser kalau bertabrakan (laporan uji: label "Matahari" & "Hilal"
+  /// saling menimpa).
+  final List<Rect> _labelTerpakai = [];
 
   @override
   void paint(Canvas canvas, Size size) {
+    _labelTerpakai.clear();
     final warnaCrosshair = modeMalam ? _merahMalam.withOpacity(0.7) : Colors.white.withOpacity(0.6);
     final paintCrosshair = Paint()..color = warnaCrosshair..strokeWidth = 1;
     final pusat = Offset(size.width / 2, size.height / 2);
@@ -833,9 +936,9 @@ class _OverlayPainter extends CustomPainter {
     canvas.drawLine(pusat.translate(0, -14), pusat.translate(0, 14), paintCrosshair);
     canvas.drawCircle(pusat, 30, Paint()..color = warnaCrosshair..style = PaintingStyle.stroke..strokeWidth = 1);
 
-    const fovVertikal = 45.0;
-    final fracHorizon = (-pitchDerajat) / (fovVertikal / 2);
-    if (fracHorizon.abs() < 1.5) {
+    // Garis ufuk (tinggi 0) -- proyeksi tan sama dengan marker.
+    if (pitchDerajat.abs() < fovVertikal / 2) {
+      final fracHorizon = tan(-pitchDerajat * pi / 180) / tan(fovVertikal / 2 * pi / 180);
       final yHorizon = size.height / 2 - fracHorizon * (size.height / 2);
       canvas.drawLine(
         Offset(0, yHorizon), Offset(size.width, yHorizon),
@@ -846,63 +949,65 @@ class _OverlayPainter extends CustomPainter {
     final warnaMatahari = modeMalam ? _merahMalam : Colors.orange;
     final warnaHilal = modeMalam ? _merahMalam : Colors.greenAccent;
 
-    if (posisiMatahari != null) {
-      final (az, tinggi) = posisiMatahari!;
+    void gambarTarget((double, double)? posisi, Color warna, String label) {
+      if (posisi == null) return;
+      final (az, tinggi) = posisi;
       final p = KameraRukyatService.proyeksiKeLayar(
         azimutTarget: az, tinggiTarget: tinggi,
         headingKamera: headingDerajat, pitchKamera: pitchDerajat,
         lebarLayar: size.width, tinggiLayar: size.height,
+        fovHorizontalDerajat: fovHorizontal, fovVertikalDerajat: fovVertikal,
       );
       if (p != null) {
-        _gambarMarker(canvas, Offset(p.$1, p.$2), warnaMatahari, 'Matahari');
+        _gambarMarker(canvas, size, Offset(p.$1, p.$2), warna, label);
       } else {
         final (selAz, selTinggi) = KameraRukyatService.selisihArahKeTarget(
           azimutTarget: az, tinggiTarget: tinggi,
           headingKamera: headingDerajat, pitchKamera: pitchDerajat,
         );
-        _gambarPanahTepi(canvas, size, selAz, selTinggi, warnaMatahari, 'Matahari');
+        _gambarPanahTepi(canvas, size, selAz, selTinggi, warna, label);
       }
     }
 
-    if (posisiHilal != null) {
-      final (az, tinggi) = posisiHilal!;
-      final p = KameraRukyatService.proyeksiKeLayar(
-        azimutTarget: az, tinggiTarget: tinggi,
-        headingKamera: headingDerajat, pitchKamera: pitchDerajat,
-        lebarLayar: size.width, tinggiLayar: size.height,
-      );
-      if (p != null) {
-        _gambarMarker(canvas, Offset(p.$1, p.$2), warnaHilal, 'Hilal');
-      } else {
-        final (selAz, selTinggi) = KameraRukyatService.selisihArahKeTarget(
-          azimutTarget: az, tinggiTarget: tinggi,
-          headingKamera: headingDerajat, pitchKamera: pitchDerajat,
-        );
-        _gambarPanahTepi(canvas, size, selAz, selTinggi, warnaHilal, 'Hilal');
-      }
+    gambarTarget(posisiMatahari, warnaMatahari, 'Matahari');
+    gambarTarget(posisiHilal, warnaHilal, 'Hilal');
+  }
+
+  /// Gambar label di [posisi] (pojok kiri atas); kalau menimpa label lain,
+  /// geser ke bawah/atas sampai bebas.
+  void _gambarLabel(Canvas canvas, Size size, TextPainter tp, Offset posisi) {
+    var kotak = posisi & tp.size;
+    kotak = kotak.shift(Offset(
+      (kotak.left < 4 ? 4 - kotak.left : 0) + (kotak.right > size.width - 4 ? size.width - 4 - kotak.right : 0),
+      (kotak.top < 4 ? 4 - kotak.top : 0) + (kotak.bottom > size.height - 4 ? size.height - 4 - kotak.bottom : 0),
+    ));
+    var percobaan = 0;
+    while (_labelTerpakai.any((r) => r.overlaps(kotak.inflate(2))) && percobaan < 6) {
+      final arah = kotak.center.dy > size.height / 2 ? -1.0 : 1.0;
+      kotak = kotak.shift(Offset(0, arah * (tp.height + 4)));
+      percobaan++;
     }
+    _labelTerpakai.add(kotak);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(kotak.inflate(3), const Radius.circular(4)),
+      Paint()..color = Colors.black.withOpacity(0.45),
+    );
+    tp.paint(canvas, kotak.topLeft);
   }
 
   /// Panah di tepi layar menunjuk ke arah target yang berada di LUAR
-  /// bidang pandang kamera saat ini -- membantu pengguna tahu ke mana
-  /// harus memutar/mengarahkan HP tanpa perlu menebak-nebak. Sudut
-  /// putar panah dihitung dari selisih azimut (kiri/kanan) & tinggi
-  /// (atas/bawah) gabungan, diproyeksikan ke tepi persegi panjang layar
-  /// (bukan lingkaran) supaya panahnya selalu pas di pinggir, di sisi
-  /// yang benar (atas/bawah/kiri/kanan/pojok).
+  /// bidang pandang kamera -- diproyeksikan ke tepi kotak aman (di dalam
+  /// [tepiAman]) supaya tidak tertimpa HUD atau tombol.
   void _gambarPanahTepi(Canvas canvas, Size size, double selisihAzimut, double selisihTinggi, Color warna, String label) {
-    final pusat = Offset(size.width / 2, size.height / 2);
+    final area = tepiAman.deflateRect(Offset.zero & size);
+    final pusat = area.center;
     // Sumbu Y layar terbalik dari "tinggi" (naik = nilai Y makin kecil).
     final arahX = selisihAzimut;
     final arahY = -selisihTinggi;
     if (arahX == 0 && arahY == 0) return;
 
-    // Proyeksikan arah (arahX, arahY) ke tepi kotak layar (bukan lingkaran)
-    // -- cari faktor skala terkecil supaya titik (arahX*t, arahY*t) tepat
-    // menyentuh salah satu dari 4 sisi kotak (dengan margin dari tepi).
-    const margin = 36.0;
-    final batasX = size.width / 2 - margin;
-    final batasY = size.height / 2 - margin;
+    final batasX = area.width / 2;
+    final batasY = area.height / 2;
     final tX = arahX == 0 ? double.infinity : (batasX / arahX.abs());
     final tY = arahY == 0 ? double.infinity : (batasY / arahY.abs());
     final t = tX < tY ? tX : tY;
@@ -924,20 +1029,19 @@ class _OverlayPainter extends CustomPainter {
 
     final tp = TextPainter(
       text: TextSpan(
-        text: '$label  ${jarakDerajat.toStringAsFixed(0)}\u00b0',
-        style: TextStyle(color: warna, fontSize: 10.5, fontWeight: FontWeight.bold, shadows: const [Shadow(color: Colors.black, blurRadius: 3)]),
+        text: '$label  ${jarakDerajat.toStringAsFixed(0)}°',
+        style: TextStyle(color: warna, fontSize: 10.5, fontWeight: FontWeight.bold),
       ),
       textDirection: TextDirection.ltr,
     );
     tp.layout();
-    // Label diletakkan agak menjauh dari ujung panah ke arah pusat layar,
-    // supaya tidak terpotong tepi layar.
+    // Label sedikit ke arah pusat layar dari ujung panah.
     final arahPanjang = sqrt(arahX * arahX + arahY * arahY);
-    final offsetLabel = titikTepi.translate(-arahX / arahPanjang * 30 - tp.width / 2, -arahY / arahPanjang * 30 - tp.height / 2);
-    tp.paint(canvas, offsetLabel);
+    final posisi = titikTepi.translate(-arahX / arahPanjang * 30 - tp.width / 2, -arahY / arahPanjang * 30 - tp.height / 2);
+    _gambarLabel(canvas, size, tp, posisi);
   }
 
-  void _gambarMarker(Canvas canvas, Offset pos, Color warna, String label) {
+  void _gambarMarker(Canvas canvas, Size size, Offset pos, Color warna, String label) {
     canvas.drawCircle(pos, 18, Paint()..color = warna.withOpacity(0.15));
     canvas.drawCircle(pos, 18, Paint()..color = warna..style = PaintingStyle.stroke..strokeWidth = 2);
     canvas.drawLine(pos.translate(-24, 0), pos.translate(-18, 0), Paint()..color = warna..strokeWidth = 2);
@@ -946,11 +1050,11 @@ class _OverlayPainter extends CustomPainter {
     canvas.drawLine(pos.translate(0, 18), pos.translate(0, 24), Paint()..color = warna..strokeWidth = 2);
 
     final tp = TextPainter(
-      text: TextSpan(text: label, style: TextStyle(color: warna, fontSize: 11, fontWeight: FontWeight.bold, shadows: const [Shadow(color: Colors.black, blurRadius: 3)])),
+      text: TextSpan(text: label, style: TextStyle(color: warna, fontSize: 11, fontWeight: FontWeight.bold)),
       textDirection: TextDirection.ltr,
     );
     tp.layout();
-    tp.paint(canvas, pos.translate(-tp.width / 2, 22));
+    _gambarLabel(canvas, size, tp, pos.translate(-tp.width / 2, 26));
   }
 
   @override
@@ -959,5 +1063,8 @@ class _OverlayPainter extends CustomPainter {
       oldDelegate.pitchDerajat != pitchDerajat ||
       oldDelegate.posisiHilal != posisiHilal ||
       oldDelegate.posisiMatahari != posisiMatahari ||
-      oldDelegate.modeMalam != modeMalam;
+      oldDelegate.modeMalam != modeMalam ||
+      oldDelegate.fovHorizontal != fovHorizontal ||
+      oldDelegate.fovVertikal != fovVertikal ||
+      oldDelegate.tepiAman != tepiAman;
 }

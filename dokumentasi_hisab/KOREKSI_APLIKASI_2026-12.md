@@ -115,3 +115,20 @@ Acuan: alur sambutan aplikasi lain (sambutan → izin lokasi → izin notifikasi
   jam dan kalender kembali netral (surface) dengan aksen hijau: garis tepi hijau
   tipis, label WIB/Istiwa' dan nama bulan hijau, Istiwa' emas, Ahad merah,
   Jumat hijau, hari ini kotak emas. Kartu Kompas Kiblat ikut bertepi hijau tipis.
+
+## Pembaruan 7 Des 2026 (siang): Kamera Rukyat & kalender gaya cetak (v1.0.21+22)
+
+Dari tangkapan layar uji alfin (Mojoroto, 10:15 WIB):
+
+| Gejala | Penyebab | Perbaikan |
+|---|---|---|
+| Arah kamera "-130°" | flutter_compass di Android mengirim -180..180 | `KameraRukyatService.normalisasiArah` -> 0..360 |
+| Kemiringan "-128°/-133°" | rumus lama `atan2(Z, Y)` terbalik tanda dan rusak saat HP lanskap (Y ≈ 0) | tinggi bidik = `atan2(-Z, √(X²+Y²))`: 0 = ufuk, +90 = zenit, sama di potret & lanskap; data accelerometer dihaluskan (low-pass) |
+| "umur ~42,9 jam" pada 27 Jumadil Akhir | umur dihitung dari elongasi saja, padahal Bulan masih bulan tua (elongasi 21,8° SEBELUM ijtimak) | `waktuIjtimakTerdekat` (pilih ijtimak lewat selisih bujur, waktu dari Meeus bab 49 = mesin hisab) -> tampil "belum ijtimak (ijtimak ~X jam lagi)" |
+| Panel menutupi layar di lanskap, koordinat menimpa nama lokasi, "Ganti" menimpa jam | panel setinggi isi tanpa batas; posisi tetap | lanskap: tombol jadi kolom kanan, panel kiri-bawah (lebar ≤ 380, tinggi dibatasi, bisa digulir); potret: panel maks 42% layar. Panel bisa diciutkan (default ringkas: Hilal + Matahari), "Detail & kalibrasi" untuk lokasi, ghurub, slider |
+| Label "Matahari" & "Hilal" bertumpuk | label digambar tanpa cek tabrakan | label digeser kalau menimpa; panah dijaga di luar HUD & tombol; FOV ditukar sesuai orientasi (potret 45×60, lanskap 60×45); garis ufuk pakai proyeksi tan yang sama |
+
+HUD atas kini menampilkan arah dan tinggi bidik. Tombol "Ganti" lokasi dibuat bergaris supaya terbaca.
+Uji: `test/kamera_rukyat_service_test.dart` (6 uji). Belum diuji di HP: perlu dicoba lagi di potret & lanskap.
+
+**Kalender (mode terang)** meniru kalender dinding cetak: baris = hari dengan label berwarna (Ahad merah, Jumat hijau, lainnya coklat tua) + nama hari Arab, kolom = pekan, angka Masehi besar, tanggal Hijriah (angka Arab) di pojok kanan atas, pasaran di bawah, kepala bulan bergaya cetak (nomor bulan, pil bulan Hijriah, nama bulan besar hijau). Mode gelap tetap grid lama.
