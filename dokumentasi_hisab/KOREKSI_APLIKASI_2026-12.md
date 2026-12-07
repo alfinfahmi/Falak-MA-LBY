@@ -193,3 +193,7 @@ Pembanding: Excel Tashil v4_41 dihitung ulang (LibreOffice) untuk Kras, Kab. Ked
 ## Pembaruan 8 Des 2026: label azimut (v1.0.27+28)
 - Layar Hisab Awal Bulan: label "Azimut" di kartu Data Matahari menjadi "Azimut Matahari", di kartu Data Bulan menjadi "Azimut Bulan".
 - Nurul Hilal diberi satuan "cm" (mis. 0.927 cm).
+
+## Pembaruan 7 Des 2026: ukuran jam WIB & Istiwa' (v1.0.28+29)
+- Kartu jam Beranda: huruf jam WIB dan Istiwa' (WIS) kini SELALU sama besar, di format 24 jam maupun 12 jam. Ukurannya dihitung dari lebar kartu dan teks terpanjang (maks. 24), satu baris, tidak lagi berbeda antar-format (dulu 22 vs 17/18).
+- Arah Rukyatul Hilal: diputuskan alfin tetap azimut hilal dari titik Barat (tidak diubah).
