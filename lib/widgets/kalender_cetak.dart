@@ -18,12 +18,30 @@ class KalenderCetak {
 
   static String angkaArab(int n) => n.toString().split('').map((d) => _angkaArab[int.parse(d)]).join();
 
-  /// Warna kolom: indeks 0 = Ahad ... 6 = Sabtu.
-  static Color warnaKolom(int kolom) => switch (kolom) {
-        0 => merahAhad,
-        5 => hijauJumat,
-        _ => gelapHari,
-      };
+  /// Warna angka per kolom: indeks 0 = Ahad ... 6 = Sabtu.
+  /// [gelap] = mode gelap (warna lebih terang supaya kontras di latar gelap).
+  static Color warnaKolom(int kolom, {bool gelap = false}) => gelap
+      ? switch (kolom) {
+          0 => const Color(0xFFFF8A80),
+          5 => AppColors.primaryDark,
+          _ => AppColors.textDark,
+        }
+      : switch (kolom) {
+          0 => merahAhad,
+          5 => hijauJumat,
+          _ => gelapHari,
+        };
+
+  /// Latar label nama hari. Mode gelap: versi redup dari warna yang sama.
+  static Color latarLabel(int kolom, {bool gelap = false}) => gelap
+      ? switch (kolom) {
+          0 => const Color(0xFF8C2B26),
+          5 => const Color(0xFF1E6B48),
+          _ => const Color(0xFF3A3432),
+        }
+      : warnaKolom(kolom);
+
+  static bool modeGelap(BuildContext context) => Theme.of(context).brightness == Brightness.dark;
 }
 
 /// Baris nama hari: label berwarna (latar warna hari, teks putih).
@@ -35,6 +53,7 @@ class KepalaHariCetak extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final gelap = KalenderCetak.modeGelap(context);
     return Row(
       children: List.generate(7, (i) {
         return Expanded(
@@ -42,7 +61,7 @@ class KepalaHariCetak extends StatelessWidget {
             margin: const EdgeInsets.symmetric(horizontal: 1.5),
             padding: EdgeInsets.symmetric(vertical: ringkas ? 4 : 6),
             decoration: BoxDecoration(
-              color: KalenderCetak.warnaKolom(i),
+              color: KalenderCetak.latarLabel(i, gelap: gelap),
               borderRadius: BorderRadius.circular(ringkas ? 6 : 8),
             ),
             alignment: Alignment.center,
@@ -87,7 +106,10 @@ class SelKalenderCetak extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final warna = diLuarBulan ? const Color(0xFFC4C4C4) : KalenderCetak.warnaKolom(kolom);
+    final gelap = KalenderCetak.modeGelap(context);
+    final warna = diLuarBulan
+        ? (gelap ? const Color(0xFF5A5654) : const Color(0xFFC4C4C4))
+        : KalenderCetak.warnaKolom(kolom, gelap: gelap);
     final sel = Container(
       margin: const EdgeInsets.all(1.5),
       decoration: BoxDecoration(
@@ -123,7 +145,7 @@ class SelKalenderCetak extends StatelessWidget {
                 textAlign: TextAlign.center,
                 maxLines: 1,
                 overflow: TextOverflow.clip,
-                style: TextStyle(fontSize: ringkas ? 6.5 : 7.5, letterSpacing: 0.2, color: const Color(0xFF8A8A8A), fontWeight: FontWeight.w700),
+                style: TextStyle(fontSize: ringkas ? 6.5 : 7.5, letterSpacing: 0.2, color: gelap ? const Color(0xFF9E9893) : const Color(0xFF8A8A8A), fontWeight: FontWeight.w700),
               ),
             ),
         ],

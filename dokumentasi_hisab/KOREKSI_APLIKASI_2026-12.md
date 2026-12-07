@@ -156,3 +156,7 @@ Uji: `test/kamera_rukyat_service_test.dart` (6 uji). Belum diuji di HP: perlu di
 - Jadwal Shalat: 8 baris mengisi tinggi widget, waktu berikutnya disorot hijau muda.
 - Data baru dari aplikasi: `kal_hari`, `kal_angka`, `kal_bulan_tahun`, `kal_jenis`; sel `kalbln_sel` kini "masehi,hijriah(Arab),jenis,pasaran".
 - Kode Kotlin/XML diperiksa (XML valid, skrip pembuat jalan), tapi belum dikompilasi; perlu dicek di build Actions & HP. Widget yang sudah terpasang mungkin perlu dihapus lalu ditambahkan ulang supaya tata letak baru terpakai.
+
+## Pembaruan 7 Des 2026 (malam): mode gelap ikut gaya cetak (v1.0.23+24)
+- Kalender Beranda & Kalender penuh kini memakai gaya cetak di mode gelap juga (permintaan alfin). Grid lama dihapus.
+- Warna gelap di `KalenderCetak.warnaKolom/latarLabel(gelap: true)`: label hari Ahad merah tua, Jumat hijau tua, lainnya abu-coklat; angka Ahad merah muda, Jumat hijau muda, lainnya terang; hari ini tetap kotak emas; kartu memakai warna permukaan gelap.
