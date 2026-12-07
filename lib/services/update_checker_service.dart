@@ -27,7 +27,7 @@ class UpdateCheckerService {
   static final instance = UpdateCheckerService._();
 
   static const _pemilikRepo = 'alfinfahmi';
-  static const _namaRepo = 'Pencari-Kecamatan-V3';
+  static const _namaRepo = 'Falak-MA-LBY'; // repo diganti nama Des 2026 (dulu Pencari-Kecamatan-V3)
 
   /// Bandingkan dua versi semver sederhana ("1.2.3" > "1.2.0" -> true).
   /// Mengembalikan true kalau [a] lebih baru dari [b].

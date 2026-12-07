@@ -1040,8 +1040,12 @@ jobs:
               // --- CI: signing release tetap (key.properties dari GitHub Secrets) ---
               signingConfigs {
                   create("release") {
-                      val props = java.util.Properties()
-                      props.load(java.io.FileInputStream(rootProject.file("key.properties")))
+                      // Pakai nama kelas hasil import (lihat IMPORT_KTS) -- di dalam
+                      // blok android {}, `java` merujuk ke ekstensi Gradle `java`,
+                      // sehingga `java.util.Properties` gagal ("Unresolved
+                      // reference 'util'", build #114).
+                      val props = Properties()
+                      props.load(FileInputStream(rootProject.file("key.properties")))
                       keyAlias = props["keyAlias"] as String
                       keyPassword = props["keyPassword"] as String
                       storeFile = file(props["storeFile"] as String)
@@ -1063,9 +1067,13 @@ jobs:
               }
           '''
 
-          def sisip(text, blok, pakai_release):
+          IMPORT_KTS = "import java.io.FileInputStream\nimport java.util.Properties\n"
+
+          def sisip(text, blok, pakai_release, impor=""):
               if MARKER in text:
                   return text
+              # Import kts WAJIB di paling atas file (sebelum blok plugins {}).
+              text = impor + text
               # Blok signingConfigs harus SEBELUM buildTypes.
               text, n = re.subn(r'(\n[ \t]*buildTypes\s*\{)', lambda m: "\n" + blok.rstrip() + m.group(1), text, count=1)
               if n != 1:
@@ -1079,7 +1087,7 @@ jobs:
           kts = pathlib.Path("android/app/build.gradle.kts")
           groovy = pathlib.Path("android/app/build.gradle")
           if kts.exists():
-              kts.write_text(sisip(kts.read_text(), blok_kts, 'signingConfig = signingConfigs.getByName("release")'))
+              kts.write_text(sisip(kts.read_text(), blok_kts, 'signingConfig = signingConfigs.getByName("release")', IMPORT_KTS))
               print("build.gradle.kts: signing release tetap dipasang.")
           elif groovy.exists():
               groovy.write_text(sisip(groovy.read_text(), blok_groovy, 'signingConfig signingConfigs.release'))
