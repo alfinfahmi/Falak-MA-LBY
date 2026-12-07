@@ -4,6 +4,7 @@ import '../services/hijri_service.dart';
 import '../services/lokasi_cache_service.dart';
 import '../theme/app_theme.dart';
 import '../screens/hijri_calendar_screen.dart';
+import 'kalender_cetak.dart';
 
 const _namaBulanMiniKalender = {
   1: 'Januari', 2: 'Februari', 3: 'Maret', 4: 'April', 5: 'Mei', 6: 'Juni',
@@ -81,6 +82,37 @@ class _MiniCalendarWidgetState extends State<MiniCalendarWidget> {
               ],
             ),
             const SizedBox(height: 10),
+            if (!isDark) ...[
+              // Mode terang: gaya kalender cetak (lihat kalender_cetak.dart).
+              const KepalaHariCetak(ringkas: true),
+              const SizedBox(height: 3),
+              for (int baris = 0; baris < jumlahBaris; baris++)
+                SizedBox(
+                  height: 46,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: List.generate(7, (kolom) {
+                      final tanggal = baris * 7 + kolom - offsetAwal + 1;
+                      if (tanggal < 1 || tanggal > jumlahHari) return const Expanded(child: SizedBox());
+                      final tgl = DateTime(sekarang.year, sekarang.month, tanggal);
+                      int? hariH;
+                      if (lokasi != null && lokasi.utcOffset != null) {
+                        hariH = HijriService.instance.konversi(tgl, lat: lokasi.lat, lng: lokasi.lng, utcOffset: lokasi.utcOffset!, elevasiM: (lokasi.elevasiM ?? 0).toDouble()).hari;
+                      }
+                      return Expanded(
+                        child: SelKalenderCetak(
+                          kolom: kolom,
+                          tanggal: tanggal,
+                          pasaran: HijriService.hitungPasaran(tgl),
+                          hariHijriah: hariH,
+                          hariIni: tanggal == sekarang.day,
+                          ringkas: true,
+                        ),
+                      );
+                    }),
+                  ),
+                ),
+            ] else ...[
             Row(
               children: List.generate(7, (i) {
                 final iniAhad = i == 0;
@@ -166,6 +198,7 @@ class _MiniCalendarWidgetState extends State<MiniCalendarWidget> {
                   );
                 }),
               ),
+            ],
           ],
         ),
       ),

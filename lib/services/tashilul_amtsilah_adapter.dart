@@ -1,4 +1,5 @@
 import 'hisab_detail.dart';
+import 'meeus_hisab_service.dart';
 import 'hisab_tashilul_amtsilah_service.dart';
 
 /// Adapter yang menjembatani `HisabTashilulAmtsilahService` (yg antarmukanya
@@ -222,8 +223,21 @@ class TashilulAmtsilahAdapter {
     );
     final jamBulat = jamLokal.floor();
     final menit = ((jamLokal - jamBulat) * 60).round();
-    final tanggalIjtimak = tanggalMasehi.subtract(const Duration(days: 1));
-    final ijtimakLokal = DateTime(tanggalIjtimak.year, tanggalIjtimak.month, tanggalIjtimak.day, jamBulat, menit);
-    return ijtimakLokal.subtract(Duration(hours: utcOffset));
+    // Tabel Tashil memberi JAM ijtimak; TANGGAL-nya dulu ditaksir dari
+    // kalender tabular (1 bulanH - 1 hari), yang bisa meleset sehari
+    // (laporan alfin 7 Des 2026: ijtimak Rajab 1448 tampil 10/12 padahal
+    // 9/12). Sekarang tanggal dipilih yang membuat ijtimak Tashil paling
+    // dekat dengan ijtimak Meeus bab 49 -- jamnya tetap murni Tashil.
+    final acuan = MeeusHisabService.cariIjtimakUtc(tahunH: tahunH, bulanH: bulanH);
+    final tebakan = tanggalMasehi.subtract(const Duration(days: 1));
+    DateTime? terbaik;
+    for (var geser = -3; geser <= 2; geser++) {
+      final t = tebakan.add(Duration(days: geser));
+      final kandidat = DateTime.utc(t.year, t.month, t.day, jamBulat, menit).subtract(Duration(hours: utcOffset));
+      if (terbaik == null || kandidat.difference(acuan).abs() < terbaik.difference(acuan).abs()) {
+        terbaik = kandidat;
+      }
+    }
+    return terbaik!;
   }
 }

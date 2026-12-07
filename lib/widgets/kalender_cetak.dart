@@ -1,0 +1,135 @@
+import 'package:flutter/material.dart';
+import '../theme/app_theme.dart';
+
+/// Komponen kalender bergaya kalender dinding cetak (mode terang) --
+/// dipakai bersama oleh kalender Beranda dan layar Kalender penuh supaya
+/// tampilannya seragam. Permintaan alfin (7 Des 2026): latar putih,
+/// angka Masehi besar, tanggal Hijriah kecil (angka Arab) di pojok kanan
+/// atas, pasaran di bawah, label hari berwarna (Ahad merah, Jumat hijau)
+/// dan nama hari TETAP di atas (kolom = hari).
+class KalenderCetak {
+  KalenderCetak._();
+
+  static const merahAhad = Color(0xFFB3261E);
+  static const hijauJumat = AppColors.emerald;
+  static const gelapHari = Color(0xFF3B2A2A);
+  static const namaHari = ['Ahad', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+  static const _angkaArab = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+
+  static String angkaArab(int n) => n.toString().split('').map((d) => _angkaArab[int.parse(d)]).join();
+
+  /// Warna kolom: indeks 0 = Ahad ... 6 = Sabtu.
+  static Color warnaKolom(int kolom) => switch (kolom) {
+        0 => merahAhad,
+        5 => hijauJumat,
+        _ => gelapHari,
+      };
+}
+
+/// Baris nama hari: label berwarna (latar warna hari, teks putih).
+class KepalaHariCetak extends StatelessWidget {
+  const KepalaHariCetak({super.key, this.ringkas = false});
+
+  /// Ukuran kecil untuk kartu Beranda.
+  final bool ringkas;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: List.generate(7, (i) {
+        return Expanded(
+          child: Container(
+            margin: const EdgeInsets.symmetric(horizontal: 1.5),
+            padding: EdgeInsets.symmetric(vertical: ringkas ? 4 : 6),
+            decoration: BoxDecoration(
+              color: KalenderCetak.warnaKolom(i),
+              borderRadius: BorderRadius.circular(ringkas ? 6 : 8),
+            ),
+            alignment: Alignment.center,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                KalenderCetak.namaHari[i],
+                style: TextStyle(color: Colors.white, fontSize: ringkas ? 10.5 : 12, fontWeight: FontWeight.w800),
+              ),
+            ),
+          ),
+        );
+      }),
+    );
+  }
+}
+
+/// Satu sel tanggal gaya cetak.
+class SelKalenderCetak extends StatelessWidget {
+  const SelKalenderCetak({
+    super.key,
+    required this.kolom,
+    required this.tanggal,
+    required this.pasaran,
+    this.hariHijriah,
+    this.hariIni = false,
+    this.diLuarBulan = false,
+    this.hariPenting = false,
+    this.ringkas = false,
+    this.onTap,
+  });
+
+  final int kolom;
+  final int tanggal;
+  final String pasaran;
+  final int? hariHijriah;
+  final bool hariIni;
+  final bool diLuarBulan;
+  final bool hariPenting;
+  final bool ringkas;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final warna = diLuarBulan ? const Color(0xFFC4C4C4) : KalenderCetak.warnaKolom(kolom);
+    final sel = Container(
+      margin: const EdgeInsets.all(1.5),
+      decoration: BoxDecoration(
+        color: hariIni ? AppColors.gold.withOpacity(0.22) : null,
+        borderRadius: BorderRadius.circular(8),
+        border: hariIni ? Border.all(color: AppColors.gold, width: 1.8) : null,
+      ),
+      child: Stack(
+        children: [
+          if (hariHijriah != null && !diLuarBulan)
+            Positioned(
+              top: ringkas ? 1 : 2, right: ringkas ? 2 : 3,
+              child: Text(KalenderCetak.angkaArab(hariHijriah!),
+                  style: TextStyle(fontSize: ringkas ? 9 : 11.5, color: warna, fontWeight: FontWeight.w600, height: 1.1)),
+            ),
+          if (hariPenting)
+            Positioned(
+              top: 4, left: 4,
+              child: SizedBox(width: ringkas ? 5 : 6, height: ringkas ? 5 : 6, child: const DecoratedBox(decoration: BoxDecoration(color: AppColors.gold, shape: BoxShape.circle))),
+            ),
+          Align(
+            alignment: const Alignment(-0.1, 0.0),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text('$tanggal', style: TextStyle(fontSize: ringkas ? 18 : 23, fontWeight: FontWeight.w800, color: warna, height: 1)),
+            ),
+          ),
+          if (!diLuarBulan)
+            Positioned(
+              left: 0, right: 0, bottom: ringkas ? 1 : 2,
+              child: Text(
+                pasaran.toUpperCase(),
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                overflow: TextOverflow.clip,
+                style: TextStyle(fontSize: ringkas ? 6.5 : 7.5, letterSpacing: 0.2, color: const Color(0xFF8A8A8A), fontWeight: FontWeight.w700),
+              ),
+            ),
+        ],
+      ),
+    );
+    if (onTap == null) return sel;
+    return InkWell(onTap: onTap, borderRadius: BorderRadius.circular(8), child: sel);
+  }
+}

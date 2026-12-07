@@ -5,10 +5,12 @@ import '../services/hijri_service.dart';
 import '../services/as_syahru_service.dart';
 import '../services/meeus_hisab_service.dart';
 import '../services/meeus_presisi_tinggi_service.dart';
+import '../services/tashilul_amtsilah_adapter.dart';
 import '../services/reverse_geocode_helper.dart';
 import '../theme/app_theme.dart';
 import '../widgets/watermark_footer.dart';
 import '../widgets/home_button.dart';
+import '../widgets/kalender_cetak.dart';
 import 'kriteria_hilal_settings_sheet.dart';
 import '../widgets/location_picker_sheet.dart';
 
@@ -36,6 +38,7 @@ class HijriCalendarScreen extends StatefulWidget {
 class _HijriCalendarScreenState extends State<HijriCalendarScreen> {
   KecamatanModel? _lokasi;
   bool _memuatLokasi = false;
+  bool _tashilulSiap = false;
   DateTime _bulanTampil = DateTime(DateTime.now().year, DateTime.now().month, 1);
 
   static const _namaBulanMasehi = {
@@ -63,11 +66,21 @@ class _HijriCalendarScreenState extends State<HijriCalendarScreen> {
   @override
   void initState() {
     super.initState();
+    _muatTashilul();
     if (widget.lokasiAwal != null) {
       _lokasi = widget.lokasiAwal;
     } else {
       _muatLokasiDariGps();
     }
+  }
+
+  /// Data tabel Tashilul Amtsilah dimuat di latar; kalau gagal, kartu
+  /// Tashil saja yang tidak muncul di detail hari.
+  Future<void> _muatTashilul() async {
+    try {
+      await TashilulAmtsilahAdapter.muatData();
+      if (mounted) setState(() => _tashilulSiap = TashilulAmtsilahAdapter.sudahSiap);
+    } catch (_) {}
   }
 
   Future<void> _muatLokasiDariGps() async {
@@ -364,17 +377,6 @@ class _HijriCalendarScreenState extends State<HijriCalendarScreen> {
   // Hijriah kecil (angka Arab) di pojok kanan atas, pasaran di bawah.
   // Mode gelap tetap memakai grid lama.
 
-  static const _merahAhad = Color(0xFFB3261E);
-  static const _hijauJumat = AppColors.emerald;
-  static const _gelapHari = Color(0xFF3B2A2A);
-  static const _namaHariArab = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
-
-  Color _warnaBarisHari(int indeksKolom) => switch (indeksKolom) {
-        0 => _merahAhad,
-        5 => _hijauJumat,
-        _ => _gelapHari,
-      };
-
   /// Bulan Hijriah awal & akhir yang tercakup bulan Masehi yang tampil.
   (TanggalHijriah, TanggalHijriah)? _rentangHijriah() {
     final lokasi = _lokasi;
@@ -430,7 +432,7 @@ class _HijriCalendarScreenState extends State<HijriCalendarScreen> {
                 Text.rich(
                   TextSpan(children: [
                     TextSpan(text: '${_namaBulanMasehi[_bulanTampil.month]} ', style: const TextStyle(color: AppColors.emerald, fontSize: 24, fontWeight: FontWeight.w800)),
-                    TextSpan(text: '${_bulanTampil.year}', style: const TextStyle(color: _gelapHari, fontSize: 16, fontWeight: FontWeight.w600)),
+                    TextSpan(text: '${_bulanTampil.year}', style: const TextStyle(color: KalenderCetak.gelapHari, fontSize: 16, fontWeight: FontWeight.w600)),
                   ]),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -452,84 +454,25 @@ class _HijriCalendarScreenState extends State<HijriCalendarScreen> {
     final jumlahPekan = ((offsetAwal + jumlahHari) / 7).ceil();
     final now = DateTime.now();
 
-    Widget labelHari(int baris) {
-      final warna = _warnaBarisHari(baris);
-      return Container(
-        margin: const EdgeInsets.symmetric(vertical: 1.5),
-        padding: const EdgeInsets.only(left: 8, right: 4),
-        decoration: BoxDecoration(
-          color: warna,
-          borderRadius: const BorderRadius.horizontal(left: Radius.circular(6), right: Radius.circular(14)),
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(_namaHariKolom[baris], style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w800)),
-            ),
-            Text(_namaHariArab[baris], style: const TextStyle(color: Colors.white70, fontSize: 10), textDirection: TextDirection.rtl),
-          ],
-        ),
-      );
-    }
-
-    Widget sel(int baris, int pekan) {
-      final tanggal = hari1.add(Duration(days: pekan * 7 + baris - offsetAwal));
+    Widget sel(int pekan, int kolom) {
+      final tanggal = hari1.add(Duration(days: pekan * 7 + kolom - offsetAwal));
       final diLuar = tanggal.month != _bulanTampil.month || tanggal.year != _bulanTampil.year;
       final hariIni = tanggal.year == now.year && tanggal.month == now.month && tanggal.day == now.day;
-      final warna = diLuar ? const Color(0xFFBDBDBD) : _warnaBarisHari(baris);
-
       TanggalHijriah? hijri;
       String? namaPenting;
       if (!diLuar && lokasi != null && lokasi.utcOffset != null) {
         hijri = HijriService.instance.konversi(tanggal, lat: lokasi.lat, lng: lokasi.lng, utcOffset: lokasi.utcOffset!, elevasiM: (lokasi.elevasiM ?? 0).toDouble());
         namaPenting = _hariPenting[(hijri.bulanH, hijri.hari)];
       }
-
-      return InkWell(
+      return SelKalenderCetak(
+        kolom: kolom,
+        tanggal: tanggal.day,
+        pasaran: HijriService.hitungPasaran(tanggal),
+        hariHijriah: hijri?.hari,
+        hariIni: hariIni,
+        diLuarBulan: diLuar,
+        hariPenting: namaPenting != null,
         onTap: diLuar ? null : () => _tampilkanDetailHari(tanggal, hijri, namaPenting),
-        borderRadius: BorderRadius.circular(8),
-        child: Container(
-          margin: const EdgeInsets.all(1.5),
-          decoration: BoxDecoration(
-            color: hariIni ? AppColors.emerald.withOpacity(0.08) : null,
-            borderRadius: BorderRadius.circular(8),
-            border: hariIni ? Border.all(color: AppColors.emerald, width: 1.6) : null,
-          ),
-          child: Stack(
-            children: [
-              if (hijri != null)
-                Positioned(
-                  top: 2, right: 3,
-                  child: Text(_keAngkaArab(hijri.hari), style: TextStyle(fontSize: 12.5, color: warna, fontWeight: FontWeight.w600)),
-                ),
-              if (namaPenting != null)
-                const Positioned(
-                  top: 5, left: 4,
-                  child: SizedBox(width: 6, height: 6, child: DecoratedBox(decoration: BoxDecoration(color: AppColors.gold, shape: BoxShape.circle))),
-                ),
-              Align(
-                alignment: const Alignment(-0.15, 0.05),
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text('${tanggal.day}', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: warna, height: 1)),
-                ),
-              ),
-              if (!diLuar)
-                Positioned(
-                  left: 0, right: 0, bottom: 2,
-                  child: Text(
-                    HijriService.hitungPasaran(tanggal).toUpperCase(),
-                    textAlign: TextAlign.center,
-                    maxLines: 1,
-                    style: const TextStyle(fontSize: 7.5, letterSpacing: 0.3, color: Color(0xFF8A8A8A), fontWeight: FontWeight.w600),
-                  ),
-                ),
-            ],
-          ),
-        ),
       );
     }
 
@@ -543,19 +486,18 @@ class _HijriCalendarScreenState extends State<HijriCalendarScreen> {
           border: Border.all(color: const Color(0xFFE6E2DC)),
         ),
         child: Column(
-          children: List.generate(7, (baris) {
-            return SizedBox(
-              height: 58,
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  SizedBox(width: 74, child: labelHari(baris)),
-                  const SizedBox(width: 4),
-                  for (var pekan = 0; pekan < jumlahPekan; pekan++) Expanded(child: sel(baris, pekan)),
-                ],
+          children: [
+            const KepalaHariCetak(),
+            const SizedBox(height: 4),
+            for (var pekan = 0; pekan < jumlahPekan; pekan++)
+              SizedBox(
+                height: 64,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [for (var k = 0; k < 7; k++) Expanded(child: sel(pekan, k))],
+                ),
               ),
-            );
-          }),
+          ],
         ),
       ),
     );
@@ -618,6 +560,8 @@ class _HijriCalendarScreenState extends State<HijriCalendarScreen> {
     DateTime? ijtimakMeeusUtc;
     DateTime? ijtimakAsSyahruUtc;
     DateTime? ijtimakPresisiTinggiUtc;
+    ({bool memenuhi, double tinggiHilal, double elongasi, double usiaHilalJam})? hilalTashilul;
+    DateTime? ijtimakTashilulUtc;
     final lokasi = _lokasi;
     if (hijri != null && lokasi != null && lokasi.utcOffset != null) {
       ijtimakMeeusUtc = MeeusHisabService.cariIjtimakUtc(tahunH: hijri.tahunH, bulanH: hijri.bulanH);
@@ -656,11 +600,38 @@ class _HijriCalendarScreenState extends State<HijriCalendarScreen> {
         elongasi: hasilPresisiTinggi.elongasi,
         usiaHilalJam: usiaPresisiTinggi,
       );
+
+      // Tashilul Amtsilah -- sama dengan kolom Tashil di Tabel Ijtimak.
+      if (_tashilulSiap) {
+        try {
+          final elev = (lokasi.elevasiM ?? 0).toDouble();
+          final ijtimakT = TashilulAmtsilahAdapter.cariIjtimakUtc(
+            tahunH: hijri.tahunH, bulanH: hijri.bulanH,
+            lat: lokasi.lat, lng: lokasi.lng, elevasiM: elev, utcOffset: lokasi.utcOffset!,
+          );
+          final hasilT = TashilulAmtsilahAdapter.hitung(
+            ijtimakUtc: ijtimakT, lat: lokasi.lat, lng: lokasi.lng, elevasiM: elev, utcOffset: lokasi.utcOffset!,
+          );
+          final usiaT = TashilulAmtsilahAdapter.usiaHilalJam(
+            hasil: hasilT, ijtimakUtc: ijtimakT, lat: lokasi.lat, lng: lokasi.lng, elevasiM: elev, utcOffset: lokasi.utcOffset!,
+          );
+          ijtimakTashilulUtc = ijtimakT;
+          hilalTashilul = (
+            memenuhi: hasilT.memenuhiKriteria(HijriService.kriteriaAktif, usiaHilalJam: usiaT),
+            tinggiHilal: hasilT.tinggiHilalMari,
+            elongasi: hasilT.elongasi,
+            usiaHilalJam: usiaT,
+          );
+        } catch (_) {
+          // Kartu Tashil tidak muncul kalau perhitungan gagal.
+        }
+      }
     }
 
     showModalBottomSheet(
       context: context,
-      builder: (context) => Padding(
+      isScrollControlled: true,
+      builder: (context) => SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -703,6 +674,8 @@ class _HijriCalendarScreenState extends State<HijriCalendarScreen> {
                   SizedBox(width: 160, child: _kolomMetodeDialog('Jean Meeus', hilalMeeus, ijtimakMeeusUtc!.add(const Duration(hours: 7)))),
                   SizedBox(width: 160, child: _kolomMetodeDialog('As-Syahru', hilalAsSyahru, ijtimakAsSyahruUtc!.add(const Duration(hours: 7)))),
                   SizedBox(width: 160, child: _kolomMetodeDialog('Meeus Presisi Tinggi', hilalPresisiTinggi, ijtimakPresisiTinggiUtc!.add(const Duration(hours: 7)))),
+                  if (hilalTashilul != null && ijtimakTashilulUtc != null)
+                    SizedBox(width: 160, child: _kolomMetodeDialog('Tashilul Amtsilah', hilalTashilul, ijtimakTashilulUtc.add(const Duration(hours: 7)))),
                 ],
               ),
               const SizedBox(height: 6),
@@ -729,6 +702,7 @@ class _HijriCalendarScreenState extends State<HijriCalendarScreen> {
   }
 
   Widget _buildCatatan() {
+    final terang = Theme.of(context).brightness == Brightness.light;
     Widget legenda(Color warna, String label) {
       return Row(
         mainAxisSize: MainAxisSize.min,
@@ -749,8 +723,8 @@ class _HijriCalendarScreenState extends State<HijriCalendarScreen> {
             spacing: 14,
             runSpacing: 6,
             children: [
-              legenda(AppColors.emerald, 'Hari ini'),
-              legenda(Colors.red.shade300, 'Ahad'),
+              legenda(terang ? AppColors.gold : AppColors.emerald, 'Hari ini'),
+              legenda(terang ? KalenderCetak.merahAhad : Colors.red.shade300, 'Ahad'),
               legenda(AppColors.emerald, 'Jumat'),
               legenda(AppColors.gold, 'Hari penting'),
             ],

@@ -132,3 +132,9 @@ HUD atas kini menampilkan arah dan tinggi bidik. Tombol "Ganti" lokasi dibuat be
 Uji: `test/kamera_rukyat_service_test.dart` (6 uji). Belum diuji di HP: perlu dicoba lagi di potret & lanskap.
 
 **Kalender (mode terang)** meniru kalender dinding cetak: baris = hari dengan label berwarna (Ahad merah, Jumat hijau, lainnya coklat tua) + nama hari Arab, kolom = pekan, angka Masehi besar, tanggal Hijriah (angka Arab) di pojok kanan atas, pasaran di bawah, kepala bulan bergaya cetak (nomor bulan, pil bulan Hijriah, nama bulan besar hijau). Mode gelap tetap grid lama.
+
+### Revisi 7 Des 2026 (11.20 WIB)
+- Nama hari dikembalikan ke ATAS (kolom = hari) di kedua kalender; gaya cetak dipertahankan: label hari berwarna (Ahad merah, Jumat hijau, lainnya coklat tua), angka Masehi besar, Hijriah di pojok kanan atas, pasaran di bawah, hari ini kotak emas. Komponen bersama: `lib/widgets/kalender_cetak.dart`.
+- Kalender di Beranda (mode terang) kini memakai gaya yang sama.
+- Detail hari di Kalender: kartu **Tashilul Amtsilah** ditambahkan ke perbandingan metode (4 kartu, lembar bisa digulir).
+- Perbaikan `TashilulAmtsilahAdapter.cariIjtimakUtc`: tanggal ijtimak dulu ditaksir dari kalender tabular dan bisa meleset sehari (Rajab 1448 tampil 10/12, seharusnya 9/12). Sekarang dipilih tanggal yang membuat ijtimak Tashil paling dekat dengan ijtimak Meeus; JAM tetap murni dari tabel Tashil (selisih maksimal 36 menit vs Meeus pada 1445–1452 H). Kolom Tashil di Tabel Ijtimak ikut terkoreksi.
