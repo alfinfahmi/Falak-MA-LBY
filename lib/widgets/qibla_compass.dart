@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
-import 'package:flutter_compass/flutter_compass.dart';
+import '../services/kompas_service.dart';
 import '../theme/app_theme.dart';
 
 /// Kompas kiblat — digambar manual dengan CustomPainter, TIDAK memakai tile
@@ -43,7 +43,7 @@ class QiblaCompass extends StatefulWidget {
 }
 
 class _QiblaCompassState extends State<QiblaCompass> {
-  StreamSubscription<CompassEvent>? _subscription;
+  StreamSubscription<double>? _subscription;
   double? _headingDerajat;
   bool _sensorError = false;
 
@@ -55,16 +55,16 @@ class _QiblaCompassState extends State<QiblaCompass> {
 
   void _listenCompass() {
     try {
-      if (FlutterCompass.events == null) {
-        setState(() => _sensorError = true);
-        return;
-      }
-      _subscription = FlutterCompass.events!.listen(
-        (event) {
+      // Arah dari accelerometer + magnetometer dgn koreksi rotasi layar
+      // (lihat KompasService); flutter_compass hanya cadangan.
+      _subscription = KompasService.arah().listen(
+        (heading) {
           if (!mounted) return;
-          if (event.heading == null) return;
-          setState(() => _headingDerajat = event.heading);
-          widget.onHeadingChanged?.call(event.heading!);
+          setState(() {
+            _headingDerajat = heading;
+            _sensorError = false;
+          });
+          widget.onHeadingChanged?.call(heading);
         },
         onError: (_) {
           if (mounted) setState(() => _sensorError = true);

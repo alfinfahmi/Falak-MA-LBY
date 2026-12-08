@@ -6,6 +6,7 @@ import '../services/qibla_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/qibla_compass.dart';
 import '../widgets/home_button.dart';
+import 'kiblat_matahari_screen.dart';
 
 /// Layar Kompas Kiblat penuh.
 ///
@@ -257,6 +258,25 @@ class _CompassFullscreenScreenState extends State<CompassFullscreenScreen> {
                       ),
                     ],
                   ),
+                  if (lokasi != null) ...[
+                    const SizedBox(height: 10),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: Colors.white,
+                          side: const BorderSide(color: AppColors.gold),
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9999)),
+                        ),
+                        icon: const Icon(Icons.wb_sunny_outlined, color: AppColors.gold),
+                        label: const Text('Kiblat Arah Matahari (tanpa sensor kompas)'),
+                        onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                          builder: (_) => KiblatMatahariScreen(arahKiblat: widget.bearingDerajat, lokasi: lokasi),
+                        )),
+                      ),
+                    ),
+                  ],
                   if (rashdul != null) ...[
                     const SizedBox(height: 16),
                     Container(

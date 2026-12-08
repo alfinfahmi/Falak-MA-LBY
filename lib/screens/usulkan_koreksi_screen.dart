@@ -185,7 +185,7 @@ class _UsulkanKoreksiScreenState extends State<UsulkanKoreksiScreen> {
                         ? const SizedBox(height: 14, width: 14, child: CircularProgressIndicator(strokeWidth: 2))
                         : const Icon(Icons.my_location_rounded, size: 18),
                     label: const Text('Ambil dari GPS Perangkat'),
-                    style: OutlinedButton.styleFrom(foregroundColor: AppColors.emerald, side: const BorderSide(color: AppColors.emerald)),
+                    style: OutlinedButton.styleFrom(foregroundColor: AppColors.emerald, side: BorderSide(color: AppColors.emerald)),
                   ),
                   const SizedBox(height: 12),
                   TextField(

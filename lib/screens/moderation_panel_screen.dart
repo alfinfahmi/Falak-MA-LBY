@@ -175,7 +175,7 @@ class _ModerationPanelScreenState extends State<ModerationPanelScreen> {
                     CircleAvatar(
                       radius: 16,
                       backgroundColor: AppColors.emerald.withOpacity(0.15),
-                      child: Text(_inisial(k.namaPengusul), style: const TextStyle(color: AppColors.emerald, fontWeight: FontWeight.bold, fontSize: 12)),
+                      child: Text(_inisial(k.namaPengusul), style: TextStyle(color: AppColors.emerald, fontWeight: FontWeight.bold, fontSize: 12)),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
@@ -297,7 +297,7 @@ class _ModerationPanelScreenState extends State<ModerationPanelScreen> {
                   style: AppTypography.dataDisplay(fontSize: 12, color: isDark ? AppColors.textDark : AppColors.textLight)
                       .copyWith(fontWeight: berubah ? FontWeight.bold : FontWeight.normal),
                 ),
-                if (berubah) const Padding(
+                if (berubah) Padding(
                   padding: EdgeInsets.only(left: 3),
                   child: Icon(Icons.arrow_upward_rounded, size: 11, color: AppColors.emerald),
                 ),

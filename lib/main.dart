@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:hive_flutter/hive_flutter.dart';
@@ -5,6 +6,9 @@ import 'package:sentry_flutter/sentry_flutter.dart';
 import 'models/custom_point_model.dart';
 import 'screens/splash_screen.dart';
 import 'services/adzan_notification_service.dart';
+import 'services/kegiatan_service.dart';
+import 'services/tema_service.dart';
+import 'screens/home_screen.dart';
 import 'services/hijri_service.dart';
 import 'services/hisab_preference_service.dart';
 import 'services/supabase_service.dart';
@@ -53,6 +57,7 @@ void main() async {
 
       await Hive.initFlutter();
       Hive.registerAdapter(CustomPointModelAdapter());
+      await TemaService.instance.muat();
 
       // Supabase hanya benar-benar aktif jika SupabaseConfig sudah diisi (lihat
       // lib/config/supabase_config.dart). Jika belum, ini no-op -- fitur
@@ -62,6 +67,9 @@ void main() async {
       // Hanya menyiapkan plugin, TIDAK menyalakan notifikasi apa pun --
       // default tetap mati sampai pengguna aktifkan sendiri lewat pengaturan.
       await AdzanNotificationService.instance.initialize();
+      // Jadwalkan ulang pengingat kegiatan (mis. setelah HP restart atau
+      // data dipulihkan dari cadangan).
+      unawaited(KegiatanService.instance.jadwalkanSemua().catchError((_) {}));
 
       // Muat tabel ijtimak resmi Lirboyo ke cache memori (dipakai HijriService
       // sebagai sumber utama, fallback ke formula kalau di luar rentang
@@ -82,16 +90,22 @@ class PencariKecamatanApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return ValueListenableBuilder<ThemeMode>(
       valueListenable: themeModeNotifier,
-      builder: (context, mode, _) {
-        return MaterialApp(
-          title: 'Falak MA-LBY',
-          debugShowCheckedModeBanner: false,
-          themeMode: mode,
-          theme: AppTheme.light(),
-          darkTheme: AppTheme.dark(),
-          home: const SplashScreen(),
-        );
-      },
+      builder: (context, mode, _) => ValueListenableBuilder<String>(
+        valueListenable: TemaService.instance.kodeAktif,
+        builder: (context, kodeTema, _) {
+          // Key = kode tema: saat tema diganti seluruh aplikasi dibangun
+          // ulang, karena banyak widget membaca AppColors langsung.
+          return MaterialApp(
+            key: ValueKey(kodeTema),
+            title: 'Falak MA-LBY',
+            debugShowCheckedModeBanner: false,
+            themeMode: mode,
+            theme: AppTheme.light(),
+            darkTheme: AppTheme.dark(),
+            home: TemaService.instance.pernahDiganti ? const HomeScreen() : const SplashScreen(),
+          );
+        },
+      ),
     );
   }
 }

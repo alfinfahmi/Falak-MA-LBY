@@ -256,7 +256,7 @@ class _GeografisPencarianScreenState extends State<GeografisPencarianScreen> {
                       },
                       child: Container(
                         padding: const EdgeInsets.all(13),
-                        decoration: const BoxDecoration(color: AppColors.emerald, shape: BoxShape.circle),
+                        decoration: BoxDecoration(color: AppColors.emerald, shape: BoxShape.circle),
                         child: const Icon(Icons.arrow_forward_rounded, color: Colors.white, size: 18),
                       ),
                     ),

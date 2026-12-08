@@ -13,6 +13,7 @@ import '../widgets/mini_calendar_widget.dart';
 import '../widgets/update_banner_widget.dart';
 import '../widgets/kompas_kiblat_card_widget.dart';
 import '../widgets/watermark_footer.dart';
+import '../widgets/warna_widget_sheet.dart';
 import 'detail_screen.dart';
 import 'geografis_pencarian_screen.dart';
 import 'moderation_panel_screen.dart';
@@ -22,6 +23,7 @@ import 'hijri_calendar_screen.dart';
 import 'hisab_awal_bulan_screen.dart';
 import 'kalkulator_screen.dart';
 import 'kamera_rukyat_screen.dart';
+import 'hitungan_wafat_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -201,6 +203,11 @@ class _HomeScreenState extends State<HomeScreen> {
             },
           ),
           IconButton(
+            icon: const Icon(Icons.palette_outlined),
+            tooltip: 'Tema & warna widget',
+            onPressed: () => tampilkanWarnaWidgetSheet(context),
+          ),
+          IconButton(
             icon: const Icon(Icons.notifications_outlined),
             tooltip: 'Notifikasi Adzan',
             onPressed: () {
@@ -375,7 +382,15 @@ class _HomeScreenState extends State<HomeScreen> {
                   },
                 ),
                 const SizedBox(width: 8),
-                const Expanded(child: SizedBox()),
+                tile(
+                  icon: Icons.event_note_outlined,
+                  label: 'Hitungan\nWafat',
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const HitunganWafatScreen()),
+                    );
+                  },
+                ),
               ],
             ),
           ),

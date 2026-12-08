@@ -59,7 +59,7 @@ class _AuthScreenState extends State<AuthScreen> {
             mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Icon(Icons.account_circle_rounded, size: 56, color: AppColors.emerald),
+              Icon(Icons.account_circle_rounded, size: 56, color: AppColors.emerald),
               const SizedBox(height: 16),
               Text(
                 _isDaftar

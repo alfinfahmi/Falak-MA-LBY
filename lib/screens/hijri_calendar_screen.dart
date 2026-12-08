@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+import '../widgets/lompat_tanggal_sheet.dart';
+import '../services/kegiatan_service.dart';
+import '../widgets/kegiatan_widgets.dart';
+import 'kegiatan_screen.dart';
 import 'package:geolocator/geolocator.dart';
 import '../models/kecamatan_model.dart';
 import '../services/hijri_service.dart';
@@ -39,6 +43,7 @@ class _HijriCalendarScreenState extends State<HijriCalendarScreen> {
   KecamatanModel? _lokasi;
   bool _memuatLokasi = false;
   bool _tashilulSiap = false;
+  Set<String> _tanggalKegiatan = {};
   DateTime _bulanTampil = DateTime(DateTime.now().year, DateTime.now().month, 1);
 
   static const _namaBulanMasehi = {
@@ -61,11 +66,17 @@ class _HijriCalendarScreenState extends State<HijriCalendarScreen> {
   void initState() {
     super.initState();
     _muatTashilul();
+    _muatTandaKegiatan();
     if (widget.lokasiAwal != null) {
       _lokasi = widget.lokasiAwal;
     } else {
       _muatLokasiDariGps();
     }
+  }
+
+  Future<void> _muatTandaKegiatan() async {
+    final t = await KegiatanService.instance.tanggalBerkegiatan();
+    if (mounted) setState(() => _tanggalKegiatan = t);
   }
 
   /// Data tabel Tashilul Amtsilah dimuat di latar; kalau gagal, kartu
@@ -120,6 +131,38 @@ class _HijriCalendarScreenState extends State<HijriCalendarScreen> {
     }
   }
 
+  /// Acuan lompatan: tanggal terakhir yang dibuka, atau hari ini bila
+  /// bulan yang tampil adalah bulan ini.
+  DateTime _acuanLompat = DateTime.now();
+
+  Future<void> _lompat() async {
+    final l = _lokasi;
+    final t = await tampilkanLompatTanggal(
+      context,
+      acuan: _acuanLompat,
+      lat: l?.lat ?? -7.8167,
+      lng: l?.lng ?? 112.0,
+      utcOffset: l?.utcOffset ?? 7,
+      elevasiM: (l?.elevasiM ?? 0).toDouble(),
+    );
+    if (t == null || !mounted) return;
+    final tgl = DateTime(t.year, t.month, t.day);
+    setState(() {
+      _bulanTampil = DateTime(tgl.year, tgl.month, 1);
+      _acuanLompat = tgl;
+    });
+    // Langsung buka detail tanggal tujuan.
+    TanggalHijriah? hijri;
+    String? namaPenting;
+    if (l != null && l.utcOffset != null) {
+      hijri = HijriService.instance.konversi(tgl, lat: l.lat, lng: l.lng, utcOffset: l.utcOffset!, elevasiM: (l.elevasiM ?? 0).toDouble());
+      namaPenting = _hariPenting[(hijri.bulanH, hijri.hari)];
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _tampilkanDetailHari(tgl, hijri, namaPenting);
+    });
+  }
+
   void _gantiBulan(int delta) {
     setState(() {
       _bulanTampil = DateTime(_bulanTampil.year, _bulanTampil.month + delta, 1);
@@ -138,6 +181,14 @@ class _HijriCalendarScreenState extends State<HijriCalendarScreen> {
         centerTitle: true,
         title: const Text('Kalender Hijriah & Masehi'),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.event_note_rounded),
+            tooltip: 'Catatan Kegiatan',
+            onPressed: () async {
+              await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const KegiatanScreen()));
+              _muatTandaKegiatan();
+            },
+          ),
           IconButton(
             icon: const Icon(Icons.tune_rounded),
             tooltip: 'Kriteria Imkan Rukyat',
@@ -261,6 +312,8 @@ class _HijriCalendarScreenState extends State<HijriCalendarScreen> {
           ),
           const SizedBox(width: 10),
           Expanded(
+            child: InkWell(
+            onTap: _lompat,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -276,6 +329,12 @@ class _HijriCalendarScreenState extends State<HijriCalendarScreen> {
                 ),
               ],
             ),
+            ),
+          ),
+          IconButton(
+            icon: const Icon(Icons.manage_search_rounded),
+            tooltip: 'Lompat ke tanggal',
+            onPressed: _lompat,
           ),
           IconButton(icon: const Icon(Icons.chevron_right_rounded), onPressed: () => _gantiBulan(1)),
         ],
@@ -309,6 +368,7 @@ class _HijriCalendarScreenState extends State<HijriCalendarScreen> {
         hariIni: hariIni,
         diLuarBulan: diLuar,
         hariPenting: namaPenting != null,
+        adaKegiatan: _tanggalKegiatan.contains(KegiatanService.kunci(tanggal)),
         onTap: diLuar ? null : () => _tampilkanDetailHari(tanggal, hijri, namaPenting),
       );
     }
@@ -387,6 +447,7 @@ class _HijriCalendarScreenState extends State<HijriCalendarScreen> {
 
 
   void _tampilkanDetailHari(DateTime tanggalMasehi, TanggalHijriah? hijri, String? namaPenting) {
+    _acuanLompat = tanggalMasehi;
     // Hitung KETIGA metode untuk perbandingan, terlepas dari metode mana
     // yang sedang "aktif" secara global. Ketiganya pakai ijtimak hasil
     // perhitungannya SENDIRI (bisa beda beberapa menit satu sama lain,
@@ -499,6 +560,8 @@ class _HijriCalendarScreenState extends State<HijriCalendarScreen> {
                 ),
               ),
             ],
+            const Divider(height: 24),
+            DaftarKegiatanHari(tanggal: tanggalMasehi, onBerubah: _muatTandaKegiatan),
             if (hijri != null && hilalMeeus != null && hilalAsSyahru != null && hilalPresisiTinggi != null) ...[
               const Divider(height: 24),
               Text('Keadaan Hilal Awal ${hijri.namaBulanH} -- Perbandingan Metode',

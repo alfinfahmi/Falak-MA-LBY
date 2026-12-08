@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../services/kegiatan_service.dart';
 import '../models/kecamatan_model.dart';
 import '../services/hijri_service.dart';
 import '../services/lokasi_cache_service.dart';
@@ -25,12 +26,19 @@ class MiniCalendarWidget extends StatefulWidget {
 
 class _MiniCalendarWidgetState extends State<MiniCalendarWidget> {
   KecamatanModel? _lokasi;
+  Set<String> _tanggalKegiatan = {};
 
   @override
   void initState() {
     super.initState();
     _lokasi = LokasiCacheService.instance.lokasiCache;
     _muatLokasi();
+    _muatKegiatan();
+  }
+
+  Future<void> _muatKegiatan() async {
+    final t = await KegiatanService.instance.tanggalBerkegiatan();
+    if (mounted) setState(() => _tanggalKegiatan = t);
   }
 
   Future<void> _muatLokasi() async {
@@ -52,10 +60,11 @@ class _MiniCalendarWidgetState extends State<MiniCalendarWidget> {
 
     return InkWell(
       borderRadius: BorderRadius.circular(18),
-      onTap: () {
-        Navigator.of(context).push(
+      onTap: () async {
+        await Navigator.of(context).push(
           MaterialPageRoute(builder: (_) => const HijriCalendarScreen()),
         );
+        _muatKegiatan();
       },
       child: Container(
         margin: const EdgeInsets.fromLTRB(14, 8, 14, 4),
@@ -102,6 +111,7 @@ class _MiniCalendarWidgetState extends State<MiniCalendarWidget> {
                           pasaran: HijriService.hitungPasaran(tgl),
                           hariHijriah: hariH,
                           hariIni: tanggal == sekarang.day,
+                          adaKegiatan: _tanggalKegiatan.contains(KegiatanService.kunci(tgl)),
                           ringkas: true,
                         ),
                       );

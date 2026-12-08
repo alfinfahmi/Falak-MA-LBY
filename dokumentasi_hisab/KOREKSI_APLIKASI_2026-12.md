@@ -197,3 +197,66 @@ Pembanding: Excel Tashil v4_41 dihitung ulang (LibreOffice) untuk Kras, Kab. Ked
 ## Pembaruan 7 Des 2026: ukuran jam WIB & Istiwa' (v1.0.28+29)
 - Kartu jam Beranda: huruf jam WIB dan Istiwa' (WIS) kini SELALU sama besar, di format 24 jam maupun 12 jam. Ukurannya dihitung dari lebar kartu dan teks terpanjang (maks. 24), satu baris, tidak lagi berbeda antar-format (dulu 22 vs 17/18).
 - Arah Rukyatul Hilal: diputuskan alfin tetap azimut hilal dari titik Barat (tidak diubah).
+
+## Pembaruan 8 Des 2026: widget jam transparan gaya layar kunci + pilihan warna (v1.0.29+30)
+Permintaan alfin: "Widget jam dibuat transparan. Dan apakah bisa diberi pengaturan warna", "buat indah seperti konsep iPhone terbaru".
+- Widget "Jam WIB & Istiwa'": kini tanpa latar (transparan). Tanggal kecil di atas ("Selasa Pon, 8 Desember"), dua jam besar WIB dan WIS berdampingan (HH:mm, huruf sans-serif-medium, ukuran otomatis mengikuti besar widget), nama kecamatan kecil di bawah. Ukuran awal widget 250x110 dp.
+- Widget "Jam Istiwa' (transparan)": ditata ulang serupa: tanggal di atas, jam besar di tengah, tulisan "WAKTU ISTIWA'" di bawah.
+- Pengaturan warna: ikon palet di AppBar Beranda membuka "Warna Widget Jam" (Putih, Hijau, Oranye, Emas, Biru, Merah muda, Hitam) dengan pratinjau. Pilihan disimpan di kunci home_widget `widget_jam_warna` dan langsung diterapkan ke kedua widget jam (setTextColor di Kotlin, objek bersama `GayaJamKunci`).
+- Detik tidak ditampilkan lagi di widget jam (gaya layar kunci). Jam di dalam aplikasi tetap berdetik.
+- Belum dikompilasi lokal (Kotlin/XML widget dibuat oleh workflow); XML hasil skrip sudah dicek valid. Perlu build Actions dan uji di HP.
+
+## Pembaruan 8 Des 2026: pratinjau & ukuran widget, arah rukyah (v1.0.30+31)
+Laporan alfin: "preview widget gak tampak", "widget diperbesar ... item tetep kecil", "arah rukyah = 270 + azimut bulan, gak usah ada ket titik barat; ket cukup pada azimut (BS-BU)".
+- Pratinjau widget: info widget kini memakai `previewLayout` (Android 12+), jadi daftar widget menampilkan tampilan widget yang sebenarnya. Dua widget jam transparan memakai salinan berlatar hijau gelap (`widget_jam_pratinjau`, `widget_istiwa_pratinjau`) agar teks putihnya terlihat. Ditambah `targetCellWidth/Height`. Android 11 ke bawah tetap menampilkan ikon aplikasi (batasan sistem).
+- Ukuran isi widget: autoSize XML tidak lagi diandalkan (sering tidak diterapkan launcher pada widget). Sekarang `SkalaWidget` (Kotlin) menghitung skala = ukuran widget / ukuran dasar (min. lebar/tinggi, 0,7-4x) dan mengatur `setTextViewTextSize` semua teks di ke-6 widget. Setiap widget menangani `onAppWidgetOptionsChanged`, jadi teks ikut membesar/mengecil begitu widget diubah ukurannya.
+- Hisab Awal Bulan, Data Bulan: "Arah Rukyatul Hilal" = 270 + Azimut Bulan (dari titik Utara searah jarum jam, 0-360), tanpa keterangan "dari titik Barat". Keterangan BU/BS cukup di baris Azimut Bulan.
+- Kotlin/XML widget belum dikompilasi lokal; XML hasil skrip sudah dicek valid.
+
+## Pembaruan 8 Des 2026: menu Hitungan Wafat (v1.0.31+32)
+Usulan alfin: "menu perhitungan 7, 40, 100, pendak buat orang meninggal".
+- Menu baru "Hitungan Wafat" di Beranda (kotak ke-8). Pilih tanggal wafat, lalu muncul tanggal: 3 hari (nelung), 7 hari (mitung), 40 hari (matang puluh), 100 hari (nyatus), pendak pisan, pendak pindo, nyewu, masing-masing dengan hari + pasaran, tanggal Masehi, tanggal Hijriah, malam peringatannya, dan "x hari lagi / lalu".
+- Hari wafat = hari ke-1. Selisih: +2, +6, +39, +99, +353, +707, +999 hari, cocok dengan rumus lusarlu, tusaro, masarma, rosarma, patsarpat, jisarlu, nemsarma (diuji otomatis di test/hitungan_wafat_test.dart).
+- Pilihan "Wafat setelah Maghrib": hitungan mulai hari berikutnya.
+- Tanggal Hijriah memakai lokasi pengguna (cadangan Lirboyo, Kediri).
+- Kode: lib/services/hitungan_wafat_service.dart, lib/screens/hitungan_wafat_screen.dart.
+
+## Pembaruan 8 Des 2026: catatan wafat tersimpan + cadangan (v1.0.32+33)
+Pertanyaan alfin: "Bagaimana agar catatan wafat, hari ke 3 7 40 dan 100 ini tidak hilang dari penginstall aplikasi".
+- Hitungan Wafat kini punya kolom nama almarhum/almarhumah dan tombol "Simpan catatan". Catatan tersimpan tampil di daftar (dengan acara terdekat berikutnya); ketuk untuk membuka, ikon tong sampah untuk menghapus.
+- Penyimpanan tiga lapis:
+  1. Hive di HP (box `catatan_wafat`), tetap ada saat aplikasi di-update.
+  2. Android Auto Backup (bawaan Android, tidak dimatikan di manifest): ikut dicadangkan ke akun Google dan dipulihkan otomatis saat instal ulang, bila Cadangan Google di HP aktif. Pemulihan otomatis hanya berlaku antar-APK dengan kunci tanda tangan yang sama.
+  3. Menu "Cadangkan (kirim ke WA/Drive)": mengirim pesan teks berisi kode cadangan (penanda FALAK-MALBY-WAFAT-v1 + base64 JSON). Menu "Pulihkan dari cadangan": tempel pesan itu; bisa di HP lain.
+- Kode: lib/services/catatan_wafat_service.dart; uji cadangan-pulihkan di test/hitungan_wafat_test.dart.
+
+## Pembaruan 8 Des 2026: Catatan Kegiatan + alarm (v1.0.33+34)
+Usulan alfin: "catatan kegiatan tiap tgl perharinya.. Kasih alarm".
+- Kalender: ketuk tanggal -> bagian "Catatan kegiatan" (tambah/ubah/hapus). Tanggal yang punya kegiatan diberi titik hijau di Kalender penuh dan kalender Beranda.
+- Ikon catatan di AppBar Kalender membuka "Catatan Kegiatan": daftar kegiatan akan datang & sudah lewat, tombol "+ Kegiatan", menu Cadangkan/Pulihkan.
+- Setiap kegiatan: nama, catatan, tanggal, alarm pengingat (jam bisa dipilih, default 07:00). Alarm memakai notifikasi terjadwal berbunyi lewat jalur suara Alarm; tepat waktu bila izin "Alarm & pengingat" diberikan (Android 12+), selain itu mendekati waktu.
+- Hitungan Wafat: tombol "Pasang alarm pengingat 3, 7, 40, 100 ... nyewu" untuk catatan yang tersimpan; membuat kegiatan + alarm jam 07:00 pada hari malam peringatan untuk setiap acara yang belum lewat. Menghapus catatan wafat ikut menghapus alarmnya.
+- Cadangan teks kini memuat catatan wafat DAN kegiatan (cadangan lama tetap bisa dipulihkan). Setelah dipulihkan, alarm dijadwalkan ulang; alarm juga dijadwalkan ulang setiap aplikasi dibuka.
+- PERBAIKAN PENTING: manifest Android sebelumnya tidak mendaftarkan receiver flutter_local_notifications & izin POST_NOTIFICATIONS/RECEIVE_BOOT_COMPLETED/SCHEDULE_EXACT_ALARM, sehingga notifikasi terjadwal (termasuk adzan) kemungkinan tidak pernah berbunyi. Kini ditambahkan oleh workflow (langkah "Tambahkan izin & receiver notifikasi terjadwal").
+- Notifikasi adzan kini memakai id tetap (100-104) dan hanya membatalkan notifikasi adzan (dulu cancelAll() ikut menghapus alarm kegiatan).
+- Kode: lib/services/kegiatan_service.dart, lib/widgets/kegiatan_widgets.dart, lib/widgets/cadangan_data.dart, lib/screens/kegiatan_screen.dart; uji test/kegiatan_test.dart.
+
+## Pembaruan 8 Des 2026: lompatan tanggal + tema warna (v1.0.34+35)
+Usulan alfin: "Penambahan tema.. Lompatan tgl".
+- Lompatan tanggal (Kalender): ikon kaca pembesar di samping nama bulan (atau ketuk nama bulan) membuka "Lompat ke Tanggal": Hari ini; pilih tanggal Masehi; tanggal Hijriah (tgl, bulan, tahun H, dihitung dgn hisab aplikasi & lokasi; tanggal 30 di bulan 29 hari ditolak); maju/mundur N hari dari tanggal terakhir dibuka (mis. +40 hari). Kalender pindah ke bulan tujuan dan detail tanggalnya langsung terbuka. Uji: test/lompat_tanggal_test.dart (Hijriah<->Masehi bolak-balik sepanjang 2026).
+- Tema warna: ikon palet di Beranda kini "Tema & warna widget". Pilihan: Hijau Zamrud (bawaan), Biru Samudra, Toska, Coklat Kayu, Merah Marun, Ungu Anggur, Abu Batu. Mengganti warna utama di mode terang & gelap; emas tetap aksen. Disimpan di Hive (box `tampilan`); aplikasi dibangun ulang dan kembali ke Beranda saat tema diganti.
+- Teknis: AppColors.emerald/primaryLight/primaryDark/emeraldDark/emeraldLight kini getter dari `AppColors.tema` (13 pemakaian `const` disesuaikan). Warna Jumat di kalender tetap hijau di semua tema (tradisi kalender cetak).
+
+## Pembaruan 8 Des 2026: widget jalan sendiri, pratinjau widget, kompas kiblat (v1.0.35+36)
+Laporan alfin: "widget langsung tampak gambaran widget-nya ketika dipasang bisa?", "ketika aplikasi tidak dibuka widget tidak berjalan; sudah masuk Ashar widget tetap Dhuhur", "arah kiblat di awal berjalan, kemudian tidak berubah, malah ke arah berlawanan" (tablet/HP lipat).
+- Widget berganti sendiri: aplikasi kini mengirim data 35 hari ke depan (`harian_data`: tanggal, Hijriah, 8 waktu shalat per hari) dan kalender bulan ini + bulan depan (`kalbln_yyyymm`). Di Kotlin, `DataHarian` memilih data hari ini, dan `PenjadwalWidget` memasang AlarmManager ke waktu shalat berikutnya / tengah malam; `WidgetTickReceiver` memperbarui ke-6 widget lalu menjadwalkan lagi. Juga berjalan setelah HP restart, aplikasi diperbarui, atau jam/zona/tanggal diubah. Widget Waktu Shalat menampilkan "(besok)" setelah Isya'. Cukup buka aplikasi sekali tiap ~1 bulan.
+- Pratinjau widget: gambar PNG per widget (`android_widget_preview/`, dibuat oleh `tool_widget_preview/buat_pratinjau.py`) dipasang sebagai previewImage, untuk launcher/Android yang tidak memakai previewLayout. (Tangkapan layar alfin masih "Jam WIB & Istiwa' 3x1" = build lama sebelum v1.0.30.)
+- Kode Kotlin widget + MainActivity kini dikompilasi uji di sandbox (kotlinc 2.0 + android-all API 34 + stub home_widget/Flutter): lulus tanpa error.
+- Kompas Kiblat: arah tidak lagi dari flutter_compass, tetapi dihitung dari accelerometer + magnetometer (`KompasService`): HP mendatar = arah sisi atas layar dengan koreksi rotasi layar Activity (kanal `falak/tampilan` di MainActivity; benar di tablet/HP lipat), HP tegak = arah belakang HP (tidak melompat 180°), sensor diulang otomatis bila berhenti > 2,5 detik; flutter_compass hanya cadangan bila magnetometer tidak ada. Uji: test/kompas_service_test.dart.
+
+## Pembaruan 8 Des 2026: Kiblat Arah Matahari (v1.0.36+37)
+Masukan pengguna (lewat alfin, gambar contoh): "model diagram pakai sinar matahari, karena kompas HP sensornya beda-beda, arahnya bergerak".
+- Layar Kompas Kiblat: tombol baru "Kiblat Arah Matahari (tanpa sensor kompas)" membuka diagram statis (lib/screens/kiblat_matahari_screen.dart).
+- Isi: tanggal & jam berjalan (zona lokasi), Rashdul Kiblat I & II hari ini, kotak Azimut Kiblat / Azimut Matahari / Azimut Bayangan (= matahari + 180°), piringan azimut yang DIPUTAR sehingga matahari selalu di atas (garis oranye), bayangan di bawah (garis abu-abu), garis hijau + Ka'bah = kiblat; lintang/bujur (DMS & desimal), ketinggian, alamat. Tombol jeda membekukan waktu.
+- Cara pakai: HP mendatar, garis oranye diarahkan ke matahari (atau garis abu-abu sejajar bayangan benda tegak) -> garis hijau menunjuk kiblat. Tidak memakai magnetometer. Bila matahari di bawah ufuk, ada peringatan.
+- Azimut matahari: KameraRukyatService.posisiMatahariSaatIni (presisi rendah, cukup untuk arah). Uji render: Kras, 8 Des 2026 15:47 WIB -> azimut matahari 248,57°, sesuai contoh aplikasi lain (248,44° pada 15:35).

@@ -4,9 +4,38 @@ import 'package:flutter/material.dart';
 /// system Stitch: "Lajnah Falakiyah Precision" (light) & "Nocturnal
 /// Precision" (dark). Nilai hex diambil persis dari DESIGN.md masing-masing
 /// — jangan diubah tanpa persetujuan.
+/// Pilihan tema warna aplikasi (usulan alfin 8 Des 2026: "penambahan
+/// tema"). Mengganti warna utama (default hijau zamrud) di mode terang &
+/// gelap; emas tetap sebagai aksen.
+class TemaWarna {
+  final String kode;
+  final String nama;
+  final Color utama; // pengganti emerald
+  final Color utamaTua; // pengganti primaryLight / emeraldDark
+  final Color utamaMuda; // pengganti emeraldLight
+  final Color utamaGelap; // pengganti primaryDark (warna utama di mode gelap)
+  const TemaWarna(this.kode, this.nama, this.utama, this.utamaTua, this.utamaMuda, this.utamaGelap);
+
+  static const daftar = <TemaWarna>[
+    TemaWarna('hijau', 'Hijau Zamrud', Color(0xFF0D5C3A), Color(0xFF004328), Color(0xFF1A8A5C), Color(0xFF8ED6AA)),
+    TemaWarna('biru', 'Biru Samudra', Color(0xFF0E4C7A), Color(0xFF06365C), Color(0xFF2B74B0), Color(0xFF9CCBF2)),
+    TemaWarna('teal', 'Toska', Color(0xFF00636B), Color(0xFF004A50), Color(0xFF1C8C95), Color(0xFF7FD6DC)),
+    TemaWarna('coklat', 'Coklat Kayu', Color(0xFF6B4226), Color(0xFF4E2E18), Color(0xFF94623C), Color(0xFFE2B98F)),
+    TemaWarna('marun', 'Merah Marun', Color(0xFF7A1F2B), Color(0xFF5A121C), Color(0xFFA33A48), Color(0xFFF2A7B0)),
+    TemaWarna('ungu', 'Ungu Anggur', Color(0xFF4F2D7F), Color(0xFF381C60), Color(0xFF7552A8), Color(0xFFC9B2F0)),
+    TemaWarna('abu', 'Abu Batu', Color(0xFF37474F), Color(0xFF263238), Color(0xFF546E7A), Color(0xFFB0C4CE)),
+  ];
+
+  static TemaWarna dariKode(String? kode) =>
+      daftar.firstWhere((t) => t.kode == kode, orElse: () => daftar.first);
+}
+
 class AppColors {
+  /// Tema warna aktif (diatur dari pengaturan Tampilan, disimpan di Hive).
+  static TemaWarna tema = TemaWarna.daftar.first;
+
   // --- Brand inti (sama di kedua tema) ---
-  static const Color emerald = Color(0xFF0D5C3A); // Hijau Zamrud
+  static Color get emerald => tema.utama; // Hijau Zamrud (default)
   static const Color gold = Color(0xFFD4AF37); // Warm Gold
 
   // --- Light theme: "Lajnah Falakiyah Precision" ---
@@ -15,7 +44,7 @@ class AppColors {
   static const Color surfaceContainerLight = Color(0xFFF5F3F0); // surface-container-low
   static const Color textLight = Color(0xFF1B1C1A); // on-surface
   static const Color textSecondaryLight = Color(0xFF404942); // on-surface-variant
-  static const Color primaryLight = Color(0xFF004328); // primary (tombol/aksi utama)
+  static Color get primaryLight => tema.utamaTua; // primary (tombol/aksi utama)
   static const Color outlineLight = Color(0xFF707971);
   static const Color outlineVariantLight = Color(0xFFBFC9C0);
   static const Color tertiaryLight = Color(0xFF632527); // jarum kompas, aksen kritis
@@ -27,13 +56,13 @@ class AppColors {
   static const Color surfaceContainerDark = Color(0xFF201F1F);
   static const Color textDark = Color(0xFFE5E2E1);
   static const Color textSecondaryDark = Color(0xFFBFC9C0);
-  static const Color primaryDark = Color(0xFF8ED6AA); // primary (dominan hijau muda di dark mode)
+  static Color get primaryDark => tema.utamaGelap; // primary (dominan hijau muda di dark mode)
   static const Color outlineDark = Color(0xFF89938B);
   static const Color tertiaryDark = Color(0xFFFFB3B2); // jarum kompas dark mode (salmon/pink)
 
   // --- Alias lama, dipertahankan untuk kompatibilitas kode yang sudah ada ---
-  static const Color emeraldDark = Color(0xFF004328);
-  static const Color emeraldLight = Color(0xFF1A8A5C);
+  static Color get emeraldDark => tema.utamaTua;
+  static Color get emeraldLight => tema.utamaMuda;
   static const Color goldLight = Color(0xFFE9C349);
 }
 
@@ -140,9 +169,9 @@ class AppTheme {
         titleTextStyle: _hanken(
           fontWeight: FontWeight.w700, fontSize: 18, color: AppColors.emerald,
         ),
-        iconTheme: const IconThemeData(color: AppColors.emerald),
+        iconTheme: IconThemeData(color: AppColors.emerald),
       ),
-      floatingActionButtonTheme: const FloatingActionButtonThemeData(
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
         backgroundColor: AppColors.gold,
         foregroundColor: AppColors.primaryLight,
       ),
@@ -195,7 +224,7 @@ class AppTheme {
         titleTextStyle: _hanken(
           fontWeight: FontWeight.w700, fontSize: 18, color: AppColors.primaryDark,
         ),
-        iconTheme: const IconThemeData(color: AppColors.primaryDark),
+        iconTheme: IconThemeData(color: AppColors.primaryDark),
       ),
       floatingActionButtonTheme: const FloatingActionButtonThemeData(
         backgroundColor: AppColors.gold,

@@ -669,7 +669,11 @@ class _HisabAwalBulanScreenState extends State<HisabAwalBulanScreen> with Single
               _baris('Jarak dgn Matahari',
                   '${_dmsSudut(hasil.jarakAzimutMatahariBulan.abs())} di ${hasil.jarakAzimutMatahariBulan >= 0 ? 'utara' : 'selatan'}'),
               _baris('Keadaan Hilal', hasil.keadaanHilalArah),
-              _baris('Arah Rukyatul Hilal', _dms(hasil.azimutBulan, 'dari titik Barat ke Utara', 'dari titik Barat ke Selatan')),
+              // Arah rukyah = 270 + azimut bulan (azimut dari titik Barat, + ke
+              // Utara), yaitu arah dari titik Utara searah jarum jam. Tanpa
+              // keterangan BU/BS agar tidak dobel dengan baris Azimut Bulan
+              // (permintaan alfin 8 Des 2026).
+              _baris('Arah Rukyatul Hilal', _dmsSudut((270 + hasil.azimutBulan) % 360)),
             ],
           ),
           const SizedBox(height: 8),

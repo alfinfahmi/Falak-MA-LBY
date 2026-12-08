@@ -78,6 +78,10 @@ class HomeWidgetSyncService {
     final lokasi = LokasiCacheService.instance.lokasiCache ?? await LokasiCacheService.instance.ambilLokasi();
     if (lokasi == null || lokasi.utcOffset == null) return;
 
+    // Data 35 hari ke depan dikirim lebih dulu: widget memakainya untuk
+    // memperbarui diri sendiri (waktu shalat berikutnya, tanggal, kalender)
+    // tanpa aplikasi dibuka -- lihat PenjadwalWidget di Kotlin.
+    await _sinkronHarian(lokasi);
     await _sinkronJam(lokasi);
     await _sinkronShalat(lokasi);
     await _sinkronKalender(lokasi);
@@ -92,6 +96,25 @@ class HomeWidgetSyncService {
     final total = (lng * 4 + eotMenit).round();
     final a = total.abs();
     return 'GMT${total < 0 ? '-' : '+'}${_dua(a ~/ 60)}:${_dua(a % 60)}';
+  }
+
+  /// Warna teks widget jam transparan ("#RRGGBB"), default putih.
+  Future<String> warnaWidgetJam() async {
+    if (kIsWeb) return '#FFFFFF';
+    try {
+      return await HomeWidget.getWidgetData<String>('widget_jam_warna', defaultValue: '#FFFFFF') ?? '#FFFFFF';
+    } catch (_) {
+      return '#FFFFFF';
+    }
+  }
+
+  Future<void> simpanWarnaWidgetJam(String hex) async {
+    if (kIsWeb) return;
+    try {
+      await HomeWidget.saveWidgetData<String>('widget_jam_warna', hex);
+      await HomeWidget.updateWidget(androidName: _namaProviderJam);
+      await HomeWidget.updateWidget(androidName: _namaProviderIstiwa);
+    } catch (_) {}
   }
 
   Future<void> _sinkronJam(KecamatanModel lokasi) async {
@@ -217,9 +240,56 @@ class HomeWidgetSyncService {
   /// Tiap sel dikirim "masehi,hijri,jenis,pasaran" (hijri dalam angka
   /// Arab; jenis: a=Ahad, j=Jumat, n=biasa; sel kosong = ",,"), 42 sel
   /// dipisah ";".
-  Future<void> _sinkronKalenderBulan(KecamatanModel lokasi) async {
+  /// Satu baris per hari: "yyyy-mm-dd#hariH#namaBulanH#tahunH#Nama|HH:mm;..."
+  /// untuk hari ini s.d. 34 hari ke depan (kunci `harian_data`).
+  @visibleForTesting
+  static String barisHarian(DateTime tanggal, TanggalHijriah h, List<WaktuShalatEntry> jadwal) =>
+      '${tanggal.year}-${_dua(tanggal.month)}-${_dua(tanggal.day)}#${h.hari}#${h.namaBulanH}#${h.tahunH}#'
+      '${jadwal.map((e) => '${e.nama}|${_dua(e.waktuDaerah.hour)}:${_dua(e.waktuDaerah.minute)}').join(';')}';
+
+  Future<void> _sinkronHarian(KecamatanModel lokasi) async {
     try {
+      final ihtiyath = await _prayerSettings.getIhtiyath();
+      final sudutIsya = await _prayerSettings.getSudutIsya();
+      final sudutSubuh = await _prayerSettings.getSudutSubuh();
       final now = DateTime.now();
+      final baris = <String>[];
+      for (var i = 0; i < 35; i++) {
+        final t = DateTime(now.year, now.month, now.day + i);
+        final jadwal = HisabService.hitung(
+          tanggal: t,
+          lat: lokasi.lat, lng: lokasi.lng,
+          elevasiM: (lokasi.elevasiM ?? 0).toDouble(),
+          utcOffset: lokasi.utcOffset!,
+          sudutIsya: sudutIsya, sudutSubuh: sudutSubuh,
+          ihtiyathMenit: ihtiyath,
+        );
+        final h = HijriService.instance.konversi(
+          t,
+          lat: lokasi.lat, lng: lokasi.lng,
+          utcOffset: lokasi.utcOffset!, elevasiM: (lokasi.elevasiM ?? 0).toDouble(),
+        );
+        baris.add(barisHarian(t, h, jadwal));
+      }
+      await HomeWidget.saveWidgetData<String>('harian_data', baris.join('\n'));
+      await HomeWidget.saveWidgetData<String>('harian_lokasi', lokasi.kecamatan);
+      await HomeWidget.saveWidgetData<String>('harian_zona', lokasi.zonaWaktu ?? 'WIB');
+    } catch (_) {}
+  }
+
+  Future<void> _sinkronKalenderBulan(KecamatanModel lokasi) async {
+    final now = DateTime.now();
+    // Bulan ini DAN bulan depan, disimpan per bulan ("kalbln_yyyymm"),
+    // supaya saat ganti bulan widget langsung memakai data bulan baru.
+    for (final bulan in [DateTime(now.year, now.month, 1), DateTime(now.year, now.month + 1, 1)]) {
+      await _sinkronSatuBulan(lokasi, bulan, utama: bulan.month == now.month);
+    }
+    await HomeWidget.updateWidget(androidName: _namaProviderKalenderBulan);
+  }
+
+  Future<void> _sinkronSatuBulan(KecamatanModel lokasi, DateTime bulan, {required bool utama}) async {
+    try {
+      final now = utama ? DateTime.now() : bulan;
       final hari1 = DateTime(now.year, now.month, 1);
       final jumlahHari = DateTime(now.year, now.month + 1, 0).day;
       final offsetAwal = hari1.weekday % 7; // Ahad = kolom 0
@@ -252,12 +322,19 @@ class HomeWidgetSyncService {
               ? '$bulanHAwal - $bulanHAkhir $tahunHAkhir H'
               : '$bulanHAwal $tahunHAwal - $bulanHAkhir $tahunHAkhir H');
 
-      await HomeWidget.saveWidgetData<String>('kalbln_judul', '${_namaBulanMasehi[now.month - 1]} ${now.year}');
-      await HomeWidget.saveWidgetData<String>('kalbln_sub', subJudul);
-      await HomeWidget.saveWidgetData<String>('kalbln_sel', sel.join(';'));
-      await HomeWidget.saveWidgetData<String>('kalbln_hari_ini', '${offsetAwal + now.day - 1}');
-      await HomeWidget.saveWidgetData<String>('kalbln_baris', '$jumlahBaris');
-      await HomeWidget.updateWidget(androidName: _namaProviderKalenderBulan);
+      final judul = '${_namaBulanMasehi[now.month - 1]} ${now.year}';
+      // Pemisah \u001F (unit separator) -- tidak muncul di teks mana pun.
+      await HomeWidget.saveWidgetData<String>(
+        'kalbln_${now.year}${_dua(now.month)}',
+        [judul, subJudul, sel.join(';'), '$jumlahBaris', '$offsetAwal'].join('\u001F'),
+      );
+      if (utama) {
+        await HomeWidget.saveWidgetData<String>('kalbln_judul', judul);
+        await HomeWidget.saveWidgetData<String>('kalbln_sub', subJudul);
+        await HomeWidget.saveWidgetData<String>('kalbln_sel', sel.join(';'));
+        await HomeWidget.saveWidgetData<String>('kalbln_hari_ini', '${offsetAwal + now.day - 1}');
+        await HomeWidget.saveWidgetData<String>('kalbln_baris', '$jumlahBaris');
+      }
     } catch (_) {
       // Diamkan -- widget tetap tampilkan data lama kalau hitung gagal.
     }

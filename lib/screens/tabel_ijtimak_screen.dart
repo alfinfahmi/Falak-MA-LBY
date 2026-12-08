@@ -254,7 +254,7 @@ class _TabelIjtimakScreenState extends State<TabelIjtimakScreen> {
                 children: [
                   Row(
                     children: [
-                      const Icon(Icons.info_outline_rounded, size: 16, color: AppColors.emerald),
+                      Icon(Icons.info_outline_rounded, size: 16, color: AppColors.emerald),
                       const SizedBox(width: 6),
                       Text('Tabel Ijtimak 1440H-1500H',
                           style: AppTypography.bodyLg(color: AppColors.emerald).copyWith(fontWeight: FontWeight.bold)),

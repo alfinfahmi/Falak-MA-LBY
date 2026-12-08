@@ -73,7 +73,7 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
                 label: const Text('Gunakan Lokasi GPS Perangkat'),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: AppColors.emerald,
-                  side: const BorderSide(color: AppColors.emerald),
+                  side: BorderSide(color: AppColors.emerald),
                   padding: const EdgeInsets.symmetric(vertical: 12),
                   minimumSize: const Size(double.infinity, 0),
                 ),

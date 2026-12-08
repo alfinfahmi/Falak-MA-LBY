@@ -11,7 +11,7 @@ class KalenderCetak {
   KalenderCetak._();
 
   static const merahAhad = Color(0xFFB3261E);
-  static const hijauJumat = AppColors.emerald;
+  static const hijauJumat = Color(0xFF0D5C3A); // Jumat tetap hijau (tradisi kalender cetak)
   static const gelapHari = Color(0xFF3B2A2A);
   static const namaHari = ['Ahad', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
   static const _angkaArab = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
@@ -23,7 +23,7 @@ class KalenderCetak {
   static Color warnaKolom(int kolom, {bool gelap = false}) => gelap
       ? switch (kolom) {
           0 => const Color(0xFFFF8A80),
-          5 => AppColors.primaryDark,
+          5 => const Color(0xFF8ED6AA), // Jumat tetap hijau di semua tema
           _ => AppColors.textDark,
         }
       : switch (kolom) {
@@ -90,6 +90,7 @@ class SelKalenderCetak extends StatelessWidget {
     this.hariIni = false,
     this.diLuarBulan = false,
     this.hariPenting = false,
+    this.adaKegiatan = false,
     this.ringkas = false,
     this.onTap,
   });
@@ -101,6 +102,8 @@ class SelKalenderCetak extends StatelessWidget {
   final bool hariIni;
   final bool diLuarBulan;
   final bool hariPenting;
+  /// Ada catatan kegiatan di tanggal ini (titik hijau).
+  final bool adaKegiatan;
   final bool ringkas;
   final VoidCallback? onTap;
 
@@ -129,6 +132,15 @@ class SelKalenderCetak extends StatelessWidget {
             Positioned(
               top: 4, left: 4,
               child: SizedBox(width: ringkas ? 5 : 6, height: ringkas ? 5 : 6, child: const DecoratedBox(decoration: BoxDecoration(color: AppColors.gold, shape: BoxShape.circle))),
+            ),
+          if (adaKegiatan && !diLuarBulan)
+            Positioned(
+              top: hariPenting ? (ringkas ? 11 : 13) : 4, left: 4,
+              child: SizedBox(
+                width: ringkas ? 5 : 6, height: ringkas ? 5 : 6,
+                child: DecoratedBox(decoration: BoxDecoration(
+                  color: gelap ? AppColors.primaryDark : AppColors.emerald, shape: BoxShape.circle)),
+              ),
             ),
           Align(
             alignment: const Alignment(-0.1, 0.0),

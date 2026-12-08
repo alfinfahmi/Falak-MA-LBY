@@ -102,7 +102,20 @@ class AdzanNotificationService {
     final box = await _box();
     await box.put(_keyAktif, false);
     if (kIsWeb) return;
-    await _plugin.cancelAll();
+    await _batalkanAdzan();
+  }
+
+  Future<void> _batalkanAdzan() async {
+    try {
+      final tertunda = await _plugin.pendingNotificationRequests();
+      for (final p in tertunda) {
+        if (p.id < 1000000000) await _plugin.cancel(p.id);
+      }
+    } catch (_) {
+      for (var i = 0; i < _namaWaktu.length; i++) {
+        await _plugin.cancel(100 + i);
+      }
+    }
   }
 
   /// Menjadwalkan ulang notifikasi 5 waktu shalat fardhu untuk HARI INI.
@@ -126,7 +139,9 @@ class AdzanNotificationService {
     if (kIsWeb) return;
     if (!await isAktif()) return;
     await initialize();
-    await _plugin.cancelAll();
+    // Batalkan HANYA notifikasi adzan (id < KegiatanService.idNotifAwal);
+    // cancelAll() dulu ikut menghapus pengingat kegiatan (8 Des 2026).
+    await _batalkanAdzan();
 
     final volume = await getVolume();
     final now = DateTime.now();
@@ -136,7 +151,7 @@ class AdzanNotificationService {
       if (entry.waktuDaerah.isBefore(now)) continue;
 
       final tzWaktu = tz.TZDateTime.from(entry.waktuDaerah, tz.local);
-      final id = entry.nama.hashCode & 0x7FFFFFFF;
+      final id = 100 + _namaWaktu.indexOf(entry.nama); // id tetap antar-jalan
 
       await _plugin.zonedSchedule(
         id,

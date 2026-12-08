@@ -384,7 +384,7 @@ class _DetailScreenState extends State<DetailScreen> {
               label: const Text('Usulkan Koreksi Data Ini'),
               style: OutlinedButton.styleFrom(
                 foregroundColor: AppColors.emerald,
-                side: const BorderSide(color: AppColors.emerald),
+                side: BorderSide(color: AppColors.emerald),
                 padding: const EdgeInsets.symmetric(vertical: 12),
               ),
             ),
@@ -402,7 +402,7 @@ class _DetailScreenState extends State<DetailScreen> {
               label: const Text('Tambah Titik di Kecamatan Ini'),
               style: OutlinedButton.styleFrom(
                 foregroundColor: AppColors.emerald,
-                side: const BorderSide(color: AppColors.emerald),
+                side: BorderSide(color: AppColors.emerald),
                 padding: const EdgeInsets.symmetric(vertical: 12),
               ),
             ),
