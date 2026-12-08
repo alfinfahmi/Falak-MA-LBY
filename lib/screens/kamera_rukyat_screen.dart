@@ -314,11 +314,11 @@ class _KameraRukyatScreenState extends State<KameraRukyatScreen> with WidgetsBin
       // `gal`, yang menyimpan ke galeri PUBLIK sungguhan (album terpisah
       // "Aplikasi Falak" supaya gampang ditemukan, tidak campur dengan
       // foto kamera biasa).
-      await Gal.putImage(file.path, album: 'Falak MA-LBY');
+      await Gal.putImage(file.path, album: 'AFLAK');
       HapticFeedback.mediumImpact();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Foto tersimpan ke galeri (album "Falak MA-LBY")')),
+          const SnackBar(content: Text('Foto tersimpan ke galeri (album "AFLAK")')),
         );
       }
     } on GalException catch (e) {
@@ -353,11 +353,11 @@ class _KameraRukyatScreenState extends State<KameraRukyatScreen> with WidgetsBin
       final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
       if (byteData == null) throw Exception('Gagal mengonversi gambar.');
 
-      await Gal.putImageBytes(byteData.buffer.asUint8List(), album: 'Falak MA-LBY', name: 'rukyat_data_${DateTime.now().millisecondsSinceEpoch}');
+      await Gal.putImageBytes(byteData.buffer.asUint8List(), album: 'AFLAK', name: 'rukyat_data_${DateTime.now().millisecondsSinceEpoch}');
       HapticFeedback.mediumImpact();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Foto (dengan data) tersimpan ke galeri (album "Falak MA-LBY")')),
+          const SnackBar(content: Text('Foto (dengan data) tersimpan ke galeri (album "AFLAK")')),
         );
       }
     } on GalException catch (e) {

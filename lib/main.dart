@@ -101,7 +101,7 @@ class PencariKecamatanApp extends StatelessWidget {
           // ulang, karena banyak widget membaca AppColors langsung.
           return MaterialApp(
             key: ValueKey(kodeTema),
-            title: 'Falak MA-LBY',
+            title: 'AFLAK',
             debugShowCheckedModeBanner: false,
             themeMode: mode,
             theme: AppTheme.light(),

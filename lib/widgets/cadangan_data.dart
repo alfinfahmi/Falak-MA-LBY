@@ -17,10 +17,10 @@ Future<void> bagikanCadangan(BuildContext context) async {
     }
     return;
   }
-  final teks = 'Cadangan Falak MA-LBY: ${wafat.length} catatan wafat, ${kegiatan.length} catatan kegiatan.\n'
+  final teks = 'Cadangan AFLAK: ${wafat.length} catatan wafat, ${kegiatan.length} catatan kegiatan.\n'
       'Untuk memulihkan: buka Hitungan Wafat atau Catatan Kegiatan > menu > Pulihkan, lalu tempel seluruh pesan ini.\n\n'
       '${CatatanWafatService.keTeksCadangan(wafat, kegiatan: kegiatan)}';
-  await Share.share(teks, subject: 'Cadangan catatan Falak MA-LBY');
+  await Share.share(teks, subject: 'Cadangan catatan AFLAK');
 }
 
 /// Mengembalikan true bila ada data yang dipulihkan.

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import '../services/app_data_service.dart';
-import '../theme/app_theme.dart';
 import 'home_screen.dart';
 import 'onboarding_screen.dart';
 
@@ -33,38 +32,22 @@ class _SplashScreenState extends State<SplashScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Logo AFLAK by Ma'had Aly Lirboyo (8 Des 2026) di latar putih, sama
+    // dengan splash native, agar peralihan ke layar ini mulus.
     return Scaffold(
-      backgroundColor: AppColors.emerald,
+      backgroundColor: Colors.white,
       body: SafeArea(
         child: Column(
           children: [
             const Spacer(flex: 3),
-            const Icon(Icons.mosque_rounded, color: AppColors.gold, size: 72),
-            const SizedBox(height: 16),
-            const Text(
-              'Falak MA-LBY',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 22,
-                fontWeight: FontWeight.bold,
-                height: 1.3,
-              ),
+            Image.asset('assets/images/logo_aflak.png', width: 220),
+            const SizedBox(height: 28),
+            const SizedBox(
+              width: 26,
+              height: 26,
+              child: CircularProgressIndicator(strokeWidth: 2.5, color: Color(0xFF2A63A0)),
             ),
-            const SizedBox(height: 24),
-            const CircularProgressIndicator(color: AppColors.gold),
             const Spacer(flex: 4),
-            const Padding(
-              padding: EdgeInsets.only(bottom: 8),
-              child: Text(
-                "Lajnah Falakiyah",
-                style: TextStyle(
-                  color: AppColors.goldLight,
-                  fontSize: 11,
-                  fontStyle: FontStyle.italic,
-                ),
-              ),
-            ),
           ],
         ),
       ),

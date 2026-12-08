@@ -109,14 +109,16 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   Widget build(BuildContext context) {
     final halaman = <Widget>[
       _HalamanOnboarding(
-        gambar: ClipRRect(
-          borderRadius: BorderRadius.circular(28),
-          child: Image.asset('assets/images/app_icon.png',
-              width: 120,
-              height: 120,
+        // Logo lengkap AFLAK by Ma'had Aly Lirboyo (8 Des 2026), di atas
+        // kartu putih agar tulisan biru tua tetap terbaca di mode gelap.
+        gambar: Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24)),
+          child: Image.asset('assets/images/logo_aflak.png',
+              width: 170,
               errorBuilder: (_, __, ___) => const Icon(Icons.explore_rounded, size: 96, color: AppColors.gold)),
         ),
-        judul: 'Selamat datang di Falak MA-LBY',
+        judul: 'Selamat datang di AFLAK',
         isi: "Aplikasi falak Lajnah Falakiyah: waktu shalat, arah kiblat, "
             'kalender Hijriah, dan hisab awal bulan dengan berbagai metode.',
         // Permintaan alfin (Des 2026): keterangan masa uji coba.

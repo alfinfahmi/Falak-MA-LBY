@@ -1,7 +1,7 @@
 name: pencari_kecamatan
-description: "Falak MA-LBY — Lajnah Falakiyah"
+description: "AFLAK by Ma'had Aly Lirboyo"
 publish_to: "none"
-version: 1.0.38+39
+version: 1.0.39+40
 
 environment:
   sdk: ">=3.3.0 <4.0.0"
@@ -103,6 +103,7 @@ flutter_launcher_icons:
   ios: true
   image_path: "assets/images/app_icon.png"
   min_sdk_android: 21
+  remove_alpha_ios: true
   adaptive_icon_background: "assets/images/app_icon_background.png"
   adaptive_icon_foreground: "assets/images/app_icon_foreground.png"
   web:
@@ -120,13 +121,19 @@ flutter_launcher_icons:
 # Konfigurasi splash screen native. Jalankan setelah pub get:
 #   flutter pub run flutter_native_splash:create
 flutter_native_splash:
-  color: "#0D5C3A"
+  # Logo AFLAK by Ma'had Aly Lirboyo (8 Des 2026): latar putih sesuai desain
+  # logo, di mode terang maupun gelap (tulisan logo biru tua).
+  color: "#FFFFFF"
   image: assets/images/splash_logo.png
-  color_dark: "#0E1712"
+  color_dark: "#FFFFFF"
   image_dark: assets/images/splash_logo.png
   android_12:
-    color: "#0D5C3A"
-    image: assets/images/splash_logo.png
-    color_dark: "#0E1712"
-    image_dark: assets/images/splash_logo.png
+    # Android 12+ hanya menampilkan ikon dalam lingkaran; tulisan logo
+    # ditampilkan sebagai "branding" di bagian bawah layar.
+    color: "#FFFFFF"
+    image: assets/images/splash_android12.png
+    branding: assets/images/splash_branding.png
+    color_dark: "#FFFFFF"
+    image_dark: assets/images/splash_android12.png
+    branding_dark: assets/images/splash_branding.png
   web: false

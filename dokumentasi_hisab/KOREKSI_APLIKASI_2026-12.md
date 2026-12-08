@@ -293,3 +293,11 @@ Fitur baru di lembar Pilih Lokasi:
 
 Yang memang sudah tersimpan sebelumnya: tema warna, warna & tanggal widget jam, pengaturan waktu shalat, metode/kriteria hisab, adzan, titik kustom (Tambah Titik), catatan wafat, kegiatan, lokasi Beranda dari daftar kecamatan.
 Tes baru: test/pengaturan_tersimpan_test.dart (75 tes lulus).
+
+## v1.0.39+40: logo & nama baru AFLAK (8-9 Des 2026)
+- Logo baru dari alfin: "AFLAK by Ma'had Aly Lirboyo". Pesan pembuat ikon: tulisan di bawah ikon hanya di layar pembuka; setelah terpasang, ikon tanpa tulisan.
+- Nama aplikasi diganti menjadi **AFLAK** (keputusan alfin 9 Des 2026): label Android & iOS, judul aplikasi, judul Beranda, sambutan, judul web/manifest, rilis GitHub, album galeri Kamera Rukyat, teks cadangan. App ID tetap com.lflirboyo.pencari_kecamatan (pengguna lama cukup update). Penanda cadangan FALAK-MALBY-WAFAT-v1 tetap agar cadangan lama bisa dipulihkan.
+- Ikon (assets/images): app_icon.png (kotak membulat, Android lama/iOS/web), app_icon_background.png (ikon penuh tanpa sudut untuk adaptive icon; lambang ~60% di tengah agar tidak terpotong masker lingkaran), app_icon_foreground.png transparan. Dibuat dari gambar kiriman (ikon ~400 px, diperbesar) -> sedikit lembut; ganti dengan file asli resolusi tinggi (PNG >= 1024 px / SVG) dari pembuat bila ada, lalu bangun ulang dengan skrip yang sama.
+- Layar pembuka: native splash latar putih + logo lengkap (splash_logo.png); Android 12+ ikon di tengah + tulisan "AFLAK by Ma'had Aly Lirboyo" sebagai branding bawah (splash_android12.png, splash_branding.png). Layar muat Flutter (splash_screen.dart) & halaman sambutan memakai logo_aflak.png.
+- Dicek lokal: flutter_launcher_icons & flutter_native_splash:create berhasil membuat mipmap/drawable (termasuk android12branding).
+- Logo lama disimpan di luar repo (tidak dihapus dari riwayat git).
