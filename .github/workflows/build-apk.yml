@@ -802,7 +802,7 @@ jobs:
                   return null
               }}
 
-              fun hijriah(h: Hari): String = "${{h.hariH}} ${{h.bulanH}} ${{h.tahunH}} H"
+              fun hijriah(h: Hari): String = h.hariH + " " + h.bulanH + " " + h.tahunH + " H"
 
               /** "Selasa, 8 Des 2026 / 17 Jumadil Akhir 1448" */
               fun labelTanggal(c: Calendar, h: Hari): String =
@@ -1085,7 +1085,7 @@ jobs:
                       val zonaMs = c.timeZone.getOffset(c.timeInMillis).toLong()
                       val hariEpoch = (c.timeInMillis + zonaMs) / 86400000L
                       views.setTextViewText(R.id.text_nama_hari, namaHari[dow - 1])
-                      views.setTextViewText(R.id.text_tanggal_angka, "${{c.get(java.util.Calendar.DAY_OF_MONTH)}}")
+                      views.setTextViewText(R.id.text_tanggal_angka, c.get(java.util.Calendar.DAY_OF_MONTH).toString())
                       views.setTextViewText(R.id.text_tanggal_masehi, namaBulan[c.get(java.util.Calendar.MONTH)] + " " + c.get(java.util.Calendar.YEAR))
                       views.setTextViewText(R.id.text_tanggal_hijri,
                           if (hariH != null) DataHarian.hijriah(hariH) else (widgetData.getString("kal_tanggal_hijri", "--") ?: "--"))

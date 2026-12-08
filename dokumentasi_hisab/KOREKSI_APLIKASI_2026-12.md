@@ -260,3 +260,7 @@ Masukan pengguna (lewat alfin, gambar contoh): "model diagram pakai sinar mataha
 - Isi: tanggal & jam berjalan (zona lokasi), Rashdul Kiblat I & II hari ini, kotak Azimut Kiblat / Azimut Matahari / Azimut Bayangan (= matahari + 180°), piringan azimut yang DIPUTAR sehingga matahari selalu di atas (garis oranye), bayangan di bawah (garis abu-abu), garis hijau + Ka'bah = kiblat; lintang/bujur (DMS & desimal), ketinggian, alamat. Tombol jeda membekukan waktu.
 - Cara pakai: HP mendatar, garis oranye diarahkan ke matahari (atau garis abu-abu sejajar bayangan benda tegak) -> garis hijau menunjuk kiblat. Tidak memakai magnetometer. Bila matahari di bawah ufuk, ada peringatan.
 - Azimut matahari: KameraRukyatService.posisiMatahariSaatIni (presisi rendah, cukup untuk arah). Uji render: Kras, 8 Des 2026 15:47 WIB -> azimut matahari 248,57°, sesuai contoh aplikasi lain (248,44° pada 15:35).
+
+## Perbaikan workflow: build gagal "Unrecognized named-value: 'h'" (8 Des 2026)
+- GitHub Actions membaca teks `${{ ... }}` di mana pun dalam workflow sebagai ekspresi, termasuk di dalam skrip Python yang menulis Kotlin. Dua template string Kotlin (`"${h.hariH} ..."` di DataHarian.hijriah dan `"${c.get(DAY_OF_MONTH)}"` di widget kalender) ditulis lewat f-string sebagai `${{...}}`, sehingga workflow ditolak.
+- Diganti dengan penggabungan string biasa (`h.hariH + " " + ...` dan `.toString()`). Hasil Kotlin sama. Kode aplikasi tidak berubah (versi tetap 1.0.36+37).
