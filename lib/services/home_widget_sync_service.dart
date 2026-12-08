@@ -117,6 +117,26 @@ class HomeWidgetSyncService {
     } catch (_) {}
   }
 
+  /// Tanggal yang tampil di widget jam transparan: 'masehi', 'hijriah',
+  /// atau 'keduanya' (permintaan alfin 8 Des 2026). Default keduanya.
+  Future<String> tanggalWidgetJam() async {
+    if (kIsWeb) return 'keduanya';
+    try {
+      return await HomeWidget.getWidgetData<String>('widget_jam_tanggal', defaultValue: 'keduanya') ?? 'keduanya';
+    } catch (_) {
+      return 'keduanya';
+    }
+  }
+
+  Future<void> simpanTanggalWidgetJam(String mode) async {
+    if (kIsWeb) return;
+    try {
+      await HomeWidget.saveWidgetData<String>('widget_jam_tanggal', mode);
+      await HomeWidget.updateWidget(androidName: _namaProviderJam);
+      await HomeWidget.updateWidget(androidName: _namaProviderIstiwa);
+    } catch (_) {}
+  }
+
   Future<void> _sinkronJam(KecamatanModel lokasi) async {
     // Kirim OFFSET (menit) dari WIB/WITA/WIT ke Istiwa', BUKAN jam
     // Istiwa' itu sendiri -- offset ini berubah SANGAT lambat (orde

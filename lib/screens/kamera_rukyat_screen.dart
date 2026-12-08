@@ -10,6 +10,8 @@ import 'package:sensors_plus/sensors_plus.dart';
 import 'package:gal/gal.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 import '../models/kecamatan_model.dart';
+import '../services/lokasi_pilihan_service.dart';
+import '../services/tema_service.dart';
 import '../services/kamera_rukyat_service.dart';
 import '../services/lokasi_cache_service.dart';
 import '../theme/app_theme.dart';
@@ -86,8 +88,9 @@ class _KameraRukyatScreenState extends State<KameraRukyatScreen> with WidgetsBin
   double _minExposure = 0;
   double _maxExposure = 0;
   bool _fokusTerkunci = false;
-  bool _modeGrayscale = false;
-  bool _modeMalam = false;
+  // Mode tampilan kamera diingat (8 Des 2026: semua pengaturan tersimpan).
+  bool _modeGrayscale = TemaService.instance.baca<bool>('kamera_grayscale', false);
+  bool _modeMalam = TemaService.instance.baca<bool>('kamera_malam', false);
 
   // --- Haptic saat target terkunci ---
   DateTime? _terakhirGetar;
@@ -142,7 +145,7 @@ class _KameraRukyatScreenState extends State<KameraRukyatScreen> with WidgetsBin
     _inisialisasiKamera();
     _dengarkanSensor();
     _lokasi = LokasiCacheService.instance.lokasiCache;
-    _muatLokasi();
+    _muatLokasiAwal();
     _timerJam = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted) setState(() => _sekarangUtc = DateTime.now().toUtc());
     });
@@ -231,6 +234,13 @@ class _KameraRukyatScreenState extends State<KameraRukyatScreen> with WidgetsBin
     }
   }
 
+  /// Lokasi pengamatan pilihan terakhir (tersimpan); kalau tidak ada, GPS.
+  Future<void> _muatLokasiAwal() async {
+    final tersimpan = await LokasiPilihanService.instance.ambil(LokasiPilihanService.menuKamera);
+    if (tersimpan == null) return _muatLokasi();
+    if (mounted) setState(() => _lokasi = tersimpan);
+  }
+
   Future<void> _muatLokasi({bool paksaRefresh = false}) async {
     final lokasi = await LokasiCacheService.instance.ambilLokasi(paksaRefresh: paksaRefresh);
     if (mounted && lokasi != null) setState(() => _lokasi = lokasi);
@@ -239,9 +249,11 @@ class _KameraRukyatScreenState extends State<KameraRukyatScreen> with WidgetsBin
   Future<void> _gantiLokasi() async {
     final terpilih = await LocationPickerSheet.show(context, judul: 'Pilih Lokasi Pengamatan');
     if (terpilih == kPilihGpsSentinel) {
+      await LokasiPilihanService.instance.hapus(LokasiPilihanService.menuKamera);
       await _muatLokasi(paksaRefresh: true);
     } else if (terpilih is KecamatanModel) {
       LokasiCacheService.instance.simpan(terpilih);
+      await LokasiPilihanService.instance.simpan(LokasiPilihanService.menuKamera, terpilih);
       setState(() => _lokasi = terpilih);
     }
   }
@@ -456,7 +468,10 @@ class _KameraRukyatScreenState extends State<KameraRukyatScreen> with WidgetsBin
           IconButton(
             tooltip: _modeMalam ? 'Matikan mode malam' : 'Mode malam (red-light)',
             icon: Icon(_modeMalam ? Icons.nightlight_round : Icons.nightlight_outlined, color: warnaAksen),
-            onPressed: () => setState(() => _modeMalam = !_modeMalam),
+            onPressed: () {
+              setState(() => _modeMalam = !_modeMalam);
+              TemaService.instance.simpan('kamera_malam', _modeMalam);
+            },
           ),
           HomeButton(),
         ],
@@ -918,7 +933,10 @@ class _KameraRukyatScreenState extends State<KameraRukyatScreen> with WidgetsBin
         icon: _modeGrayscale ? Icons.filter_b_and_w : Icons.filter_b_and_w_outlined,
         aktif: _modeGrayscale,
         tooltip: 'Mode Monokrom',
-        onTap: () => setState(() => _modeGrayscale = !_modeGrayscale),
+        onTap: () {
+          setState(() => _modeGrayscale = !_modeGrayscale);
+          TemaService.instance.simpan('kamera_grayscale', _modeGrayscale);
+        },
       ),
       tombolBulat(
         icon: _fokusTerkunci ? Icons.center_focus_strong : Icons.center_focus_weak_outlined,

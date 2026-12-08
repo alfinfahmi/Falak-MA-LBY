@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../widgets/lompat_tanggal_sheet.dart';
+import '../services/lokasi_pilihan_service.dart';
 import '../services/kegiatan_service.dart';
 import '../widgets/kegiatan_widgets.dart';
 import 'kegiatan_screen.dart';
@@ -70,7 +71,7 @@ class _HijriCalendarScreenState extends State<HijriCalendarScreen> {
     if (widget.lokasiAwal != null) {
       _lokasi = widget.lokasiAwal;
     } else {
-      _muatLokasiDariGps();
+      _muatLokasiAwal();
     }
   }
 
@@ -86,6 +87,13 @@ class _HijriCalendarScreenState extends State<HijriCalendarScreen> {
       await TashilulAmtsilahAdapter.muatData();
       if (mounted) setState(() => _tashilulSiap = TashilulAmtsilahAdapter.sudahSiap);
     } catch (_) {}
+  }
+
+  /// Lokasi pilihan terakhir (tersimpan) dipakai lagi; kalau tidak ada, GPS.
+  Future<void> _muatLokasiAwal() async {
+    final tersimpan = await LokasiPilihanService.instance.ambil(LokasiPilihanService.menuKalender);
+    if (tersimpan == null) return _muatLokasiDariGps();
+    if (mounted) setState(() => _lokasi = tersimpan);
   }
 
   Future<void> _muatLokasiDariGps() async {
@@ -125,8 +133,10 @@ class _HijriCalendarScreenState extends State<HijriCalendarScreen> {
   Future<void> _gantiLokasi() async {
     final terpilih = await LocationPickerSheet.show(context, judul: 'Pilih Lokasi untuk Kalender');
     if (terpilih == kPilihGpsSentinel) {
+      await LokasiPilihanService.instance.hapus(LokasiPilihanService.menuKalender);
       await _muatLokasiDariGps();
     } else if (terpilih is KecamatanModel) {
+      await LokasiPilihanService.instance.simpan(LokasiPilihanService.menuKalender, terpilih);
       setState(() => _lokasi = terpilih);
     }
   }

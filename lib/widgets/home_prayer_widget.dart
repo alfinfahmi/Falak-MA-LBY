@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:geolocator/geolocator.dart';
 import 'package:flutter/material.dart';
 import '../models/kecamatan_model.dart';
+import '../services/lokasi_pilihan_service.dart';
 import '../services/app_data_service.dart';
 import '../services/hisab_service.dart';
 import '../services/hijri_service.dart';
@@ -60,7 +61,10 @@ class _HomePrayerWidgetState extends State<HomePrayerWidget> {
 
     final overrideId = await _homeLocationService.getOverrideId();
     if (overrideId != null) {
-      final lokasi = AppDataService.instance.findById(overrideId);
+      // Lokasi dari koordinat manual / titik kustom tidak ada di data
+      // kecamatan resmi -> ambil salinan lengkapnya yang tersimpan.
+      final lokasi = AppDataService.instance.findById(overrideId) ??
+          await LokasiPilihanService.instance.ambil(LokasiPilihanService.menuBeranda);
       if (lokasi != null) {
         _pakaiGps = false;
         await _hitungUntuk(lokasi);
@@ -242,6 +246,7 @@ class _HomePrayerWidgetState extends State<HomePrayerWidget> {
       await _kembaliKeGps();
     } else if (terpilih is KecamatanModel) {
       await _homeLocationService.setOverrideId(terpilih.id);
+      await LokasiPilihanService.instance.simpan(LokasiPilihanService.menuBeranda, terpilih);
       _pakaiGps = false;
       await _hitungUntuk(terpilih);
     }

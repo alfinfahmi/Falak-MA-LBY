@@ -25,22 +25,33 @@ const daftarWarnaWidget = <PilihanWarnaWidget>[
   PilihanWarnaWidget('Hitam', '#1B1C1A'),
 ];
 
+/// Pilihan tanggal di widget jam transparan (8 Des 2026).
+const daftarTanggalWidget = <(String, String)>[
+  ('masehi', 'Masehi'),
+  ('hijriah', 'Hijriyah'),
+  ('keduanya', 'Masehi + Hijriyah'),
+];
+
 Future<void> tampilkanWarnaWidgetSheet(BuildContext context) async {
   final awal = kIsWeb
       ? '#FFFFFF'
       : await HomeWidgetSyncService.instance.warnaWidgetJam();
+  final tanggal = kIsWeb
+      ? 'keduanya'
+      : await HomeWidgetSyncService.instance.tanggalWidgetJam();
   if (!context.mounted) return;
   await showModalBottomSheet<void>(
     context: context,
     showDragHandle: true,
     isScrollControlled: true,
-    builder: (_) => _WarnaWidgetSheet(awal: awal),
+    builder: (_) => _WarnaWidgetSheet(awal: awal, tanggal: tanggal),
   );
 }
 
 class _WarnaWidgetSheet extends StatefulWidget {
   final String awal;
-  const _WarnaWidgetSheet({required this.awal});
+  final String tanggal;
+  const _WarnaWidgetSheet({required this.awal, required this.tanggal});
 
   @override
   State<_WarnaWidgetSheet> createState() => _WarnaWidgetSheetState();
@@ -48,6 +59,12 @@ class _WarnaWidgetSheet extends StatefulWidget {
 
 class _WarnaWidgetSheetState extends State<_WarnaWidgetSheet> {
   late String _pilih = widget.awal.toUpperCase();
+  late String _tanggal = widget.tanggal;
+
+  Future<void> _setTanggal(String mode) async {
+    setState(() => _tanggal = mode);
+    await HomeWidgetSyncService.instance.simpanTanggalWidgetJam(mode);
+  }
 
   Future<void> _set(String hex) async {
     setState(() => _pilih = hex);
@@ -141,6 +158,12 @@ class _WarnaWidgetSheetState extends State<_WarnaWidgetSheet> {
                       borderRadius: BorderRadius.circular(14)),
                   child: Column(
                     children: [
+                      for (final baris in _contohTanggal())
+                        Text(baris,
+                            style: TextStyle(
+                                fontSize: 13,
+                                color: terpilih.warna,
+                                fontWeight: FontWeight.w500)),
                       Text('15:28',
                           style: TextStyle(
                             fontSize: 44,
@@ -200,12 +223,38 @@ class _WarnaWidgetSheetState extends State<_WarnaWidgetSheet> {
                       ),
                   ],
                 ),
+                const SizedBox(height: 20),
+                Text('Tanggal di Widget Jam', style: AppTypography.headlineMd()),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final (kode, nama) in daftarTanggalWidget)
+                      ChoiceChip(
+                        label: Text(nama),
+                        selected: _tanggal == kode,
+                        onSelected: (_) => _setTanggal(kode),
+                      ),
+                  ],
+                ),
               ],
             ],
           ),
         ),
       ),
     );
+  }
+
+  List<String> _contohTanggal() {
+    switch (_tanggal) {
+      case 'hijriah':
+        return ['Selasa Pon, 28 Jumadil Akhir 1448 H'];
+      case 'keduanya':
+        return ['Selasa Pon, 8 Desember 2026', '28 Jumadil Akhir 1448 H'];
+      default:
+        return ['Selasa Pon, 8 Desember'];
+    }
   }
 
   Widget _bulat(Color c, double d) => Container(

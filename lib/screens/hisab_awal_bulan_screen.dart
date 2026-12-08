@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import '../models/kecamatan_model.dart';
+import '../services/lokasi_pilihan_service.dart';
 import '../services/hijri_service.dart';
 import '../services/as_syahru_service.dart';
 import '../services/meeus_hisab_service.dart';
@@ -92,7 +93,7 @@ class _HisabAwalBulanScreenState extends State<HisabAwalBulanScreen> with Single
   void initState() {
     super.initState();
     _tabController = TabController(length: _metodeList.length, vsync: this);
-    _muatLokasiDariGps();
+    _muatLokasiAwal();
     _muatTashilul();
   }
 
@@ -112,6 +113,27 @@ class _HisabAwalBulanScreenState extends State<HisabAwalBulanScreen> with Single
     _tahunHController.dispose();
     _tabController.dispose();
     super.dispose();
+  }
+
+  /// Lokasi/markaz pilihan terakhir (tersimpan) dipakai lagi; kalau tidak
+  /// ada, pakai GPS.
+  Future<void> _muatLokasiAwal() async {
+    final tersimpan = await LokasiPilihanService.instance.ambil(LokasiPilihanService.menuHisab);
+    if (tersimpan == null) return _muatLokasiDariGps();
+    if (mounted) _terapkanLokasi(tersimpan);
+  }
+
+  void _terapkanLokasi(KecamatanModel lokasi) {
+    final hijriSekarang = HijriService.instance.konversi(
+      DateTime.now(), lat: lokasi.lat, lng: lokasi.lng, utcOffset: lokasi.utcOffset ?? 7,
+      elevasiM: (lokasi.elevasiM ?? 0).toDouble(),
+    );
+    setState(() {
+      _lokasi = lokasi;
+      _tahunHController.text =
+          (hijriSekarang.bulanH == 12 ? hijriSekarang.tahunH + 1 : hijriSekarang.tahunH).toString();
+      _bulanHDipilih = hijriSekarang.bulanH == 12 ? 1 : hijriSekarang.bulanH + 1;
+    });
   }
 
   Future<void> _muatLokasiDariGps() async {
@@ -157,8 +179,10 @@ class _HisabAwalBulanScreenState extends State<HisabAwalBulanScreen> with Single
   Future<void> _gantiLokasi() async {
     final terpilih = await LocationPickerSheet.show(context, judul: 'Pilih Lokasi/Markaz Rukyah');
     if (terpilih == kPilihGpsSentinel) {
+      await LokasiPilihanService.instance.hapus(LokasiPilihanService.menuHisab);
       await _muatLokasiDariGps();
     } else if (terpilih is KecamatanModel) {
+      await LokasiPilihanService.instance.simpan(LokasiPilihanService.menuHisab, terpilih);
       setState(() => _lokasi = terpilih);
     }
   }

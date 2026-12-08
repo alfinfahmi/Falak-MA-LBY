@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import '../models/kecamatan_model.dart';
+import '../services/tema_service.dart';
 import '../services/lokasi_cache_service.dart';
 import '../theme/app_theme.dart';
 
@@ -24,7 +25,7 @@ class _WaktuClockWidgetState extends State<WaktuClockWidget> {
   Timer? _timer;
   DateTime _sekarang = DateTime.now();
   KecamatanModel? _lokasi;
-  bool _format24Jam = true;
+  bool get _format24Jam => TemaService.instance.format24Jam.value;
 
   @override
   void initState() {
@@ -257,7 +258,10 @@ class _WaktuClockWidgetState extends State<WaktuClockWidget> {
             alignment: Alignment.centerRight,
             child: InkWell(
               borderRadius: BorderRadius.circular(9999),
-              onTap: () => setState(() => _format24Jam = !_format24Jam),
+              onTap: () async {
+                await TemaService.instance.simpanFormat24Jam(!_format24Jam);
+                if (mounted) setState(() {});
+              },
               child: Container(
                 padding:
                     const EdgeInsets.symmetric(horizontal: 10, vertical: 4),

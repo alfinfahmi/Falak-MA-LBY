@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../models/kecamatan_model.dart';
 import '../services/app_data_service.dart';
+import '../services/custom_point_service.dart';
+import '../services/lokasi_pilihan_service.dart';
 import '../theme/app_theme.dart';
 
 /// Sentinel dikembalikan saat pengguna memilih "Gunakan Lokasi GPS",
@@ -35,7 +37,25 @@ class LocationPickerSheet extends StatefulWidget {
 class _LocationPickerSheetState extends State<LocationPickerSheet> {
   final _controller = TextEditingController();
   List<KecamatanModel> _hasil = [];
+  List<KecamatanModel> _tersimpan = [];
   bool _mencari = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _muatTersimpan();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _muatTersimpan() async {
+    final d = await LokasiPilihanService.instance.daftar();
+    if (mounted) setState(() => _tersimpan = d);
+  }
 
   Future<void> _cari(String query) async {
     if (query.trim().isEmpty) {
@@ -44,7 +64,61 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
     }
     setState(() => _mencari = true);
     final hasil = await AppDataService.instance.search(query, limit: 20);
-    if (mounted) setState(() { _hasil = hasil; _mencari = false; });
+    // Lokasi tersimpan & titik kustom (Tambah Titik) ikut dicari.
+    final q = query.toLowerCase().trim();
+    final tersimpan = _tersimpan.where((k) =>
+        k.kecamatan.toLowerCase().contains(q) ||
+        (k.kabupaten?.toLowerCase().contains(q) ?? false) ||
+        k.provinsi.toLowerCase().contains(q));
+    final kustom = await _cariTitikKustom(query);
+    if (mounted) {
+      setState(() {
+        _hasil = [...tersimpan, ...kustom, ...hasil];
+        _mencari = false;
+      });
+    }
+  }
+
+  Future<List<KecamatanModel>> _cariTitikKustom(String query) async {
+    try {
+      final hasil = await CustomPointService().search(query);
+      return hasil.map((p) {
+        final induk = AppDataService.instance.findById(p.kecamatanId);
+        return KecamatanModel(
+          id: 'custom_${p.id}',
+          kecamatan: '${p.nama} (Titik Kustom)',
+          kabupaten: p.kabupatenNama,
+          provinsi: p.provinsiNama,
+          lat: p.lat,
+          lng: p.lng,
+          latDms: null,
+          lngDms: null,
+          elevasiM: p.elevasiM,
+          zonaWaktu: induk?.zonaWaktu,
+          utcOffset: induk?.utcOffset,
+        );
+      }).toList();
+    } catch (_) {
+      return [];
+    }
+  }
+
+  Future<void> _pilih(KecamatanModel k) async {
+    await LokasiPilihanService.instance.tambahKeDaftar(k);
+    if (mounted) Navigator.of(context).pop(k);
+  }
+
+  Future<void> _koordinatManual() async {
+    final hasil = await showDialog<KecamatanModel>(
+      context: context,
+      builder: (_) => const _DialogKoordinatManual(),
+    );
+    if (hasil != null) await _pilih(hasil);
+  }
+
+  Future<void> _hapusTersimpan(KecamatanModel k) async {
+    await LokasiPilihanService.instance.hapusDariDaftar(k);
+    await _muatTersimpan();
   }
 
   @override
@@ -78,6 +152,18 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
                   minimumSize: const Size(double.infinity, 0),
                 ),
               ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: _koordinatManual,
+                icon: const Icon(Icons.edit_location_alt_outlined, size: 18),
+                label: const Text('Masukkan Koordinat Manual'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.emerald,
+                  side: BorderSide(color: AppColors.emerald),
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  minimumSize: const Size(double.infinity, 0),
+                ),
+              ),
               const SizedBox(height: 14),
               Row(
                 children: const [
@@ -104,23 +190,184 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
               ),
               const SizedBox(height: 8),
               Expanded(
-                child: ListView.builder(
-                  itemCount: _hasil.length,
-                  itemBuilder: (context, i) {
-                    final item = _hasil[i];
-                    return ListTile(
-                      leading: const Icon(Icons.location_on_outlined),
-                      title: Text(item.kecamatan),
-                      subtitle: Text('${item.kabupaten ?? '-'}, ${item.provinsi}'),
-                      onTap: () => Navigator.of(context).pop(item),
-                    );
-                  },
-                ),
+                child: _controller.text.trim().isEmpty
+                    ? ListView(
+                        children: [
+                          if (_tersimpan.isNotEmpty)
+                            const Padding(
+                              padding: EdgeInsets.fromLTRB(4, 6, 4, 2),
+                              child: Text('Lokasi tersimpan',
+                                  style: TextStyle(fontSize: 12, color: Colors.grey, fontWeight: FontWeight.w600)),
+                            ),
+                          for (final item in _tersimpan)
+                            ListTile(
+                              dense: true,
+                              leading: Icon(
+                                  item.id.startsWith('manual_') ? Icons.edit_location_alt_outlined : Icons.history_rounded),
+                              title: Text(item.kecamatan),
+                              subtitle: Text(_subjudul(item)),
+                              trailing: IconButton(
+                                icon: const Icon(Icons.close_rounded, size: 18),
+                                tooltip: 'Hapus dari daftar',
+                                onPressed: () => _hapusTersimpan(item),
+                              ),
+                              onTap: () => _pilih(item),
+                            ),
+                        ],
+                      )
+                    : ListView.builder(
+                        itemCount: _hasil.length,
+                        itemBuilder: (context, i) {
+                          final item = _hasil[i];
+                          return ListTile(
+                            leading: const Icon(Icons.location_on_outlined),
+                            title: Text(item.kecamatan),
+                            subtitle: Text(_subjudul(item)),
+                            onTap: () => _pilih(item),
+                          );
+                        },
+                      ),
               ),
             ],
           ),
         ),
       ),
+    );
+  }
+}
+
+String _subjudul(KecamatanModel k) {
+  if (k.id.startsWith('manual_')) {
+    return '${k.lat.toStringAsFixed(5)}, ${k.lng.toStringAsFixed(5)}'
+        '${k.elevasiM != null ? ' \u2022 ${k.elevasiM} m' : ''}'
+        '${k.zonaWaktu != null ? ' \u2022 ${k.zonaWaktu}' : ''}';
+  }
+  return '${k.kabupaten ?? '-'}, ${k.provinsi}';
+}
+
+/// Membaca lintang/bujur: desimal ("-7.8123" / "-7,8123") atau DMS
+/// ("7 48 44.3 S", "7°48'44\" LS", "112 1 30 BT"). LS/S/BB/W = negatif.
+double? bacaKoordinat(String teks) {
+  var t = teks.trim().toUpperCase();
+  if (t.isEmpty) return null;
+  var tanda = 1.0;
+  final akhiran = RegExp(r'\s*(LS|LU|BT|BB|S|N|E|W|U|T|B)$');
+  final m = akhiran.firstMatch(t);
+  if (m != null) {
+    final a = m.group(1)!;
+    if (a == 'LS' || a == 'S' || a == 'BB' || a == 'W' || a == 'B') tanda = -1;
+    t = t.substring(0, m.start);
+  }
+  final angka = RegExp(r'-?\d+(?:[.,]\d+)?')
+      .allMatches(t)
+      .map((x) => double.parse(x.group(0)!.replaceAll(',', '.')))
+      .toList();
+  if (angka.isEmpty || angka.length > 3) return null;
+  final negatif = angka.first < 0;
+  var nilai = angka.first.abs();
+  if (angka.length > 1) nilai += angka[1] / 60;
+  if (angka.length > 2) nilai += angka[2] / 3600;
+  return (negatif ? -1 : 1) * tanda * nilai;
+}
+
+class _DialogKoordinatManual extends StatefulWidget {
+  const _DialogKoordinatManual();
+
+  @override
+  State<_DialogKoordinatManual> createState() => _DialogKoordinatManualState();
+}
+
+class _DialogKoordinatManualState extends State<_DialogKoordinatManual> {
+  final _nama = TextEditingController();
+  final _lat = TextEditingController();
+  final _lng = TextEditingController();
+  final _elevasi = TextEditingController();
+  String _zona = 'WIB';
+  String? _galat;
+
+  static const _offset = {'WIB': 7, 'WITA': 8, 'WIT': 9};
+
+  @override
+  void dispose() {
+    for (final c in [_nama, _lat, _lng, _elevasi]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  void _simpan() {
+    final lat = bacaKoordinat(_lat.text);
+    final lng = bacaKoordinat(_lng.text);
+    if (lat == null || lat.abs() > 90) {
+      setState(() => _galat = 'Lintang tidak valid (contoh: -7.8123 atau 7 48 44 LS)');
+      return;
+    }
+    if (lng == null || lng.abs() > 180) {
+      setState(() => _galat = 'Bujur tidak valid (contoh: 112.0251 atau 112 1 30 BT)');
+      return;
+    }
+    final elev = int.tryParse(_elevasi.text.trim()) ?? double.tryParse(_elevasi.text.trim().replaceAll(',', '.'))?.round();
+    final nama = _nama.text.trim().isEmpty ? 'Koordinat Manual' : _nama.text.trim();
+    Navigator.of(context).pop(KecamatanModel(
+      id: 'manual_${DateTime.now().millisecondsSinceEpoch}',
+      kecamatan: nama,
+      kabupaten: null,
+      provinsi: 'Koordinat manual',
+      lat: lat,
+      lng: lng,
+      latDms: null,
+      lngDms: null,
+      elevasiM: elev ?? 0,
+      zonaWaktu: _zona,
+      utcOffset: _offset[_zona],
+    ));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Koordinat Manual'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(controller: _nama, decoration: const InputDecoration(labelText: 'Nama lokasi (mis. Masjid ...)')),
+            TextField(
+              controller: _lat,
+              decoration: const InputDecoration(labelText: 'Lintang', hintText: '-7.8123  atau  7 48 44 LS'),
+            ),
+            TextField(
+              controller: _lng,
+              decoration: const InputDecoration(labelText: 'Bujur', hintText: '112.0251  atau  112 1 30 BT'),
+            ),
+            TextField(
+              controller: _elevasi,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(labelText: 'Ketinggian (m)', hintText: '0'),
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                const Text('Zona waktu  '),
+                DropdownButton<String>(
+                  value: _zona,
+                  items: [for (final z in _offset.keys) DropdownMenuItem(value: z, child: Text(z))],
+                  onChanged: (v) => setState(() => _zona = v ?? 'WIB'),
+                ),
+              ],
+            ),
+            if (_galat != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(_galat!, style: const TextStyle(color: Colors.red, fontSize: 12)),
+              ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Batal')),
+        FilledButton(onPressed: _simpan, child: const Text('Simpan & Pakai')),
+      ],
     );
   }
 }

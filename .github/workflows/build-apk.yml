@@ -406,6 +406,17 @@ jobs:
                   android:textSize="15sp"
                   android:fontFamily="sans-serif-medium"
                   {BAYANGAN} />
+              <TextView
+                  android:id="@+id/jam_tanggal2"
+                  android:layout_width="wrap_content"
+                  android:layout_height="wrap_content"
+                  android:maxLines="1"
+                  android:text="--"
+                  android:visibility="gone"
+                  android:textColor="#FFFFFF"
+                  android:textSize="13sp"
+                  android:fontFamily="sans-serif-medium"
+                  {BAYANGAN} />
               <LinearLayout
                   android:layout_width="match_parent"
                   android:layout_height="0dp"
@@ -768,6 +779,7 @@ jobs:
           import android.graphics.Color
           import android.os.Build
           import android.util.TypedValue
+          import android.view.View
           import es.antonborri.home_widget.HomeWidgetPlugin
           import android.widget.RemoteViews
           import es.antonborri.home_widget.HomeWidgetLaunchIntent
@@ -939,6 +951,34 @@ jobs:
                       cal.get(Calendar.DAY_OF_MONTH) + " " + namaBulan[cal.get(Calendar.MONTH)]
               }}
 
+              /**
+               * Baris tanggal sesuai pilihan "widget_jam_tanggal" (8 Des 2026):
+               * masehi   -> "Selasa Pon, 8 Desember"
+               * hijriah  -> "Selasa Pon, 17 Jumadil Akhir 1448 H"
+               * keduanya -> "Selasa Pon, 8 Desember 2026" + baris 2 "17 Jumadil Akhir 1448 H"
+               * Tanggal Hijriyah dari harian_data (35 hari), cadangan kal_tanggal_hijri.
+               */
+              fun barisTanggal(data: SharedPreferences): Pair<String, String?> {{
+                  val mode = data.getString("widget_jam_tanggal", "keduanya") ?: "keduanya"
+                  if (mode != "hijriah" && mode != "keduanya") return Pair(tanggal(), null)
+                  val cal = Calendar.getInstance()
+                  val h = DataHarian.cari(data, cal)
+                  val hijri = if (h != null) DataHarian.hijriah(h) else (data.getString("kal_tanggal_hijri", "--") ?: "--")
+                  val hariPasaran = tanggal().substringBefore(",")
+                  return if (mode == "hijriah") Pair(hariPasaran + ", " + hijri, null)
+                  else Pair(tanggal() + " " + cal.get(Calendar.YEAR), hijri)
+              }}
+
+              /** Isi & warnai dua TextView tanggal; baris kedua disembunyikan bila tidak dipakai. */
+              fun pasangTanggal(views: RemoteViews, data: SharedPreferences, id1: Int, id2: Int, warna: Int) {{
+                  val (b1, b2) = barisTanggal(data)
+                  views.setTextViewText(id1, b1)
+                  views.setTextColor(id1, warna)
+                  views.setTextViewText(id2, b2 ?: "")
+                  views.setTextColor(id2, redup(warna, 0xE6))
+                  views.setViewVisibility(id2, if (b2 == null) View.GONE else View.VISIBLE)
+              }}
+
               /** Zona Istiwa' dari aplikasi; cadangan: zona HP + offset menit. */
               fun zonaIstiwa(data: SharedPreferences): String {{
                   val tz = data.getString("istiwa_tz", "") ?: ""
@@ -971,15 +1011,13 @@ jobs:
                   PenjadwalWidget.jadwalkan(context, widgetData)
                   val warna = GayaJamKunci.warna(widgetData)
                   val redup = GayaJamKunci.redup(warna)
-                  val tanggal = GayaJamKunci.tanggal()
                   val tz = GayaJamKunci.zonaIstiwa(widgetData)
                   appWidgetIds.forEach {{ widgetId ->
                       val views = RemoteViews(context.packageName, R.layout.widget_jam)
-                      views.setTextViewText(R.id.jam_tanggal, tanggal)
+                      GayaJamKunci.pasangTanggal(views, widgetData, R.id.jam_tanggal, R.id.jam_tanggal2, warna)
                       views.setTextViewText(R.id.label_lokasi, widgetData.getString("jam_lokasi_label", "") ?: "")
                       // Istiwa' = TextClock berzona "GMT+hh:mm" -> berjalan sendiri.
                       views.setString(R.id.text_istiwa, "setTimeZone", tz)
-                      views.setTextColor(R.id.jam_tanggal, warna)
                       views.setTextColor(R.id.clock_wib, warna)
                       views.setTextColor(R.id.text_istiwa, warna)
                       views.setTextColor(R.id.label_wib, redup)
@@ -987,7 +1025,7 @@ jobs:
                       views.setTextColor(R.id.label_lokasi, GayaJamKunci.redup(warna, 0xB3))
                       val pendingIntent = HomeWidgetLaunchIntent.getActivity(context, MainActivity::class.java)
                       views.setOnClickPendingIntent(R.id.widget_jam_root, pendingIntent)
-                      SkalaWidget.terapkan(views, appWidgetManager, widgetId, 250f, 110f, mapOf(R.id.jam_tanggal to 14f, R.id.clock_wib to 38f, R.id.text_istiwa to 38f, R.id.label_wib to 11f, R.id.label_istiwa to 11f, R.id.label_lokasi to 10f))
+                      SkalaWidget.terapkan(views, appWidgetManager, widgetId, 250f, 110f, mapOf(R.id.jam_tanggal to 14f, R.id.jam_tanggal2 to 12f, R.id.clock_wib to 38f, R.id.text_istiwa to 38f, R.id.label_wib to 11f, R.id.label_istiwa to 11f, R.id.label_lokasi to 10f))
                       appWidgetManager.updateAppWidget(widgetId, views)
                   }}
               }}
@@ -1317,6 +1355,17 @@ jobs:
                   android:textSize="16sp"
                   android:fontFamily="sans-serif-medium"
                   {BAYANGAN} />
+              <TextView
+                  android:id="@+id/istiwa_tanggal2"
+                  android:layout_width="wrap_content"
+                  android:layout_height="wrap_content"
+                  android:maxLines="1"
+                  android:text="--"
+                  android:visibility="gone"
+                  android:textColor="#FFFFFF"
+                  android:textSize="13sp"
+                  android:fontFamily="sans-serif-medium"
+                  {BAYANGAN} />
               <TextClock
                   android:id="@+id/istiwa_jam"
                   android:layout_width="match_parent"
@@ -1385,17 +1434,15 @@ jobs:
                   PenjadwalWidget.jadwalkan(context, widgetData)
                   val warna = GayaJamKunci.warna(widgetData)
                   val tz = GayaJamKunci.zonaIstiwa(widgetData)
-                  val tanggal = GayaJamKunci.tanggal()
                   appWidgetIds.forEach {{ widgetId ->
                       val views = RemoteViews(context.packageName, R.layout.widget_istiwa)
                       views.setString(R.id.istiwa_jam, "setTimeZone", tz)
-                      views.setTextViewText(R.id.istiwa_tanggal, tanggal)
-                      views.setTextColor(R.id.istiwa_tanggal, warna)
+                      GayaJamKunci.pasangTanggal(views, widgetData, R.id.istiwa_tanggal, R.id.istiwa_tanggal2, warna)
                       views.setTextColor(R.id.istiwa_jam, warna)
                       views.setTextColor(R.id.istiwa_wis, GayaJamKunci.redup(warna))
                       val pendingIntent = HomeWidgetLaunchIntent.getActivity(context, MainActivity::class.java)
                       views.setOnClickPendingIntent(R.id.widget_istiwa_root, pendingIntent)
-                      SkalaWidget.terapkan(views, appWidgetManager, widgetId, 250f, 110f, mapOf(R.id.istiwa_tanggal to 14f, R.id.istiwa_jam to 60f, R.id.istiwa_wis to 11f))
+                      SkalaWidget.terapkan(views, appWidgetManager, widgetId, 250f, 110f, mapOf(R.id.istiwa_tanggal to 14f, R.id.istiwa_tanggal2 to 12f, R.id.istiwa_jam to 60f, R.id.istiwa_wis to 11f))
                       appWidgetManager.updateAppWidget(widgetId, views)
                   }}
               }}

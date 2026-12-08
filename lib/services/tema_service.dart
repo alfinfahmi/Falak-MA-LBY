@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart' show ThemeMode;
 import 'package:flutter/foundation.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import '../theme/app_theme.dart';
@@ -9,6 +10,11 @@ class TemaService {
 
   static const _boxName = 'tampilan';
   static const _kunci = 'tema_warna';
+  static const _kunciFormat24 = 'format_24_jam';
+
+  /// Format jam Beranda: true = 24 jam, false = 12 jam. Disimpan agar tidak
+  /// kembali ke 24 jam setiap aplikasi dibuka (laporan alfin 8 Des 2026).
+  final ValueNotifier<bool> format24Jam = ValueNotifier(true);
 
   /// Berubah setiap kali tema diganti; MaterialApp dibangun ulang penuh.
   final ValueNotifier<String> kodeAktif = ValueNotifier('hijau');
@@ -28,6 +34,46 @@ class TemaService {
       final t = TemaWarna.dariKode(box.get(_kunci) as String?);
       AppColors.tema = t;
       kodeAktif.value = t.kode;
+      format24Jam.value = box.get(_kunciFormat24, defaultValue: true) as bool;
+    } catch (_) {}
+  }
+
+  /// Mode terang/gelap terakhir yang dipilih pengguna (dulu tidak disimpan,
+  /// selalu kembali ke "ikut sistem" saat aplikasi dibuka ulang).
+  ThemeMode modeTemaTersimpan() {
+    try {
+      final v = Hive.box(_boxName).get('mode_tema') as String?;
+      return ThemeMode.values.firstWhere((m) => m.name == v, orElse: () => ThemeMode.system);
+    } catch (_) {
+      return ThemeMode.system;
+    }
+  }
+
+  Future<void> simpanModeTema(ThemeMode mode) => simpan('mode_tema', mode.name);
+
+  /// Pengaturan kecil lain (mode kamera, mode kompas, dll.) di box yang sama.
+  /// Kotak sudah dibuka oleh [muat] di main(), jadi bisa dibaca sinkron.
+  T baca<T>(String kunci, T bawaan) {
+    try {
+      final v = Hive.box(_boxName).get(kunci);
+      return v is T ? v : bawaan;
+    } catch (_) {
+      return bawaan;
+    }
+  }
+
+  Future<void> simpan(String kunci, Object? nilai) async {
+    try {
+      final box = await _box();
+      await box.put(kunci, nilai);
+    } catch (_) {}
+  }
+
+  Future<void> simpanFormat24Jam(bool nilai) async {
+    format24Jam.value = nilai;
+    try {
+      final box = await _box();
+      await box.put(_kunciFormat24, nilai);
     } catch (_) {}
   }
 

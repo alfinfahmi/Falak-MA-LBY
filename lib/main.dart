@@ -58,6 +58,10 @@ void main() async {
       await Hive.initFlutter();
       Hive.registerAdapter(CustomPointModelAdapter());
       await TemaService.instance.muat();
+      // Mode terang/gelap terakhir dipulihkan & setiap perubahan disimpan.
+      themeModeNotifier.value = TemaService.instance.modeTemaTersimpan();
+      themeModeNotifier.addListener(
+          () => TemaService.instance.simpanModeTema(themeModeNotifier.value));
 
       // Supabase hanya benar-benar aktif jika SupabaseConfig sudah diisi (lihat
       // lib/config/supabase_config.dart). Jika belum, ini no-op -- fitur

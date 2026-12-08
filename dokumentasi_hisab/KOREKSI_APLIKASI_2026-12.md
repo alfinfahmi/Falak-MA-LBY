@@ -264,3 +264,32 @@ Masukan pengguna (lewat alfin, gambar contoh): "model diagram pakai sinar mataha
 ## Perbaikan workflow: build gagal "Unrecognized named-value: 'h'" (8 Des 2026)
 - GitHub Actions membaca teks `${{ ... }}` di mana pun dalam workflow sebagai ekspresi, termasuk di dalam skrip Python yang menulis Kotlin. Dua template string Kotlin (`"${h.hariH} ..."` di DataHarian.hijriah dan `"${c.get(DAY_OF_MONTH)}"` di widget kalender) ditulis lewat f-string sebagai `${{...}}`, sehingga workflow ditolak.
 - Diganti dengan penggabungan string biasa (`h.hariH + " " + ...` dan `.toString()`). Hasil Kotlin sama. Kode aplikasi tidak berubah (versi tetap 1.0.36+37).
+
+## v1.0.37+38: tanggal Hijriyah di widget jam transparan (8 Des 2026)
+- Permintaan alfin: widget transparan belum ada versi Hijriyah / Masehi + Hijriyah. Dibuat sebagai pilihan (bukan widget baru), berlaku untuk kedua widget jam transparan ("Jam WIB & Istiwa'" dan "Jam Istiwa'").
+- Menu: ikon palet di Beranda, bagian "Tanggal di Widget Jam": Masehi / Hijriyah / Masehi + Hijriyah. Bawaan: Masehi + Hijriyah. Kunci widget `widget_jam_tanggal` (masehi | hijriah | keduanya).
+- Tampilan:
+  - Masehi: "Selasa Pon, 8 Desember".
+  - Hijriyah: "Selasa Pon, 28 Jumadil Akhir 1448 H".
+  - Masehi + Hijriyah: baris 1 "Selasa Pon, 8 Desember 2026", baris 2 (sedikit lebih kecil) "28 Jumadil Akhir 1448 H".
+- Tanggal Hijriyah diambil dari data harian 35 hari (`harian_data`, sama dengan kalender aplikasi/kriteria mar'i), jadi tetap berganti sendiri tengah malam tanpa membuka aplikasi. Cadangan: `kal_tanggal_hijri`.
+- Kotlin: `GayaJamKunci.barisTanggal` + `pasangTanggal`; layout menambah `jam_tanggal2` / `istiwa_tanggal2` (disembunyikan bila tidak dipakai) dan ikut diskalakan saat widget diperbesar. Kotlin hasil workflow lolos uji kompilasi (Android 14 + stub).
+
+## v1.0.38+39: pengaturan & lokasi pengguna tersimpan (8 Des 2026)
+Laporan alfin: format 12 jam kembali ke 24 jam setelah aplikasi ditutup; pengaturan lain dan koordinat lokasi yang ditambahkan juga harus tersimpan.
+
+Yang dulu TIDAK tersimpan dan sekarang tersimpan (Hive):
+- Format jam Beranda 12/24 jam (box `tampilan`, kunci `format_24_jam`).
+- Mode terang/gelap (kunci `mode_tema`; dulu selalu kembali "ikut sistem").
+- Kamera Rukyat: mode malam (merah) dan grayscale.
+- Kompas Kiblat: azimut tujuan "By Azimut" terakhir.
+- Lokasi yang dipilih di tiap menu (box `lokasi_pilihan`): Hisab Awal Bulan (markaz), Kalender, Tabel Ijtimak, Kamera Rukyat, Kalkulator (Rashdul & Konversi). Saat menu dibuka lagi, lokasi itu dipakai; memilih "Gunakan Lokasi GPS" kembali ke GPS.
+- Lokasi Beranda dari koordinat manual / titik kustom (dulu hilang karena hanya id yang disimpan dan id itu tidak ada di data kecamatan).
+
+Fitur baru di lembar Pilih Lokasi:
+- Tombol "Masukkan Koordinat Manual": nama, lintang, bujur (desimal atau derajat-menit-detik, mis. "7 48 44 LS", "112 1 30 BT"), ketinggian, zona waktu. Langsung tersimpan.
+- Daftar "Lokasi tersimpan" (koordinat manual + lokasi yang pernah dipilih, maks. 30), bisa dihapus satu per satu.
+- Pencarian kini juga menemukan titik kustom (menu Tambah Titik) dan lokasi tersimpan.
+
+Yang memang sudah tersimpan sebelumnya: tema warna, warna & tanggal widget jam, pengaturan waktu shalat, metode/kriteria hisab, adzan, titik kustom (Tambah Titik), catatan wafat, kegiatan, lokasi Beranda dari daftar kecamatan.
+Tes baru: test/pengaturan_tersimpan_test.dart (75 tes lulus).

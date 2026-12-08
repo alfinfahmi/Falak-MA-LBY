@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../models/kecamatan_model.dart';
+import '../services/tema_service.dart';
 import '../services/kalkulator_service.dart';
 import '../services/qibla_service.dart';
 import '../theme/app_theme.dart';
@@ -42,7 +43,8 @@ class _CompassFullscreenScreenState extends State<CompassFullscreenScreen> {
 
   double? _heading;
   bool _modeAzimut = false;
-  double? _azimutBebas;
+  // Azimut tujuan terakhir diingat walau aplikasi ditutup (8 Des 2026).
+  double? _azimutBebas = TemaService.instance.baca<double?>('kompas_azimut_bebas', null);
   bool _sudahLurusSebelumnya = false;
 
   double get _target => _modeAzimut && _azimutBebas != null ? _azimutBebas! : widget.bearingDerajat;
@@ -99,6 +101,7 @@ class _CompassFullscreenScreenState extends State<CompassFullscreenScreen> {
     if (hasil != null && mounted) {
       setState(() {
         _azimutBebas = hasil;
+        TemaService.instance.simpan('kompas_azimut_bebas', hasil);
         _modeAzimut = true;
         _sudahLurusSebelumnya = false;
       });

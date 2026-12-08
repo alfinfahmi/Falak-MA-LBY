@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../models/kecamatan_model.dart';
+import '../services/lokasi_pilihan_service.dart';
 import '../services/kalkulator_service.dart';
 import '../services/qibla_service.dart';
 import '../services/lokasi_cache_service.dart';
@@ -24,7 +25,14 @@ class _KalkulatorRashdulTabState extends State<KalkulatorRashdulTab> {
     // menyegarkan di latar belakang -- lebih responsif daripada
     // selalu menunggu GPS baru tiap layar dibuka.
     _lokasi = LokasiCacheService.instance.lokasiCache;
-    _muatLokasiDariGps();
+    _muatLokasiAwal();
+  }
+
+  /// Lokasi pilihan terakhir (tersimpan); kalau tidak ada, GPS.
+  Future<void> _muatLokasiAwal() async {
+    final tersimpan = await LokasiPilihanService.instance.ambil(LokasiPilihanService.menuKalkulator);
+    if (tersimpan == null) return _muatLokasiDariGps();
+    if (mounted) setState(() => _lokasi = tersimpan);
   }
 
   Future<void> _muatLokasiDariGps({bool paksaRefresh = false}) async {
@@ -40,9 +48,11 @@ class _KalkulatorRashdulTabState extends State<KalkulatorRashdulTab> {
   Future<void> _gantiLokasi() async {
     final terpilih = await LocationPickerSheet.show(context, judul: 'Pilih Lokasi');
     if (terpilih == kPilihGpsSentinel) {
+      await LokasiPilihanService.instance.hapus(LokasiPilihanService.menuKalkulator);
       await _muatLokasiDariGps(paksaRefresh: true);
     } else if (terpilih is KecamatanModel) {
       LokasiCacheService.instance.simpan(terpilih);
+      await LokasiPilihanService.instance.simpan(LokasiPilihanService.menuKalkulator, terpilih);
       setState(() => _lokasi = terpilih);
     }
   }

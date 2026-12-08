@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:geolocator/geolocator.dart';
 import '../models/kecamatan_model.dart';
+import '../services/lokasi_pilihan_service.dart';
 import '../services/hijri_service.dart';
 import '../services/as_syahru_service.dart';
 import '../services/meeus_hisab_service.dart';
@@ -61,7 +62,7 @@ class _TabelIjtimakScreenState extends State<TabelIjtimakScreen> {
   void initState() {
     super.initState();
     _muat();
-    _muatLokasiDariGps();
+    _muatLokasiAwal();
     _muatTashilul();
   }
 
@@ -109,6 +110,13 @@ class _TabelIjtimakScreenState extends State<TabelIjtimakScreen> {
     }
   }
 
+  /// Lokasi pilihan terakhir (tersimpan) dipakai lagi; kalau tidak ada, GPS.
+  Future<void> _muatLokasiAwal() async {
+    final tersimpan = await LokasiPilihanService.instance.ambil(LokasiPilihanService.menuIjtimak);
+    if (tersimpan == null) return _muatLokasiDariGps();
+    if (mounted) setState(() => _lokasi = tersimpan);
+  }
+
   Future<void> _muatLokasiDariGps() async {
     setState(() => _memuatLokasi = true);
     try {
@@ -146,8 +154,10 @@ class _TabelIjtimakScreenState extends State<TabelIjtimakScreen> {
   Future<void> _gantiLokasi() async {
     final terpilih = await LocationPickerSheet.show(context, judul: 'Pilih Lokasi untuk Keadaan Hilal');
     if (terpilih == kPilihGpsSentinel) {
+      await LokasiPilihanService.instance.hapus(LokasiPilihanService.menuIjtimak);
       await _muatLokasiDariGps();
     } else if (terpilih is KecamatanModel) {
+      await LokasiPilihanService.instance.simpan(LokasiPilihanService.menuIjtimak, terpilih);
       setState(() => _lokasi = terpilih);
     }
   }
