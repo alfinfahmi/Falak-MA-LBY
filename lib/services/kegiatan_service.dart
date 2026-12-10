@@ -4,6 +4,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:timezone/timezone.dart' as tz;
 import 'adzan_notification_service.dart';
+import 'foto_kegiatan.dart';
 
 /// Catatan kegiatan per tanggal + pengingat (alarm). Permintaan alfin
 /// 8 Des 2026: "catatan kegiatan tiap tgl perharinya.. kasih alarm".
@@ -20,6 +21,15 @@ class Kegiatan {
   /// dibuat otomatis dari Hitungan Wafat. Kosong = dibuat manual.
   final String sumber;
 
+  /// Jam acara dalam menit sejak 00:00 (null = tidak diisi), terpisah dari
+  /// jam alarm; dan lokasi acara (permintaan alfin 10 Des 2026).
+  final int? menitAcara;
+  final String lokasi;
+
+  /// Foto lampiran (undangan, dll.): path file di folder aplikasi
+  /// "kegiatan_foto/" (permintaan alfin 10 Des 2026).
+  final List<String> foto;
+
   const Kegiatan({
     required this.id,
     required this.tanggal,
@@ -27,7 +37,20 @@ class Kegiatan {
     this.catatan = '',
     this.menitPengingat,
     this.sumber = '',
+    this.menitAcara,
+    this.lokasi = '',
+    this.foto = const [],
   });
+
+  /// Isi notifikasi: "Jam 19:30 • Masjid Al-Falah • catatan".
+  String get isiNotifikasi {
+    final bagian = <String>[
+      if (menitAcara != null) 'Jam ${KegiatanService.labelMenit(menitAcara!)}',
+      if (lokasi.isNotEmpty) lokasi,
+      if (catatan.isNotEmpty) catatan,
+    ];
+    return bagian.isEmpty ? 'Pengingat kegiatan hari ini' : bagian.join(' \u2022 ');
+  }
 
   DateTime? get waktuPengingat => menitPengingat == null
       ? null
@@ -42,6 +65,9 @@ class Kegiatan {
         'catatan': catatan,
         'menit': menitPengingat,
         'sumber': sumber,
+        if (menitAcara != null) 'menit_acara': menitAcara,
+        if (lokasi.isNotEmpty) 'lokasi': lokasi,
+        if (foto.isNotEmpty) 'foto': foto,
       };
 
   factory Kegiatan.fromJson(Map<String, dynamic> j) {
@@ -53,6 +79,9 @@ class Kegiatan {
       catatan: (j['catatan'] as String?) ?? '',
       menitPengingat: j['menit'] as int?,
       sumber: (j['sumber'] as String?) ?? '',
+      menitAcara: j['menit_acara'] as int?,
+      lokasi: (j['lokasi'] as String?) ?? '',
+      foto: ((j['foto'] as List?) ?? const []).whereType<String>().toList(),
     );
   }
 }
@@ -66,6 +95,9 @@ class KegiatanService {
   /// ID notifikasi kegiatan ada di rentang 1.000.000.000 ke atas, terpisah
   /// dari notifikasi adzan (di bawahnya).
   static const idNotifAwal = 1000000000;
+
+  static String labelMenit(int m) =>
+      '${(m ~/ 60).toString().padLeft(2, '0')}:${(m % 60).toString().padLeft(2, '0')}';
 
   static String kunci(DateTime t) =>
       '${t.year.toString().padLeft(4, '0')}-${t.month.toString().padLeft(2, '0')}-${t.day.toString().padLeft(2, '0')}';
@@ -116,6 +148,12 @@ class KegiatanService {
 
   Future<void> hapus(String id) async {
     final box = await _box();
+    final raw = box.get(id);
+    if (raw != null) {
+      try {
+        await FotoKegiatan.hapusSemua(Kegiatan.fromJson(json.decode(raw) as Map<String, dynamic>).foto);
+      } catch (_) {}
+    }
     await box.delete(id);
     await _batalkan(id);
   }
@@ -166,9 +204,9 @@ class KegiatanService {
       await _plugin.zonedSchedule(
         idNotifikasi(k.id),
         k.judul,
-        k.catatan.isEmpty ? 'Pengingat kegiatan hari ini' : k.catatan,
+        k.isiNotifikasi,
         tz.TZDateTime.from(waktu, tz.local),
-        const NotificationDetails(
+        NotificationDetails(
           android: AndroidNotificationDetails(
             'pengingat_kegiatan',
             'Pengingat Kegiatan',
@@ -177,9 +215,9 @@ class KegiatanService {
             priority: Priority.high,
             audioAttributesUsage: AudioAttributesUsage.alarm,
             category: AndroidNotificationCategory.reminder,
-            styleInformation: BigTextStyleInformation(''),
+            styleInformation: BigTextStyleInformation(k.isiNotifikasi),
           ),
-          iOS: DarwinNotificationDetails(presentAlert: true, presentBadge: true, presentSound: true),
+          iOS: const DarwinNotificationDetails(presentAlert: true, presentBadge: true, presentSound: true),
         ),
         androidScheduleMode:
             bolehTepat ? AndroidScheduleMode.exactAllowWhileIdle : AndroidScheduleMode.inexactAllowWhileIdle,

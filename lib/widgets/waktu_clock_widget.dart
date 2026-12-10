@@ -1,3 +1,4 @@
+import '../services/home_widget_sync_service.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../models/kecamatan_model.dart';
@@ -235,6 +236,7 @@ class _WaktuClockWidgetState extends State<WaktuClockWidget> {
               borderRadius: BorderRadius.circular(9999),
               onTap: () async {
                 await TemaService.instance.simpanFormat24Jam(!_format24Jam);
+                await HomeWidgetSyncService.instance.simpanFormatJamWidget(_format24Jam);
                 if (mounted) setState(() {});
               },
               child: Container(

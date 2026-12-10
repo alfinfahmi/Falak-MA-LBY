@@ -1,3 +1,6 @@
+import '../services/foto_kegiatan.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'dart:io';
 import 'package:flutter/material.dart';
 import '../services/hijri_service.dart';
 import '../services/kegiatan_service.dart';
@@ -37,6 +40,12 @@ class _FormKegiatan extends StatefulWidget {
 class _FormKegiatanState extends State<_FormKegiatan> {
   late final _judul = TextEditingController(text: widget.awal?.judul ?? '');
   late final _catatan = TextEditingController(text: widget.awal?.catatan ?? '');
+  late final _lokasi = TextEditingController(text: widget.awal?.lokasi ?? '');
+  late int? _menitAcara = widget.awal?.menitAcara;
+  late final List<String> _foto = [...?widget.awal?.foto];
+  final _fotoBaru = <String>{};
+  final _fotoDihapus = <String>[];
+  bool _tersimpan = false;
   late DateTime _tanggal = widget.tanggal;
   late int? _menit = widget.awal == null ? 7 * 60 : widget.awal!.menitPengingat;
   bool _menyimpan = false;
@@ -45,6 +54,9 @@ class _FormKegiatanState extends State<_FormKegiatan> {
   void dispose() {
     _judul.dispose();
     _catatan.dispose();
+    _lokasi.dispose();
+    // Form ditutup tanpa simpan: buang foto yang baru ditambahkan.
+    if (!_tersimpan) FotoKegiatan.hapusSemua(_fotoBaru);
     super.dispose();
   }
 
@@ -56,6 +68,47 @@ class _FormKegiatanState extends State<_FormKegiatan> {
       lastDate: DateTime(2200),
     );
     if (t != null) setState(() => _tanggal = t);
+  }
+
+  Future<void> _tambahFoto(bool kamera) async {
+    try {
+      final p = await FotoKegiatan.ambil(kamera: kamera);
+      if (p != null && mounted) {
+        setState(() {
+          _foto.add(p);
+          _fotoBaru.add(p);
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Gagal mengambil foto: $e')));
+      }
+    }
+  }
+
+  void _hapusFoto(String p) {
+    setState(() {
+      _foto.remove(p);
+      if (_fotoBaru.remove(p)) {
+        FotoKegiatan.hapus(p);
+      } else {
+        _fotoDihapus.add(p);
+      }
+    });
+  }
+
+  Future<void> _pilihJamAcara() async {
+    final m = _menitAcara ?? 19 * 60;
+    final t = await showTimePicker(
+      context: context,
+      helpText: 'Jam acara',
+      initialTime: TimeOfDay(hour: m ~/ 60, minute: m % 60),
+      builder: (ctx, child) => MediaQuery(
+        data: MediaQuery.of(ctx).copyWith(alwaysUse24HourFormat: true),
+        child: child!,
+      ),
+    );
+    if (t != null) setState(() => _menitAcara = t.hour * 60 + t.minute);
   }
 
   Future<void> _pilihJam() async {
@@ -85,7 +138,12 @@ class _FormKegiatanState extends State<_FormKegiatan> {
       catatan: _catatan.text.trim(),
       menitPengingat: _menit,
       sumber: widget.awal?.sumber ?? '',
+      menitAcara: _menitAcara,
+      lokasi: _lokasi.text.trim(),
+      foto: List.of(_foto),
     ));
+    _tersimpan = true;
+    await FotoKegiatan.hapusSemua(_fotoDihapus);
     if (mounted) Navigator.pop(context, true);
   }
 
@@ -119,6 +177,16 @@ class _FormKegiatanState extends State<_FormKegiatan> {
               textCapitalization: TextCapitalization.sentences,
               decoration: const InputDecoration(labelText: 'Catatan (opsional)', border: OutlineInputBorder()),
             ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: _lokasi,
+              textCapitalization: TextCapitalization.words,
+              decoration: const InputDecoration(
+                labelText: 'Lokasi acara (opsional)',
+                prefixIcon: Icon(Icons.place_outlined),
+                border: OutlineInputBorder(),
+              ),
+            ),
             const SizedBox(height: 6),
             ListTile(
               contentPadding: EdgeInsets.zero,
@@ -127,6 +195,79 @@ class _FormKegiatanState extends State<_FormKegiatan> {
               trailing: const Text('Ubah'),
               onTap: _pilihTanggal,
             ),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(Icons.access_time_rounded, color: aksen),
+              title: Text(_menitAcara == null ? 'Jam acara (opsional)' : 'Jam acara ${labelJam(_menitAcara!)}'),
+              trailing: _menitAcara == null
+                  ? const Text('Atur')
+                  : IconButton(
+                      icon: const Icon(Icons.close_rounded, size: 18),
+                      tooltip: 'Hapus jam acara',
+                      onPressed: () => setState(() => _menitAcara = null),
+                    ),
+              onTap: _pilihJamAcara,
+            ),
+            if (!kIsWeb) ...[
+              const SizedBox(height: 4),
+              Row(
+                children: [
+                  Icon(Icons.photo_library_outlined, color: aksen),
+                  const SizedBox(width: 12),
+                  const Expanded(child: Text('Foto (undangan, dll.)')),
+                  IconButton(
+                    icon: const Icon(Icons.photo_camera_outlined),
+                    tooltip: 'Ambil dari kamera',
+                    onPressed: () => _tambahFoto(true),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.add_photo_alternate_outlined),
+                    tooltip: 'Pilih dari galeri',
+                    onPressed: () => _tambahFoto(false),
+                  ),
+                ],
+              ),
+              if (_foto.isNotEmpty)
+                SizedBox(
+                  height: 92,
+                  child: ListView(
+                    scrollDirection: Axis.horizontal,
+                    children: [
+                      for (final p in _foto)
+                        Padding(
+                          padding: const EdgeInsets.only(right: 8, top: 4),
+                          child: Stack(
+                            children: [
+                              GestureDetector(
+                                onTap: () => lihatFotoKegiatan(context, _foto, _foto.indexOf(p)),
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.circular(10),
+                                  child: Image.file(File(p), width: 84, height: 84, fit: BoxFit.cover,
+                                      cacheWidth: 250,
+                                      errorBuilder: (_, __, ___) => Container(
+                                          width: 84, height: 84, color: Colors.black12,
+                                          child: const Icon(Icons.broken_image_outlined))),
+                                ),
+                              ),
+                              Positioned(
+                                right: 2,
+                                top: 2,
+                                child: InkWell(
+                                  onTap: () => _hapusFoto(p),
+                                  child: Container(
+                                    decoration: const BoxDecoration(color: Colors.black54, shape: BoxShape.circle),
+                                    padding: const EdgeInsets.all(3),
+                                    child: const Icon(Icons.close, size: 14, color: Colors.white),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+            ],
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               secondary: Icon(Icons.alarm_rounded, color: aksen),
@@ -234,8 +375,14 @@ class KartuKegiatan extends StatelessWidget {
     final aksen = Theme.of(context).brightness == Brightness.dark ? AppColors.primaryDark : AppColors.emerald;
     final sub = <String>[
       if (tampilkanTanggal) labelTanggalKegiatan(k.tanggal),
+      if (k.menitAcara != null || k.lokasi.isNotEmpty)
+        [
+          if (k.menitAcara != null) 'Acara jam ${labelJam(k.menitAcara!)}',
+          if (k.lokasi.isNotEmpty) k.lokasi,
+        ].join(' \u2022 '),
       if (k.catatan.isNotEmpty) k.catatan,
     ];
+    final adaFoto = !kIsWeb && k.foto.isNotEmpty;
     return Card(
       margin: const EdgeInsets.only(top: 6),
       child: ListTile(
@@ -249,7 +396,34 @@ class KartuKegiatan extends StatelessWidget {
           k.menitPengingat != null ? '${labelJam(k.menitPengingat!)}  ${k.judul}' : k.judul,
           style: const TextStyle(fontWeight: FontWeight.w600),
         ),
-        subtitle: sub.isEmpty ? null : Text(sub.join('\n')),
+        subtitle: sub.isEmpty && !adaFoto
+            ? null
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (sub.isNotEmpty) Text(sub.join('\n')),
+                  if (adaFoto)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Wrap(
+                        spacing: 6,
+                        children: [
+                          for (var i = 0; i < k.foto.length; i++)
+                            GestureDetector(
+                              onTap: () => lihatFotoKegiatan(context, k.foto, i),
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(6),
+                                child: Image.file(File(k.foto[i]), width: 48, height: 48, fit: BoxFit.cover,
+                                    cacheWidth: 150,
+                                    errorBuilder: (_, __, ___) => const SizedBox(
+                                        width: 48, height: 48, child: Icon(Icons.broken_image_outlined, size: 20))),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
         trailing: onHapus == null
             ? null
             : IconButton(
@@ -273,4 +447,29 @@ class KartuKegiatan extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Tampilkan foto lampiran kegiatan layar penuh (geser antar-foto, cubit
+/// untuk memperbesar).
+Future<void> lihatFotoKegiatan(BuildContext context, List<String> foto, int awal) {
+  return Navigator.of(context).push(MaterialPageRoute<void>(
+    builder: (_) => Scaffold(
+      backgroundColor: Colors.black,
+      appBar: AppBar(backgroundColor: Colors.black, foregroundColor: Colors.white),
+      body: PageView(
+        controller: PageController(initialPage: awal),
+        children: [
+          for (final p in foto)
+            InteractiveViewer(
+              maxScale: 5,
+              child: Center(
+                child: Image.file(File(p),
+                    errorBuilder: (_, __, ___) =>
+                        const Icon(Icons.broken_image_outlined, color: Colors.white54, size: 64)),
+              ),
+            ),
+        ],
+      ),
+    ),
+  ));
 }

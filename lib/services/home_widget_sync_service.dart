@@ -1,3 +1,4 @@
+import 'tema_service.dart';
 import 'package:flutter/foundation.dart' show kIsWeb, visibleForTesting;
 import 'package:home_widget/home_widget.dart';
 import '../models/kecamatan_model.dart';
@@ -110,6 +111,17 @@ class HomeWidgetSyncService {
     } catch (_) {}
   }
 
+  /// Format jam widget jam/istiwa' mengikuti pengaturan 12/24 jam di
+  /// aplikasi (10 Des 2026: "format jam istiwa' di widget kok tetap 24").
+  Future<void> simpanFormatJamWidget(bool format24) async {
+    if (kIsWeb) return;
+    try {
+      await HomeWidget.saveWidgetData<String>('widget_format_24', format24 ? '1' : '0');
+      await HomeWidget.updateWidget(androidName: _namaProviderJam);
+      await HomeWidget.updateWidget(androidName: _namaProviderIstiwa);
+    } catch (_) {}
+  }
+
   Future<void> _sinkronJam(KecamatanModel lokasi) async {
     // Kirim OFFSET (menit) dari WIB/WITA/WIT ke Istiwa', BUKAN jam
     // Istiwa' itu sendiri -- offset ini berubah SANGAT lambat (orde
@@ -125,6 +137,8 @@ class HomeWidgetSyncService {
 
     await HomeWidget.saveWidgetData<String>('jam_istiwa_offset_menit', offsetMenit.toString());
     await HomeWidget.saveWidgetData<String>('jam_lokasi_label', lokasi.kecamatan);
+    await HomeWidget.saveWidgetData<String>(
+        'widget_format_24', TemaService.instance.format24Jam.value ? '1' : '0');
     // Zona waktu Istiwa' untuk TextClock widget: UTC + bujur x 4 menit +
     // equation of time, dibulatkan ke menit (format "GMT+hh:mm").
     await HomeWidget.saveWidgetData<String>('istiwa_tz', zonaIstiwa(lokasi.lng, eot));

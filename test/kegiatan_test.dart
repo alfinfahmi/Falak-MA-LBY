@@ -40,4 +40,19 @@ void main() {
     // Cadangan lama (tanpa kunci kegiatan) tetap terbaca.
     expect(CatatanWafatService.bacaCadangan(CatatanWafatService.keTeksCadangan(const [])).kegiatan, isEmpty);
   });
+
+  test('jam acara & lokasi tersimpan dan masuk isi notifikasi', () {
+    final k = Kegiatan(
+      id: 'x', tanggal: DateTime(2026, 12, 17), judul: 'Pengajian',
+      catatan: 'Bawa kitab', menitPengingat: 7 * 60, menitAcara: 19 * 60 + 30, lokasi: 'Masjid Al-Falah',
+    );
+    final b = Kegiatan.fromJson(k.toJson());
+    expect(b.menitAcara, 19 * 60 + 30);
+    expect(b.lokasi, 'Masjid Al-Falah');
+    expect(b.isiNotifikasi, 'Jam 19:30 \u2022 Masjid Al-Falah \u2022 Bawa kitab');
+    // Data lama tanpa kolom baru tetap terbaca.
+    final lama = Kegiatan.fromJson({'id': 'y', 'tanggal': '2026-12-17', 'judul': 'A'});
+    expect(lama.menitAcara, isNull);
+    expect(lama.lokasi, '');
+  });
 }

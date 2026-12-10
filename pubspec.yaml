@@ -1,7 +1,7 @@
 name: pencari_kecamatan
 description: "AFLAK by Ma'had Aly Lirboyo"
 publish_to: "none"
-version: 1.0.40+41
+version: 1.0.42+43
 
 environment:
   sdk: ">=3.3.0 <4.0.0"
@@ -76,6 +76,7 @@ dependencies:
 
   # Tipografi sesuai design system Stitch (Hanken Grotesk + JetBrains Mono)
   google_fonts: ^6.2.1
+  image_picker: ^1.2.4
 dev_dependencies:
   flutter_test:
     sdk: flutter
