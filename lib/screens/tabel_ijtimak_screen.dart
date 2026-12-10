@@ -1,3 +1,4 @@
+import '../services/gps_helper.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show rootBundle;
@@ -127,7 +128,7 @@ class _TabelIjtimakScreenState extends State<TabelIjtimakScreen> {
       if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) return;
       if (!await Geolocator.isLocationServiceEnabled()) return;
 
-      final pos = await Geolocator.getCurrentPosition();
+      final pos = await ambilPosisiGps();
       final utcOffsetJam = DateTime.now().timeZoneOffset.inHours;
       final namaZona = switch (utcOffsetJam) {
         7 => 'WIB',

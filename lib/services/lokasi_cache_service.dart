@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+import 'gps_helper.dart';
 import 'package:geolocator/geolocator.dart';
 import '../models/kecamatan_model.dart';
 import 'reverse_geocode_helper.dart';
@@ -25,6 +27,12 @@ class LokasiCacheService {
   static final instance = LokasiCacheService._();
 
   final _homeLocationService = HomeLocationService();
+
+  /// Lokasi yang sedang dipakai kartu waktu shalat Beranda (GPS terkini
+  /// ATAU markaz pilihan pengguna). Jam Istiwa' Beranda & widget layar
+  /// utama mengikuti nilai ini (10 Des 2026: "markas berubah, jam istiwa'
+  /// belum berubah").
+  final ValueNotifier<KecamatanModel?> lokasiBeranda = ValueNotifier(null);
 
   KecamatanModel? _lokasiTersimpan;
   DateTime? _waktuSimpan;
@@ -91,7 +99,7 @@ class LokasiCacheService {
         return _fallbackOfflineJikaAda();
       }
 
-      final pos = await Geolocator.getCurrentPosition();
+      final pos = await ambilPosisiGps();
       final utcOffsetJam = DateTime.now().timeZoneOffset.inHours;
       final namaZona = switch (utcOffsetJam) {
         7 => 'WIB', 8 => 'WITA', 9 => 'WIT',

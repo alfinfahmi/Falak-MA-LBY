@@ -1,3 +1,4 @@
+import '../services/gps_helper.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -81,7 +82,7 @@ class _DetailScreenState extends State<DetailScreen> {
         }
         return;
       }
-      final pos = await Geolocator.getCurrentPosition();
+      final pos = await ambilPosisiGps();
       final utcOffsetJam = DateTime.now().timeZoneOffset.inHours;
       final namaZona = switch (utcOffsetJam) {
         7 => 'WIB',
@@ -551,7 +552,13 @@ class _DetailScreenState extends State<DetailScreen> {
             style: AppTypography.captionEdu(color: Colors.grey.shade500),
           )
         else
-          PrayerTimeTable(entries: _waktuShalat!, labelZona: _lokasiWaktuShalat.zonaWaktu ?? 'Zona'),
+          PrayerTimeTable(
+            entries: _waktuShalat!,
+            labelZona: _lokasiWaktuShalat.zonaWaktu ?? 'Zona',
+            selisihIstiwaDetik: _lokasiWaktuShalat.utcOffset == null
+                ? null
+                : HisabService.selisihIstiwaDetik(_tanggalDipilih, _lokasiWaktuShalat.lng, _lokasiWaktuShalat.utcOffset!),
+          ),
         const SizedBox(height: 4),
         Center(
           child: Wrap(

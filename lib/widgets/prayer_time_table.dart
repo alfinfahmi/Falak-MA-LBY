@@ -7,8 +7,11 @@ class PrayerTimeTable extends StatelessWidget {
   final List<WaktuShalatEntry> entries;
   final String labelZona; // "WIB" / "WITA" / "WIT"
   final DateTime? sekarang; // override untuk testing; default DateTime.now()
+  /// Selisih Jam Istiwa' - waktu daerah (detik), tampil di bawah judul
+  /// kolom Istiwa' (permintaan alfin 10 Des 2026).
+  final int? selisihIstiwaDetik;
 
-  const PrayerTimeTable({super.key, required this.entries, required this.labelZona, this.sekarang});
+  const PrayerTimeTable({super.key, required this.entries, required this.labelZona, this.sekarang, this.selisihIstiwaDetik});
 
   /// Menentukan indeks entri yang sedang "aktif" (waktu sekarang berada di
   /// antara waktu entri ini dan entri berikutnya), untuk highlight visual —
@@ -43,9 +46,17 @@ class PrayerTimeTable extends StatelessWidget {
             ),
             Expanded(
               flex: 2,
-              child: Text("Istiwa'",
-                  textAlign: TextAlign.center,
-                  style: AppTypography.labelCaps(color: Colors.grey.shade500).copyWith(fontSize: 11)),
+              child: Column(
+                children: [
+                  Text("Istiwa'",
+                      textAlign: TextAlign.center,
+                      style: AppTypography.labelCaps(color: Colors.grey.shade500).copyWith(fontSize: 11)),
+                  if (selisihIstiwaDetik != null)
+                    Text('$labelZona ${HisabService.formatSelisih(selisihIstiwaDetik!)}',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(fontSize: 10, color: Colors.grey.shade500)),
+                ],
+              ),
             ),
           ],
         ),

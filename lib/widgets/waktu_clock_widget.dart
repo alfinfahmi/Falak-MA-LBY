@@ -1,7 +1,7 @@
 import 'dart:async';
-import 'dart:math';
 import 'package:flutter/material.dart';
 import '../models/kecamatan_model.dart';
+import '../services/hisab_service.dart';
 import '../services/tema_service.dart';
 import '../services/lokasi_cache_service.dart';
 import '../theme/app_theme.dart';
@@ -10,10 +10,9 @@ import '../theme/app_theme.dart';
 /// lokal sejati, di mana Dhuhur/zawal selalu tepat jam 12:00) --
 /// diletakkan paling atas Home sesuai permintaan pengguna.
 ///
-/// Rumus equation-of-time SENGAJA diduplikasi di sini (bukan dipanggil
-/// dari KalkulatorService) mengikuti pola yang sudah dipakai di seluruh
-/// aplikasi -- supaya mesin lain yang sudah tervalidasi tidak berisiko
-/// tersentuh oleh perubahan di widget UI ini.
+/// Perata waktu (E) & selisih Istiwa' diambil dari HisabService (rumus,
+/// pukul 12.00 waktu daerah, sampai detik) supaya jam ini persis sama
+/// dengan kolom Istiwa' di tabel waktu shalat (10 Des 2026).
 class WaktuClockWidget extends StatefulWidget {
   const WaktuClockWidget({super.key});
 
@@ -30,74 +29,50 @@ class _WaktuClockWidgetState extends State<WaktuClockWidget> {
   @override
   void initState() {
     super.initState();
-    _lokasi = LokasiCacheService.instance.lokasiCache;
+    _lokasi = LokasiCacheService.instance.lokasiBeranda.value ?? LokasiCacheService.instance.lokasiCache;
+    LokasiCacheService.instance.lokasiBeranda.addListener(_ikutLokasiBeranda);
     _muatLokasi();
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted) setState(() => _sekarang = DateTime.now());
     });
   }
 
+  /// Jam Istiwa' mengikuti lokasi kartu waktu shalat Beranda (GPS terkini
+  /// atau markaz yang dipilih pengguna).
+  void _ikutLokasiBeranda() {
+    final l = LokasiCacheService.instance.lokasiBeranda.value;
+    if (mounted && l != null) setState(() => _lokasi = l);
+  }
+
   Future<void> _muatLokasi() async {
     final lokasi = await LokasiCacheService.instance.ambilLokasi();
-    if (mounted && lokasi != null) setState(() => _lokasi = lokasi);
+    // Lokasi Beranda (markaz pilihan) lebih diutamakan daripada GPS.
+    if (mounted && lokasi != null && LokasiCacheService.instance.lokasiBeranda.value == null) {
+      setState(() => _lokasi = lokasi);
+    }
   }
 
   @override
   void dispose() {
+    LokasiCacheService.instance.lokasiBeranda.removeListener(_ikutLokasiBeranda);
     _timer?.cancel();
     super.dispose();
   }
 
-  static double _sind(double x) => sin(x * pi / 180);
-  static double _cosd(double x) => cos(x * pi / 180);
-  static double _tand(double x) => tan(x * pi / 180);
-
-  static double _julianDay(DateTime utc) {
-    final y = utc.year, m = utc.month;
-    final d = utc.day + (utc.hour + utc.minute / 60 + utc.second / 3600) / 24;
-    int yy = y, mm = m;
-    if (mm <= 2) {
-      yy -= 1;
-      mm += 12;
-    }
-    final a = (yy / 100).floor();
-    final b = 2 - a + (a / 4).floor();
-    return (365.25 * (yy + 4716)).floor() +
-        (30.6001 * (mm + 1)).floor() +
-        d +
-        b -
-        1524.5;
-  }
-
-  /// Equation of time (menit) -- rumus Meeus, sama seperti yang sudah
-  /// tervalidasi berkali-kali di seluruh aplikasi (waktu shalat, Rashdul
-  /// Kiblat, dll.)
-  static double _equationOfTimeMenit(double jd) {
-    final t = (jd - 2451545.0) / 36525.0;
-    final l0 = (280.46646 + 36000.76983 * t + 0.0003032 * t * t) % 360;
-    final m = (357.52911 + 35999.05029 * t - 0.0001537 * t * t) % 360;
-    final eps0 = 23 +
-        (26 + (21.448 - t * (46.815 + t * (0.00059 - t * 0.001813))) / 60) / 60;
-    final e = 0.016708634 - 0.000042037 * t - 0.0000001267 * t * t;
-    final y = pow(_tand(eps0 / 2), 2).toDouble();
-    final eot = y * _sind(2 * l0) -
-        2 * e * _sind(m) +
-        4 * e * y * _sind(m) * _cosd(2 * l0) -
-        0.5 * y * y * _sind(4 * l0) -
-        1.25 * e * e * _sind(2 * m);
-    return eot * 180 / pi * 4;
-  }
 
   /// Waktu Istiwa' (jam desimal, 0-24) untuk lokasi & saat ini.
   double _hitungIstiwa() {
     final lokasi = _lokasi;
     if (lokasi == null || lokasi.utcOffset == null) return 0;
-    final jd = _julianDay(_sekarang.toUtc());
-    final eot = _equationOfTimeMenit(jd);
-    final jamWib =
-        _sekarang.hour + _sekarang.minute / 60 + _sekarang.second / 3600;
-    // Istiwa = Waktu Zona - selisih_jam, dengan selisih_jam = eot/60 + bujur/15 - utcOffset
-    final selisihJam = eot / 60 + lokasi.lng / 15 - lokasi.utcOffset!;
+    // Jam daerah dihitung dari UTC + offset zona LOKASI (bukan zona HP),
+    // dan selisih Istiwa' memakai E harian (rumus, pukul 12.00 waktu
+    // daerah, sampai detik) -- sama dengan tabel waktu shalat.
+    final utc = _sekarang.toUtc();
+    final zona = utc.add(Duration(hours: lokasi.utcOffset!));
+    final jamWib = zona.hour + zona.minute / 60 + zona.second / 3600 + zona.millisecond / 3600000;
+    final selisihJam = HisabService.selisihIstiwaDetik(
+            DateTime(zona.year, zona.month, zona.day), lokasi.lng, lokasi.utcOffset!) /
+        3600;
     var istiwa = jamWib + selisihJam;
     istiwa = istiwa % 24;
     if (istiwa < 0) istiwa += 24;

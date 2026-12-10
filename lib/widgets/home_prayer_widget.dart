@@ -1,3 +1,6 @@
+import '../services/home_widget_sync_service.dart';
+import '../services/lokasi_cache_service.dart';
+import '../services/gps_helper.dart';
 import 'dart:async';
 import 'package:geolocator/geolocator.dart';
 import 'package:flutter/material.dart';
@@ -27,7 +30,7 @@ class HomePrayerWidget extends StatefulWidget {
   State<HomePrayerWidget> createState() => _HomePrayerWidgetState();
 }
 
-class _HomePrayerWidgetState extends State<HomePrayerWidget> {
+class _HomePrayerWidgetState extends State<HomePrayerWidget> with WidgetsBindingObserver {
   final _homeLocationService = HomeLocationService();
   final _prayerSettings = PrayerSettingsService();
 
@@ -37,10 +40,12 @@ class _HomePrayerWidgetState extends State<HomePrayerWidget> {
   WaktuShalatEntry? _imsakBesok;
   bool _pakaiGps = true;
   Timer? _timerHitungMundur;
+  DateTime _terakhirMuat = DateTime.now();
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _muat();
     // Perbarui tampilan tiap detik supaya hitung mundur berjalan live,
     // tanpa perlu hitung ulang waktu shalat dari nol tiap kali (cuma
@@ -50,13 +55,26 @@ class _HomePrayerWidgetState extends State<HomePrayerWidget> {
     });
   }
 
+  /// Aplikasi kembali dibuka dari latar belakang: ambil ulang lokasi
+  /// (GPS) bila sudah > 2 menit, agar Beranda & widget mengikuti posisi HP
+  /// terkini (10 Des 2026: pengguna sudah pindah tapi data masih lokasi lama).
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed &&
+        DateTime.now().difference(_terakhirMuat) > const Duration(minutes: 2)) {
+      _muat();
+    }
+  }
+
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _timerHitungMundur?.cancel();
     super.dispose();
   }
 
   Future<void> _muat() async {
+    _terakhirMuat = DateTime.now();
     setState(() => _status = _StatusWidget.memuat);
 
     final overrideId = await _homeLocationService.getOverrideId();
@@ -93,7 +111,7 @@ class _HomePrayerWidgetState extends State<HomePrayerWidget> {
         return;
       }
 
-      final pos = await Geolocator.getCurrentPosition();
+      final pos = await ambilPosisiGps();
       final utcOffsetJam = DateTime.now().timeZoneOffset.inHours;
       final namaZona = switch (utcOffsetJam) {
         7 => 'WIB',
@@ -198,6 +216,10 @@ class _HomePrayerWidgetState extends State<HomePrayerWidget> {
         _status = _StatusWidget.siap;
       });
     }
+
+    // Jam Istiwa' Beranda & semua widget layar utama ikut lokasi ini.
+    LokasiCacheService.instance.lokasiBeranda.value = lokasi;
+    unawaited(HomeWidgetSyncService.instance.sinkronkanSemua(lokasi: lokasi).catchError((_) {}));
 
     // Perbarui jadwal notifikasi adzan (no-op kalau fitur belum diaktifkan
     // pengguna -- lihat AdzanNotificationService.jadwalkanUntukHariIni).
@@ -368,6 +390,14 @@ class _HomePrayerWidgetState extends State<HomePrayerWidget> {
                     _jamDenganZona(fmt(berikutnya.jamIstiwa), 'WIS'),
                   ],
                 ),
+              ),
+              const SizedBox(height: 2),
+              // Selisih Jam Istiwa' terhadap waktu daerah (E dari rumus,
+              // sampai detik) -- permintaan alfin 10 Des 2026.
+              Text(
+                "Istiwa' = ${_lokasi!.zonaWaktu ?? 'WIB'} "
+                '${HisabService.formatSelisih(HisabService.selisihIstiwaDetik(DateTime.now(), _lokasi!.lng, _lokasi!.utcOffset ?? 7))}',
+                style: AppTypography.bodyMd(color: Colors.white60).copyWith(fontSize: 11.5),
               ),
               const SizedBox(height: 4),
               Text(

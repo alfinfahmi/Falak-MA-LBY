@@ -1,4 +1,3 @@
-import 'dart:math';
 import 'package:flutter/foundation.dart' show kIsWeb, visibleForTesting;
 import 'package:home_widget/home_widget.dart';
 import '../models/kecamatan_model.dart';
@@ -40,42 +39,16 @@ class HomeWidgetSyncService {
   static const _namaHari = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Ahad'];
   static String _dua(int n) => n.toString().padLeft(2, '0');
 
-  static double _sind(double x) => sin(x * pi / 180);
-  static double _cosd(double x) => cos(x * pi / 180);
-  static double _tand(double x) => tan(x * pi / 180);
-
-  static double _julianDay(DateTime utc) {
-    final y = utc.year, m = utc.month;
-    final d = utc.day + (utc.hour + utc.minute / 60 + utc.second / 3600) / 24;
-    int yy = y, mm = m;
-    if (mm <= 2) { yy -= 1; mm += 12; }
-    final a = (yy / 100).floor();
-    final b = 2 - a + (a / 4).floor();
-    return (365.25 * (yy + 4716)).floor() + (30.6001 * (mm + 1)).floor() + d + b - 1524.5;
-  }
-
-  /// Equation of time (menit) -- rumus sama yang sudah tervalidasi di
-  /// seluruh aplikasi (lihat waktu_clock_widget.dart untuk penjelasan).
-  static double _equationOfTimeMenit(double jd) {
-    final t = (jd - 2451545.0) / 36525.0;
-    final l0 = (280.46646 + 36000.76983 * t + 0.0003032 * t * t) % 360;
-    final m = (357.52911 + 35999.05029 * t - 0.0001537 * t * t) % 360;
-    final eps0 = 23 + (26 + (21.448 - t * (46.815 + t * (0.00059 - t * 0.001813))) / 60) / 60;
-    final e = 0.016708634 - 0.000042037 * t - 0.0000001267 * t * t;
-    final y = pow(_tand(eps0 / 2), 2).toDouble();
-    final eot = y * _sind(2 * l0) -
-        2 * e * _sind(m) +
-        4 * e * y * _sind(m) * _cosd(2 * l0) -
-        0.5 * y * y * _sind(4 * l0) -
-        1.25 * e * e * _sind(2 * m);
-    return eot * 180 / pi * 4;
-  }
 
   /// Sinkronkan SEMUA data widget sekaligus -- panggil ini dari Home
   /// setiap kali aplikasi dibuka/lokasi berubah (bukan tiap detik).
-  Future<void> sinkronkanSemua() async {
+  Future<void> sinkronkanSemua({KecamatanModel? lokasi}) async {
     if (kIsWeb) return; // Widget launcher Android/iOS -- tidak relevan di web.
-    final lokasi = LokasiCacheService.instance.lokasiCache ?? await LokasiCacheService.instance.ambilLokasi();
+    // Utamakan lokasi kartu waktu shalat Beranda (GPS terkini / markaz
+    // pilihan), agar widget sama persis dengan Beranda.
+    lokasi ??= LokasiCacheService.instance.lokasiBeranda.value ??
+        LokasiCacheService.instance.lokasiCache ??
+        await LokasiCacheService.instance.ambilLokasi();
     if (lokasi == null || lokasi.utcOffset == null) return;
 
     // Data 35 hari ke depan dikirim lebih dulu: widget memakainya untuk
@@ -143,9 +116,11 @@ class HomeWidgetSyncService {
     // menit per hari, akibat equation of time), jadi tetap akurat
     // dipakai native Kotlin untuk hitung "WIB sekarang + offset" kapan
     // pun widget itu di-refresh Android, tanpa perlu Flutter aktif.
+    // E harian dari rumus pukul 12.00 waktu daerah (sama dgn Beranda &
+    // tabel waktu shalat). TextClock widget hanya bisa zona per menit,
+    // jadi di widget selisihnya dibulatkan ke menit terdekat.
     final now = DateTime.now();
-    final jd = _julianDay(now.toUtc());
-    final eot = _equationOfTimeMenit(jd);
+    final eot = HisabService.perataWaktuMenit(now, lokasi.utcOffset!);
     final offsetMenit = eot + (lokasi.lng / 15 - lokasi.utcOffset!) * 60;
 
     await HomeWidget.saveWidgetData<String>('jam_istiwa_offset_menit', offsetMenit.toString());

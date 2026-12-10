@@ -1,3 +1,4 @@
+import '../services/gps_helper.dart';
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import '../models/kecamatan_model.dart';
@@ -146,7 +147,7 @@ class _HisabAwalBulanScreenState extends State<HisabAwalBulanScreen> with Single
       if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) return;
       if (!await Geolocator.isLocationServiceEnabled()) return;
 
-      final pos = await Geolocator.getCurrentPosition();
+      final pos = await ambilPosisiGps();
       final utcOffsetJam = DateTime.now().timeZoneOffset.inHours;
       final namaZona = switch (utcOffsetJam) {
         7 => 'WIB', 8 => 'WITA', 9 => 'WIT',

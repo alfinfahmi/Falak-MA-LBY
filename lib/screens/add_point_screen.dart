@@ -1,3 +1,4 @@
+import '../services/gps_helper.dart';
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import '../models/custom_point_model.dart';
@@ -34,7 +35,7 @@ class _AddPointScreenState extends State<AddPointScreen> {
       if (permission == LocationPermission.denied) {
         await Geolocator.requestPermission();
       }
-      final pos = await Geolocator.getCurrentPosition();
+      final pos = await ambilPosisiGps();
       _latController.text = pos.latitude.toStringAsFixed(7);
       _lngController.text = pos.longitude.toStringAsFixed(7);
       // Elevasi diisi otomatis dari GPS, tapi field tetap bisa diedit manual

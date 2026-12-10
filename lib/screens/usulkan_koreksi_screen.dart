@@ -1,3 +1,4 @@
+import '../services/gps_helper.dart';
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import '../models/kecamatan_model.dart';
@@ -60,7 +61,7 @@ class _UsulkanKoreksiScreenState extends State<UsulkanKoreksiScreen> {
         return;
       }
 
-      final pos = await Geolocator.getCurrentPosition();
+      final pos = await ambilPosisiGps();
       _latController.text = pos.latitude.toStringAsFixed(7);
       _lngController.text = pos.longitude.toStringAsFixed(7);
       if (pos.altitude != 0) {

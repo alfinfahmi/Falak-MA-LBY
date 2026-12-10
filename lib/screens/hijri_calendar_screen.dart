@@ -1,3 +1,4 @@
+import '../services/gps_helper.dart';
 import 'package:flutter/material.dart';
 import '../widgets/lompat_tanggal_sheet.dart';
 import '../services/lokasi_pilihan_service.dart';
@@ -106,7 +107,7 @@ class _HijriCalendarScreenState extends State<HijriCalendarScreen> {
       if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) return;
       if (!await Geolocator.isLocationServiceEnabled()) return;
 
-      final pos = await Geolocator.getCurrentPosition();
+      final pos = await ambilPosisiGps();
       final utcOffsetJam = DateTime.now().timeZoneOffset.inHours;
       final namaZona = switch (utcOffsetJam) {
         7 => 'WIB',

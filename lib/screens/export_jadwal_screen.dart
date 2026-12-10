@@ -1,3 +1,4 @@
+import '../services/gps_helper.dart';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
@@ -84,7 +85,7 @@ class _ExportJadwalScreenState extends State<ExportJadwalScreen> {
         return;
       }
 
-      final pos = await Geolocator.getCurrentPosition();
+      final pos = await ambilPosisiGps();
       final utcOffsetJam = DateTime.now().timeZoneOffset.inHours;
       final namaZona = switch (utcOffsetJam) {
         7 => 'WIB',

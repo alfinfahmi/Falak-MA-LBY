@@ -1,3 +1,5 @@
+import '../services/lokasi_cache_service.dart';
+import '../services/gps_helper.dart';
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:shorebird_code_push/shorebird_code_push.dart';
@@ -56,7 +58,14 @@ class _HomeScreenState extends State<HomeScreen> {
     // menambahkannya) setiap kali Home dibuka. Aman dipanggil di web/iOS
     // juga (lihat HomeWidgetSyncService: langsung berhenti di awal kalau
     // kIsWeb, dan di iOS cuma jadi no-op kalau widget iOS belum disiapkan).
-    HomeWidgetSyncService.instance.sinkronkanSemua();
+    // Sinkron widget kini dipicu kartu waktu shalat Beranda setelah lokasi
+    // (GPS terkini atau markaz pilihan) diketahui -- lihat HomePrayerWidget.
+    // Cadangan bila kartu itu gagal: sinkron dengan lokasi yang ada.
+    Future.delayed(const Duration(seconds: 30), () {
+      if (LokasiCacheService.instance.lokasiBeranda.value == null) {
+        HomeWidgetSyncService.instance.sinkronkanSemua();
+      }
+    });
   }
 
   Future<void> _terapkanOta() async {
@@ -142,7 +151,7 @@ class _HomeScreenState extends State<HomeScreen> {
         return;
       }
 
-      final pos = await Geolocator.getCurrentPosition();
+      final pos = await ambilPosisiGps();
       final utcOffsetJam = DateTime.now().timeZoneOffset.inHours;
       final namaZona = switch (utcOffsetJam) {
         7 => 'WIB',

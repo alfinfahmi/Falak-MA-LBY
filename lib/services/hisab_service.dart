@@ -120,8 +120,11 @@ class HisabService {
     required double sudutSubuh,
     required Map<String, double> ihtiyathMenit, // key: imsak,subuh,terbit,dhuha,dhuhur,ashar,maghrib,isya
   }) {
-    final noonUtc = DateTime.utc(tanggal.year, tanggal.month, tanggal.day, 12, 0, 0);
-    final jd = _julianDay(noonUtc);
+    // Data matahari diambil pukul 12.00 waktu daerah (= 05.00 GMT untuk WIB,
+    // 04.00 GMT untuk WITA, 03.00 GMT untuk WIT), permintaan alfin 10 Des
+    // 2026: perata waktu (E) dari rumus, lengkap sampai detik, dan tidak
+    // ikut jam HP.
+    final jd = _julianDay(_jamAcuanUtc(tanggal, utcOffset));
     final (decl, eot) = _sunPosition(jd);
 
     // Offset konstan per hari antara Jam Istiwa' & Waktu Zona (jam).
@@ -195,6 +198,32 @@ class HisabService {
     }
 
     return hasil;
+  }
+
+  /// Saat acuan data matahari harian: pukul 12.00 waktu daerah pada
+  /// [tanggal] (05.00 GMT untuk WIB, 04.00 GMT WITA, 03.00 GMT WIT).
+  static DateTime _jamAcuanUtc(DateTime tanggal, int utcOffset) =>
+      DateTime.utc(tanggal.year, tanggal.month, tanggal.day, 12 - utcOffset);
+
+  /// Perata waktu / equation of time (menit, pecahan = detik) untuk
+  /// [tanggal] lokal, dihitung dengan rumus pada pukul 12.00 waktu daerah.
+  /// Satu nilai untuk sehari penuh, tidak bergantung jam HP.
+  static double perataWaktuMenit(DateTime tanggal, int utcOffset) {
+    final (_, eot) = _sunPosition(_julianDay(_jamAcuanUtc(tanggal, utcOffset)));
+    return eot;
+  }
+
+  /// Selisih Jam Istiwa' terhadap waktu daerah (detik, + = Istiwa' lebih
+  /// dulu/maju): E + bujur x 4 menit - offset zona.
+  static int selisihIstiwaDetik(DateTime tanggal, double lng, int utcOffset) =>
+      ((perataWaktuMenit(tanggal, utcOffset) + lng * 4 - utcOffset * 60) * 60).round();
+
+  /// "+0:36:12" / "-0:04:05" untuk tampilan selisih Istiwa' - waktu daerah.
+  static String formatSelisih(int detik) {
+    final t = detik < 0 ? '-' : '+';
+    final a = detik.abs();
+    String d2(int n) => n.toString().padLeft(2, '0');
+    return '$t${a ~/ 3600}:${d2(a % 3600 ~/ 60)}:${d2(a % 60)}';
   }
 
   static DateTime _jamKeDatetime(DateTime tanggal, double jamDesimal) {
