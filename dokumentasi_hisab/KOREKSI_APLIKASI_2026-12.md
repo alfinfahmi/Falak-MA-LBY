@@ -356,3 +356,9 @@ Tes: 78 lulus.
 - Thulus Syamsi Rajab 1448: 0°23'16" : 5°05'24" -> KH ≈ 4,4° -> Terlentang (cocok dengan kitab).
 - Baris baru "Kemiringan Hilal" (KH) di kartu Data Bulan.
 - Rujukan lain yang ditemukan (berbeda kaidah): skripsi Walisongo (K. Daenuzi Zuhdi) memakai selisih azimut < 1° = terlentang; sistem Nurul Anwar memakai perbandingan MBT.
+
+## v1.0.48+49: tab Tashil memakai ijtimak kitab saja (13 Des 2026)
+- Keputusan alfin: "di tab Tashil ijtimak kitab saja, karena ini memang rumus Tashil; algoritma modern tampilkan di tempat yang sesuai".
+- Tab Tashilul Amtsilah (Hisab Awal Bulan): "Tanggal & Jam" ijtimak kini dari rumus kitab C + (Z - A) : (F - W), ikut tanggal hisab yang dipilih (otomatis/manual), sampai detik. Rajab 1448: 8 Jan 2027 03:15:24 WIB (Thulus 3:16:58). Usia hilal & cek "ghurub sebelum ijtimak" tab ini juga dari ijtimak kitab. Baris "Jam Ijtimak (rumus kitab)" diganti keterangan "Sumber ijtimak: Rumus kitab Tashil".
+- Ijtimak modern (Meeus/ELP, 03:24 WIB) tetap tampil di tab Jean Meeus, Meeus Presisi Tinggi, As-Syahru dan Ephemeris, serta di Tabel Ijtimak.
+- TashilulAmtsilahAdapter.cariIjtimakUtc kini sampai detik (dulu dibulatkan ke menit) dan menerima tanggal hisab manual; ikut terpakai di kartu Tashil Kalender & kolom Tashil Tabel Ijtimak.

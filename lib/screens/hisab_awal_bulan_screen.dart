@@ -388,9 +388,18 @@ class _HisabAwalBulanScreenState extends State<HisabAwalBulanScreen> with Single
     // Meeus lewat algoritma Bab 49 tervalidasi terpisah), pakai itu --
     // supaya waktu ijtimak yang ditampilkan benar-benar milik metode ini,
     // bukan ikut angka bersama dari HijriService.
-    final ijtimakUtc = cariIjtimakSendiri != null
-        ? cariIjtimakSendiri(tahunH: tahunH, bulanH: bulanH)
-        : awal.ijtimak.subtract(Duration(hours: lokasi.utcOffset!));
+    // Tashilul Amtsilah: ijtimak MURNI rumus kitab (C + (Z - A) : (F - W)),
+    // ikut tanggal hisab yang dipilih -- keputusan alfin 13 Des 2026: "di tab
+    // Tashil ijtimak kitab saja". Usia hilal tab ini juga dari ijtimak kitab.
+    final ijtimakUtc = namaMetode == 'Tashilul Amtsilah'
+        ? TashilulAmtsilahAdapter.cariIjtimakUtc(
+            tahunH: tahunH, bulanH: bulanH, lat: lokasi.lat, lng: lokasi.lng,
+            elevasiM: (lokasi.elevasiM ?? 0).toDouble(), utcOffset: lokasi.utcOffset!,
+            tanggalHisabManual: _tashilulTanggalHisabManual,
+          )
+        : cariIjtimakSendiri != null
+            ? cariIjtimakSendiri(tahunH: tahunH, bulanH: bulanH)
+            : awal.ijtimak.subtract(Duration(hours: lokasi.utcOffset!));
     final ijtimakLokal = ijtimakUtc.add(Duration(hours: lokasi.utcOffset!));
     // Tashilul Amtsilah: kalau pengguna pilih tanggal hisab manual (bukan
     // "Otomatis"), pakai jalur adapter langsung dgn override -- fungsiHitung
@@ -662,13 +671,8 @@ class _HisabAwalBulanScreenState extends State<HisabAwalBulanScreen> with Single
               _baris('Tanggal & Jam',
                   '${ijtimakLokal.day} ${_namaBulanMasehi[ijtimakLokal.month]} ${ijtimakLokal.year}, '
                   '${_jamStr(_utcJamKeLokal(ijtimakUtc, lokasi.utcOffset!))} ${lokasi.zonaWaktu ?? ''}'),
-              // Tashil: jam ijtimak menurut rumus kitab sendiri
-              // (C + (Z - A) : (F - W)) ditampilkan juga, untuk dicocokkan
-              // dgn hasil kitab. Baris di atas tetap ijtimak astronomis
-              // (Meeus) yang dipakai untuk usia hilal & penentuan bulan.
-              if (namaMetode == 'Tashilul Amtsilah' && TashilulAmtsilahAdapter.sudahSiap)
-                _baris('Jam Ijtimak (rumus kitab)',
-                    '${_jamStr(TashilulAmtsilahAdapter.hitungJamIjtimakSaja(tahunH: tahunH, bulanH: bulanH, lat: lokasi.lat, lng: lokasi.lng, elevasiM: (lokasi.elevasiM ?? 0).toDouble(), utcOffset: lokasi.utcOffset!))} ${lokasi.zonaWaktu ?? ''}'),
+              if (namaMetode == 'Tashilul Amtsilah')
+                _baris('Sumber ijtimak', 'Rumus kitab Tashil'),
             ],
           ),
           const SizedBox(height: 12),
