@@ -806,7 +806,9 @@ class HisabTashilulAmtsilahService {
     // rendah). Muksu O = Hm : 15 (tidak berubah).
     final lamaHilalJam = tinggiUntukMuksu / 15;
     final ghurubHilalJam = acuan.bi7 + lamaHilalJam;
-    final nurulHilal = math.sqrt(jarakAzimut * jarakAzimut + hilal.tinggiHilalHakiki * hilal.tinggiHilalHakiki) / 15 * 2.5;
+    // Nurul hilal per kitab Tashil hlm. 90: akar((N-Y)^2 + Hm^2) : 15 x 2,5 cm
+    // -- pakai tinggi mar'i Hm (dulu tinggi hakiki -> 1,03 vs kitab 0,9).
+    final nurulHilal = math.sqrt(jarakAzimut * jarakAzimut + tinggiUntukMuksu * tinggiUntukMuksu) / 15 * 2.5;
 
     return HasilHisabDetail(
       namaMetode: 'Tashilul Amtsilah',

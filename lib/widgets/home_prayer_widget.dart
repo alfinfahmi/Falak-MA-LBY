@@ -139,7 +139,7 @@ class _HomePrayerWidgetState extends State<HomePrayerWidget> with WidgetsBinding
       await _homeLocationService.simpanGpsTerakhir(
         lat: pos.latitude,
         lng: pos.longitude,
-        elevasiM: elevasiBulat,
+        elevasiM: lokasiGps.elevasiM ?? elevasiBulat,
         utcOffset: utcOffsetJam,
         zonaWaktu: namaZona,
       );

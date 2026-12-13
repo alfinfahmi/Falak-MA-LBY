@@ -75,7 +75,12 @@ Future<KecamatanModel> lengkapiInfoLokasiGps({
     lng: lng,
     latDms: null,
     lngDms: null,
-    elevasiM: elevasiM,
+    // GPS HP sering memberi ketinggian 0 (fix tanpa altitude / lokasi
+    // terakhir), sehingga dip & ghurub dihitung seolah di permukaan laut
+    // (laporan alfin 13 Des 2026: "Mojoroto 0 m" -> ghurub 1 menit lebih
+    // awal dari Thulus Syamsi). Kalau GPS tidak memberi ketinggian, pakai
+    // ketinggian kecamatan terdekat dari data aplikasi.
+    elevasiM: elevasiM > 0 ? elevasiM : (terdekat?.elevasiM ?? 0),
     zonaWaktu: zonaWaktu,
     utcOffset: utcOffset,
   );

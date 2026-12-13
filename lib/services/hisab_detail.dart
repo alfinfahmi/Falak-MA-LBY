@@ -114,9 +114,26 @@ class HasilHisabDetail {
         usiaHilalJam: usiaHilalJam,
       );
 
-  /// "Miring ke Utara" kalau bulan lebih utara dari matahari (selisih
-  /// azimut positif), "Miring ke Selatan" kalau sebaliknya.
-  String get keadaanHilalArah => jarakAzimutMatahariBulan >= 0 ? 'Miring ke Utara' : 'Miring ke Selatan';
+  /// Kemiringan garis Matahari-Bulan dari arah tegak lurus ufuk (derajat):
+  /// atan(|kedudukan| : tinggi mar'i). 0 = bulan tepat di atas matahari,
+  /// sehingga lengkung cahaya hilal di bawah & tanduknya menghadap ke atas.
+  double get kemiringanHilal {
+    final h = tinggiHilalMari.abs() < 1e-6 ? 1e-6 : tinggiHilalMari.abs();
+    return atan(jarakAzimutMatahariBulan.abs() / h) * 180 / pi;
+  }
+
+  /// Keadaan hilal, kaidah umum metode Ephemeris (NU Online, "Mengenal
+  /// Data Ephemeris"): tan KH = letak hilal dari matahari : tinggi hilal
+  /// mar'i. KH < 5° = Terlentang; KH > 85° = Tegak lurus; selain itu miring
+  /// mengikuti arah kedudukan hilal dari matahari. Thulus Syamsi Rajab 1448:
+  /// kedudukan 0°23'16" : mar'i 5°05'24" -> KH ~4,4° -> Terlentang (cocok).
+  static const double batasTerlentang = 5;
+  static const double batasTegakLurus = 85;
+  String get keadaanHilalArah {
+    if (kemiringanHilal < batasTerlentang) return 'Terlentang';
+    if (kemiringanHilal > batasTegakLurus) return 'Tegak lurus';
+    return jarakAzimutMatahariBulan >= 0 ? 'Miring ke Utara' : 'Miring ke Selatan';
+  }
 }
 
 /// Koreksi tinggi hilal HAKIKI (geometris) jadi MAR'I (refraksi atmosfer +

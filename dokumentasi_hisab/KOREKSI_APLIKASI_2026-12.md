@@ -342,3 +342,17 @@ Tes: 78 lulus.
 ## v1.0.45+46: kriteria MABIMS & tulisan Beta (13 Des 2026)
 - Keputusan alfin: kriteria mengikuti praktik Kemenag RI & BRIN -> MABIMS 2021 dicek dengan tinggi hilal mar'i >= 3° dan elongasi HAKIKI (geosentrik) >= 6,4° (tidak berubah). Kartu atas Hisab menampilkan elongasi mar'i dengan keterangan nilai hakiki.
 - Tulisan "Beta • Aplikasi masih tahap uji coba" di bawah "Lajnah Falakiyah" pada footer semua layar (WatermarkFooter) dan layar Kompas Kiblat.
+
+## v1.0.46+47: perbandingan layar Tashil (Mojoroto) dgn Thulus Syamsi (13 Des 2026)
+- Layar yang dikirim alfin adalah tab **Tashilul Amtsilah** (azimut matahari 22°35'58,75" sama persis), lokasi GPS bernama "Mojoroto" dengan **ketinggian 0 m**. Hampir semua selisih (ghurub 1 menit lebih awal, hakiki 6,17°, azimut, kedudukan) karena ketinggian 0 m. Dengan 70 m hasil Tashil: ghurub 17:56:13 (Thulus 17:56:15), hakiki 5°55'27" (5°54'00"), mar'i 5°06'11" (5°05'24"), azimut matahari 22°38'16" (22°38'22"), azimut hilal 23°01'15" (23°01'38"), kedudukan 0°22'59" (0°23'16"), lama hilal 0j20m25d (0j20m22d).
+- **Ketinggian GPS**: HP sering memberi altitude 0; kini bila GPS tidak memberi ketinggian, dipakai ketinggian kecamatan terdekat dari data aplikasi (Mojoroto 75 m). Juga untuk titik GPS terakhir (offline).
+- **Jam "03:23:60"**: jam/derajat kini dibulatkan ke detik dulu lalu dipecah (sisa dibawa ke menit) -> 03:24:00. Jam ijtimak juga memakai milidetik.
+- **Jam Ijtimak (rumus kitab)**: tab Tashil menampilkan baris tambahan jam ijtimak menurut rumus kitab (C + (Z - A) : (F - W)) = 03:15:24 WIB untuk Rajab 1448 (Thulus 3:16:58). Baris "Tanggal & Jam" tetap ijtimak astronomis (Meeus, 03:24 WIB) yang dipakai untuk usia hilal & penentuan bulan.
+- **Nurul hilal Tashil** = akar((N - Y)² + Hm²) : 15 x 2,5 cm sesuai kitab hlm. 90 (dulu memakai tinggi hakiki): 1,03 -> 0,85 cm (Thulus 0,9).
+- **Keadaan hilal**: dulu hanya dari tanda kedudukan ("Miring ke Selatan" walau selisih 0°23'). Kini dihitung kemiringan = atan(|kedudukan| : tinggi mar'i); di bawah 15° = **Terlentang**, selebihnya Miring ke Utara/Selatan. Batas 15° adalah taksiran (kitab Thulus: kemiringan ~4° = Terlentang); menunggu kaidah kitab dari alfin. Berlaku untuk semua metode.
+
+## v1.0.47+48: kaidah keadaan hilal (13 Des 2026)
+- Batas taksiran 15° diganti kaidah umum metode Ephemeris (NU Online, "Mengenal Data Ephemeris", https://www.nu.or.id/opini/mengenal-data-ephemeris-KIIHx): **tan KH = letak hilal dari matahari : tinggi hilal mar'i**. KH < 5° = Terlentang, KH > 85° = Tegak lurus, selain itu Miring mengikuti arah kedudukan hilal (utara/selatan matahari).
+- Thulus Syamsi Rajab 1448: 0°23'16" : 5°05'24" -> KH ≈ 4,4° -> Terlentang (cocok dengan kitab).
+- Baris baru "Kemiringan Hilal" (KH) di kartu Data Bulan.
+- Rujukan lain yang ditemukan (berbeda kaidah): skripsi Walisongo (K. Daenuzi Zuhdi) memakai selisih azimut < 1° = terlentang; sistem Nurul Anwar memakai perbandingan MBT.

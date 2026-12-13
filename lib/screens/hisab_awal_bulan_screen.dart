@@ -662,6 +662,13 @@ class _HisabAwalBulanScreenState extends State<HisabAwalBulanScreen> with Single
               _baris('Tanggal & Jam',
                   '${ijtimakLokal.day} ${_namaBulanMasehi[ijtimakLokal.month]} ${ijtimakLokal.year}, '
                   '${_jamStr(_utcJamKeLokal(ijtimakUtc, lokasi.utcOffset!))} ${lokasi.zonaWaktu ?? ''}'),
+              // Tashil: jam ijtimak menurut rumus kitab sendiri
+              // (C + (Z - A) : (F - W)) ditampilkan juga, untuk dicocokkan
+              // dgn hasil kitab. Baris di atas tetap ijtimak astronomis
+              // (Meeus) yang dipakai untuk usia hilal & penentuan bulan.
+              if (namaMetode == 'Tashilul Amtsilah' && TashilulAmtsilahAdapter.sudahSiap)
+                _baris('Jam Ijtimak (rumus kitab)',
+                    '${_jamStr(TashilulAmtsilahAdapter.hitungJamIjtimakSaja(tahunH: tahunH, bulanH: bulanH, lat: lokasi.lat, lng: lokasi.lng, elevasiM: (lokasi.elevasiM ?? 0).toDouble(), utcOffset: lokasi.utcOffset!))} ${lokasi.zonaWaktu ?? ''}'),
             ],
           ),
           const SizedBox(height: 12),
@@ -694,6 +701,7 @@ class _HisabAwalBulanScreenState extends State<HisabAwalBulanScreen> with Single
               _baris('Jarak dgn Matahari',
                   '${_dmsSudut(hasil.jarakAzimutMatahariBulan.abs())} di ${hasil.jarakAzimutMatahariBulan >= 0 ? 'utara' : 'selatan'}'),
               _baris('Keadaan Hilal', hasil.keadaanHilalArah),
+              _baris('Kemiringan Hilal', _dmsSudut(hasil.kemiringanHilal)),
               // Arah rukyah = 270 + azimut bulan (azimut dari titik Barat, + ke
               // Utara), yaitu arah dari titik Utara searah jarum jam. Tanpa
               // keterangan BU/BS agar tidak dobel dengan baris Azimut Bulan
@@ -978,11 +986,12 @@ class _HisabAwalBulanScreenState extends State<HisabAwalBulanScreen> with Single
 
   String _dmsSudut(double derajat) {
     final neg = derajat < 0;
-    final abs = derajat.abs();
-    final d = abs.truncate();
-    final mFull = (abs - d) * 60;
-    final m = mFull.truncate();
-    final s = (mFull - m) * 60;
+    // Dibulatkan dulu ke 0,01 detik lalu dipecah, supaya tidak muncul
+    // 60.00" (sisa pembulatan harus dibawa ke menit/derajat).
+    final total = (derajat.abs() * 360000).round();
+    final d = total ~/ 360000;
+    final m = (total % 360000) ~/ 6000;
+    final s = (total % 6000) / 100;
     return '${neg ? '-' : ''}$d\u00b0 $m\' ${s.toStringAsFixed(2)}"';
   }
 
@@ -993,22 +1002,24 @@ class _HisabAwalBulanScreenState extends State<HisabAwalBulanScreen> with Single
 
   double _utcJamKeLokal(DateTime utc, int utcOffset) {
     final lokal = utc.add(Duration(hours: utcOffset));
-    return lokal.hour + lokal.minute / 60 + lokal.second / 3600;
+    return lokal.hour + lokal.minute / 60 + (lokal.second + lokal.millisecond / 1000) / 3600;
   }
 
   String _jamStr(double jamDesimal) {
-    final j = jamDesimal.truncate();
-    final mFull = (jamDesimal - j) * 60;
-    final m = mFull.truncate();
-    final s = (mFull - m) * 60;
-    return '${j.toString().padLeft(2, '0')}:${m.toString().padLeft(2, '0')}:${s.toStringAsFixed(0).padLeft(2, '0')}';
+    // Bulatkan ke detik dulu baru dipecah: dulu 03:23:59,97 tampil
+    // "03:23:60" (laporan alfin 13 Des 2026).
+    final total = (jamDesimal * 3600).round();
+    final j = total ~/ 3600;
+    final m = (total % 3600) ~/ 60;
+    final s = total % 60;
+    return '${j.toString().padLeft(2, '0')}:${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}';
   }
 
   String _lamaHilalStr(double jamDesimal) {
-    final j = jamDesimal.truncate();
-    final mFull = (jamDesimal - j) * 60;
-    final m = mFull.truncate();
-    final s = ((mFull - m) * 60).round();
+    final total = (jamDesimal * 3600).round();
+    final j = total ~/ 3600;
+    final m = (total % 3600) ~/ 60;
+    final s = total % 60;
     return '${j}j ${m}m ${s}d';
   }
 }
