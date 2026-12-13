@@ -671,8 +671,6 @@ class _HisabAwalBulanScreenState extends State<HisabAwalBulanScreen> with Single
               _baris('Tanggal & Jam',
                   '${ijtimakLokal.day} ${_namaBulanMasehi[ijtimakLokal.month]} ${ijtimakLokal.year}, '
                   '${_jamStr(_utcJamKeLokal(ijtimakUtc, lokasi.utcOffset!))} ${lokasi.zonaWaktu ?? ''}'),
-              if (namaMetode == 'Tashilul Amtsilah')
-                _baris('Sumber ijtimak', 'Rumus kitab Tashil'),
             ],
           ),
           const SizedBox(height: 12),

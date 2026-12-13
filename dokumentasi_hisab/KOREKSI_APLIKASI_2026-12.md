@@ -362,3 +362,6 @@ Tes: 78 lulus.
 - Tab Tashilul Amtsilah (Hisab Awal Bulan): "Tanggal & Jam" ijtimak kini dari rumus kitab C + (Z - A) : (F - W), ikut tanggal hisab yang dipilih (otomatis/manual), sampai detik. Rajab 1448: 8 Jan 2027 03:15:24 WIB (Thulus 3:16:58). Usia hilal & cek "ghurub sebelum ijtimak" tab ini juga dari ijtimak kitab. Baris "Jam Ijtimak (rumus kitab)" diganti keterangan "Sumber ijtimak: Rumus kitab Tashil".
 - Ijtimak modern (Meeus/ELP, 03:24 WIB) tetap tampil di tab Jean Meeus, Meeus Presisi Tinggi, As-Syahru dan Ephemeris, serta di Tabel Ijtimak.
 - TashilulAmtsilahAdapter.cariIjtimakUtc kini sampai detik (dulu dibulatkan ke menit) dan menerima tanggal hisab manual; ikut terpakai di kartu Tashil Kalender & kolom Tashil Tabel Ijtimak.
+
+## v1.0.49+50 (13 Des 2026)
+- Permintaan alfin: keterangan "Sumber ijtimak: Rumus kitab Tashil" di tab Tashil dihapus; cukup "Ijtimak akhir ..." dan "Tanggal & Jam" seperti biasa (nilainya tetap ijtimak kitab).
