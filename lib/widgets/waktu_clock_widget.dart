@@ -87,14 +87,6 @@ class _WaktuClockWidgetState extends State<WaktuClockWidget> {
     return '${h.toString().padLeft(2, '0')}:${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}';
   }
 
-  /// Format 12 jam standar (AM/PM) -- dipakai untuk jam WIB.
-  String _formatJam12(int h24, int m, int s) {
-    final periode = h24 < 12 ? 'AM' : 'PM';
-    var h12 = h24 % 12;
-    if (h12 == 0) h12 = 12;
-    return '${h12.toString().padLeft(2, '0')}:${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')} $periode';
-  }
-
   /// Label periode hari gaya Indonesia untuk Istiwa' -- BUKAN AM/PM,
   /// tapi Pagi/Siang/Sore/Malam sesuai batas yang diminta pengguna:
   ///   Pagi  : 00:00 - 09:59
@@ -133,7 +125,9 @@ class _WaktuClockWidgetState extends State<WaktuClockWidget> {
       jamWib =
           '${_sekarang.hour.toString().padLeft(2, '0')}:${_sekarang.minute.toString().padLeft(2, '0')}:${_sekarang.second.toString().padLeft(2, '0')}';
     } else {
-      jamWib = _formatJam12(_sekarang.hour, _sekarang.minute, _sekarang.second);
+      // WIB 12 jam memakai label yang SAMA dengan Istiwa' (Pagi/Siang/Sore/
+      // Malam), permintaan alfin 13 Des 2026: "istiwa' format 12, WIB ikut 12".
+      jamWib = _formatIstiwa12(_sekarang.hour + _sekarang.minute / 60 + _sekarang.second / 3600 + 1e-7);
     }
 
     final String istiwa;

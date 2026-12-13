@@ -315,7 +315,7 @@ class HijriService {
     for (int i = 0; i < 30; i++) {
       final mid = (lo + hi) / 2;
       final dtLokal = DateTime(tanggalLokal.year, tanggalLokal.month, tanggalLokal.day)
-          .add(Duration(minutes: (mid * 60).round()));
+          .add(Duration(milliseconds: (mid * 3600000).round()));
       final dtUtc = dtLokal.subtract(Duration(hours: utcOffset));
       final jd = _julianDay(dtUtc);
       final (decl, ra) = _sunEquatorial(jd);
@@ -325,7 +325,7 @@ class HijriService {
     }
     final jamFinal = (lo + hi) / 2;
     final dtLokalFinal = DateTime(tanggalLokal.year, tanggalLokal.month, tanggalLokal.day)
-        .add(Duration(minutes: (jamFinal * 60).round()));
+        .add(Duration(milliseconds: (jamFinal * 3600000).round()));
     return dtLokalFinal.subtract(Duration(hours: utcOffset));
   }
 

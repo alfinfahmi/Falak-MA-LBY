@@ -799,6 +799,11 @@ class HisabTashilulAmtsilahService {
     final tinggiUntukMuksu = hilal.tinggiHilalMari +
         0.0167 / tand(hilal.tinggiHilalMari + 7.31 / (hilal.tinggiHilalMari + 4.4)) +
         0.0293 * math.sqrt(elevasiMeter < 0 ? 0 : elevasiMeter);
+    // 13 Des 2026 (kitab Tashilul Amtsilah hlm. 90, dikirim alfin):
+    // "irtifa' al-hilal al-mar'i" Hm = i + refraksi + 0.0293 x akar(tinggi
+    // tempat), dengan i = H - paralaks - 16'. Jadi TINGGI MAR'I yang
+    // ditampilkan = Hm (dulu yang ditampilkan baru i, ~0,4 derajat lebih
+    // rendah). Muksu O = Hm : 15 (tidak berubah).
     final lamaHilalJam = tinggiUntukMuksu / 15;
     final ghurubHilalJam = acuan.bi7 + lamaHilalJam;
     final nurulHilal = math.sqrt(jarakAzimut * jarakAzimut + hilal.tinggiHilalHakiki * hilal.tinggiHilalHakiki) / 15 * 2.5;
@@ -806,7 +811,7 @@ class HisabTashilulAmtsilahService {
     return HasilHisabDetail(
       namaMetode: 'Tashilul Amtsilah',
       tinggiHilalHakiki: hilal.tinggiHilalHakiki,
-      tinggiHilalMari: hilal.tinggiHilalMari,
+      tinggiHilalMari: tinggiUntukMuksu,
       elongasi: hilal.elongasi,
       azimutMatahari: azimutMatahari,
       azimutBulan: azimutBulan,

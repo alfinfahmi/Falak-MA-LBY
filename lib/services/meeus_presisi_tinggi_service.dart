@@ -217,7 +217,7 @@ class MeeusPresisiTinggiService {
     for (int i = 0; i < 30; i++) {
       final mid = (lo + hi) / 2;
       final dtLokal = DateTime(tanggalLokal.year, tanggalLokal.month, tanggalLokal.day)
-          .add(Duration(minutes: (mid * 60).round()));
+          .add(Duration(milliseconds: (mid * 3600000).round()));
       final dtUtc = dtLokal.subtract(Duration(hours: utcOffset));
       final jd = _julianDay(dtUtc);
       final (decl, ra) = _sunEquatorial(jd);
@@ -227,7 +227,7 @@ class MeeusPresisiTinggiService {
     }
     final jam = (lo + hi) / 2;
     final dtLokal = DateTime(tanggalLokal.year, tanggalLokal.month, tanggalLokal.day)
-        .add(Duration(minutes: (jam * 60).round()));
+        .add(Duration(milliseconds: (jam * 3600000).round()));
     return dtLokal.subtract(Duration(hours: utcOffset));
   }
 

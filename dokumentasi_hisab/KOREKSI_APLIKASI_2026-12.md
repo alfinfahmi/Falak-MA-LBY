@@ -321,3 +321,24 @@ Tes: 78 lulus.
 - Paket baru: image_picker ^1.2.4 (image_picker_android 0.8.13 memakai build.gradle.kts + Kotlin bawaan AGP, tidak bermasalah seperti file_picker).
 - Foto disalin ke folder aplikasi `kegiatan_foto/` (diperkecil maks. 1600 px, kualitas 85), jadi tidak hilang walau foto asli di galeri dihapus. Dihapus otomatis saat kegiatan dihapus, saat foto dibuang dari form, atau saat form ditutup tanpa simpan. Disimpan di JSON kegiatan (`foto`: daftar path).
 - Batasan: cadangan teks (bagikan/pulihkan tempel) hanya memuat data kegiatan, BUKAN file fotonya; di HP baru fotonya tampil sebagai ikon rusak. Android Auto Backup ikut membawa folder aplikasi (batas 25 MB).
+
+## v1.0.43+44: notifikasi adzan, format 12 jam, elongasi mar'i, ghurub sampai detik (13 Des 2026)
+1. **Notifikasi adzan tidak berbunyi** -- penyebab yang ditemukan:
+   - selalu dijadwalkan mode "exact"; di Android 14 izin SCHEDULE_EXACT_ALARM default DITOLAK untuk instalasi baru, sehingga `zonedSchedule` gagal (exception) dan TIDAK ADA notifikasi yang terjadwal;
+   - hanya hari ini yang dijadwalkan; besoknya kosong bila aplikasi tidak dibuka;
+   - mengaktifkan notifikasi di pengaturan tidak langsung menjadwalkan apa pun.
+   Perbaikan: `jadwalkanBeberapaHari` (7 hari x 5 waktu, id 100-169) dipanggil setiap Beranda menghitung lokasi, saat notifikasi diaktifkan, dan saat volume diubah; mode exact hanya bila diizinkan, selain itu inexact (tetap muncul); manifest menambah USE_EXACT_ALARM (otomatis diizinkan Android 13+); `aktifkan()` juga meminta izin "Alarm & pengingat"; layar Notifikasi Adzan punya tombol **Uji notifikasi** (langsung + terjadwal 1 menit) dan peringatan bila izin alarm tepat belum aktif. Isi notifikasi menyebut jam & lokasi.
+2. **Format 12 jam**: jam WIB 12 jam kini memakai label yang sama dengan Istiwa' (Pagi/Siang/Sore/Malam, bukan AM/PM); jam di kartu waktu shalat Beranda juga ikut format 12/24 jam.
+3. **Elongasi kartu atas Hisab Awal Bulan** kini Elongasi Mar'i (sama dengan kartu Keadaan Hilal), dengan keterangan kecil nilai hakiki. Kriteria MABIMS masih memakai elongasi hakiki (geosentrik) -- menunggu keputusan alfin.
+4. **Ghurub sampai detik**: Meeus, Meeus presisi tinggi, dan HijriService dulu membulatkan pencarian ghurub ke menit (tinggi hilal bisa meleset ~0,1 derajat). Kini sampai milidetik.
+   Perbandingan Thulus Syamsi Rajab 1448 (ijtimak 3:16:58 WIB, ghurub 17:56:15, hakiki 05°54'00", mar'i 05°05'24", elongasi 07°00'28"), Lirboyo: As-Syahru ghurub 17:56:08, hakiki 05°57'23", elongasi 07°01'59"; Ephemeris 17:56:10, 05°50'53", 06°55'51". Ijtimak aplikasi 03:24:23 WIB (Meeus/ELP, cocok data astronomi), Thulus 7 menit lebih awal. Selisih terbesar ada di tinggi MAR'I karena definisi koreksinya berbeda (As-Syahru: hakiki - paralaks + semidiameter + refraksi + kerendahan ufuk = ~05°38'; Tashil: hakiki - paralaks - semidiameter = ~04°41'; Thulus 05°05'). Menunggu rumus mar'i Thulus Syamsi dari alfin.
+
+## v1.0.44+45: tinggi mar'i Tashil sesuai kitab hlm. 90 (13 Des 2026)
+- Rujukan: foto Tashilul Amtsilah hlm. 90 (kiriman alfin). i = H - (0°16' : 0.2752) cos H - 0°16'; **Hm (irtifa' al-hilal al-mar'i) = i + 0.0167 : tan(i + 7.31 : (i + 4.4)) + 0.0293 x akar(tinggi tempat)**; muksu O = Hm : 15; elongasi = cos^-1(sin D sin S + cos D cos S cos(R - T)) (hakiki).
+- Dulu yang ditampilkan sebagai "Tinggi Mar'i" Tashil baru nilai i (tanpa refraksi & kerendahan ufuk), ~0,4° terlalu rendah. Sekarang Tinggi Mar'i = Hm (muksu tetap Hm : 15 seperti sebelumnya). Konstanta paralaks tetap 0.272481 (Excel v4_41; kitab 0.2752, beda < 1').
+- Hasil Lirboyo (-7.8166, 111.9936, 70 m), akhir Rajab 1448: hakiki 5°55'27" / mar'i 5°06'11" / elongasi 7°01'18"; Thulus Syamsi: 5°54'00" / 5°05'24" / 7°00'28" (selisih < 1,5').
+- Dampak: tinggi mar'i Tashil naik ~0,4° di semua tempat (Hisab Awal Bulan, Tabel Ijtimak, kartu Tashil di Kalender), sehingga kasus perbatasan kriteria Tashil bisa berubah.
+
+## v1.0.45+46: kriteria MABIMS & tulisan Beta (13 Des 2026)
+- Keputusan alfin: kriteria mengikuti praktik Kemenag RI & BRIN -> MABIMS 2021 dicek dengan tinggi hilal mar'i >= 3° dan elongasi HAKIKI (geosentrik) >= 6,4° (tidak berubah). Kartu atas Hisab menampilkan elongasi mar'i dengan keterangan nilai hakiki.
+- Tulisan "Beta • Aplikasi masih tahap uji coba" di bawah "Lajnah Falakiyah" pada footer semua layar (WatermarkFooter) dan layar Kompas Kiblat.

@@ -315,6 +315,8 @@ class _CompassFullscreenScreenState extends State<CompassFullscreenScreen> {
                     "Lajnah Falakiyah",
                     style: TextStyle(color: AppColors.goldLight, fontSize: 11, fontStyle: FontStyle.italic),
                   ),
+                  const Text('Beta \u2022 Aplikasi masih tahap uji coba',
+                      style: TextStyle(color: Colors.white38, fontSize: 10)),
                 ],
               ),
             );

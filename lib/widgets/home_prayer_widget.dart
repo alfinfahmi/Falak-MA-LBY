@@ -1,3 +1,4 @@
+import '../services/tema_service.dart';
 import '../services/home_widget_sync_service.dart';
 import '../services/lokasi_cache_service.dart';
 import '../services/gps_helper.dart';
@@ -223,7 +224,9 @@ class _HomePrayerWidgetState extends State<HomePrayerWidget> with WidgetsBinding
 
     // Perbarui jadwal notifikasi adzan (no-op kalau fitur belum diaktifkan
     // pengguna -- lihat AdzanNotificationService.jadwalkanUntukHariIni).
-    await AdzanNotificationService.instance.jadwalkanUntukHariIni(hasil);
+    try {
+      await AdzanNotificationService.instance.jadwalkanBeberapaHari(lokasi);
+    } catch (_) {}
   }
 
   /// Cari waktu shalat BERIKUTNYA (belum lewat) dari daftar hari ini; kalau
@@ -337,7 +340,10 @@ class _HomePrayerWidgetState extends State<HomePrayerWidget> with WidgetsBinding
         if (_waktuShalat == null || _lokasi == null) return const SizedBox.shrink();
         final berikutnya = _cariBerikutnya(_waktuShalat!);
         final sisaWaktu = berikutnya.waktuDaerah.difference(DateTime.now());
-        String fmt(DateTime dt) => '${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}';
+        // Ikut pengaturan 12/24 jam Beranda (13 Des 2026).
+        String fmt(DateTime dt) => TemaService.instance.format24Jam.value
+            ? '${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}'
+            : '${dt.hour % 12 == 0 ? 12 : dt.hour % 12}:${dt.minute.toString().padLeft(2, '0')} ${labelPeriodeJam(dt.hour, dt.minute)}';
 
         return InkWell(
           onTap: _bukaJadwalLengkap,
@@ -465,3 +471,12 @@ class _HomePrayerWidgetState extends State<HomePrayerWidget> with WidgetsBinding
   }
 }
 
+/// Pagi (00:00-09:59) / Siang (10:00-14:59) / Sore (15:00-18:00) / Malam,
+/// sama dengan label jam Istiwa' 12 jam di kartu jam Beranda.
+String labelPeriodeJam(int h24, int m) {
+  final t = h24 * 60 + m;
+  if (t <= 9 * 60 + 59) return 'Pagi';
+  if (t <= 14 * 60 + 59) return 'Siang';
+  if (t <= 18 * 60) return 'Sore';
+  return 'Malam';
+}

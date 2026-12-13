@@ -785,7 +785,10 @@ class _HisabAwalBulanScreenState extends State<HisabAwalBulanScreen> with Single
             children: [
               _pilKesimpulan('Tinggi Mar\'i', '${hasil.tinggiHilalMari.toStringAsFixed(2)}\u00b0'),
               const SizedBox(width: 8),
-              _pilKesimpulan('Elongasi', '${hasil.elongasi.toStringAsFixed(2)}\u00b0'),
+              // Elongasi Mar'i, sama dengan kartu Keadaan Hilal di bawah
+              // (permintaan alfin 13 Des 2026); hakiki tetap disebut kecil.
+              _pilKesimpulan("Elongasi Mar'i", '${hasil.elongasiMari.toStringAsFixed(2)}\u00b0',
+                  catatan: 'hakiki ${hasil.elongasi.toStringAsFixed(2)}\u00b0'),
             ],
           ),
         ],
@@ -844,7 +847,7 @@ class _HisabAwalBulanScreenState extends State<HisabAwalBulanScreen> with Single
     );
   }
 
-  Widget _pilKesimpulan(String label, String nilai) {
+  Widget _pilKesimpulan(String label, String nilai, {String? catatan}) {
     return Expanded(
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
@@ -854,6 +857,7 @@ class _HisabAwalBulanScreenState extends State<HisabAwalBulanScreen> with Single
           children: [
             Text(label, style: const TextStyle(color: Colors.white70, fontSize: 10)),
             Text(nilai, style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold)),
+            if (catatan != null) Text(catatan, style: const TextStyle(color: Colors.white60, fontSize: 9.5)),
           ],
         ),
       ),

@@ -196,6 +196,11 @@ jobs:
                       izin += f'    <uses-permission android:name="android.permission.{nama}" />\n'
               if izin:
                   text = re.sub(r'(<manifest[^>]*>)', r'\1\n' + izin, text, count=1)
+              # Android 13+: USE_EXACT_ALARM otomatis diizinkan (SCHEDULE_EXACT_ALARM
+              # di Android 14 default DITOLAK untuk instalasi baru -> dulu notifikasi
+              # adzan gagal dijadwalkan). 13 Des 2026.
+              if "android.permission.USE_EXACT_ALARM" not in text:
+                  text = re.sub(r'(<manifest[^>]*>)', r'\1\n    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />', text, count=1)
               if "ScheduledNotificationReceiver" not in text:
                   receiver = (
                       '        <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />\n'

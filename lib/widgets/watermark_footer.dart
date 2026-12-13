@@ -11,14 +11,25 @@ class WatermarkFooter extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Center(
-        child: Text(
-          "Lajnah Falakiyah",
-          style: TextStyle(
-            fontSize: 11,
-            fontStyle: FontStyle.italic,
-            color: isDark ? AppColors.goldLight.withOpacity(0.7) : AppColors.emerald.withOpacity(0.6),
-            letterSpacing: 0.3,
-          ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              "Lajnah Falakiyah",
+              style: TextStyle(
+                fontSize: 11,
+                fontStyle: FontStyle.italic,
+                color: isDark ? AppColors.goldLight.withOpacity(0.7) : AppColors.emerald.withOpacity(0.6),
+                letterSpacing: 0.3,
+              ),
+            ),
+            // Permintaan alfin 13 Des 2026: keterangan uji coba paling bawah.
+            const SizedBox(height: 2),
+            Text(
+              'Beta \u2022 Aplikasi masih tahap uji coba',
+              style: TextStyle(fontSize: 10, color: isDark ? Colors.white38 : Colors.black38),
+            ),
+          ],
         ),
       ),
     );

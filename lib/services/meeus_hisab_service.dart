@@ -108,7 +108,7 @@ class MeeusHisabService {
     for (int i = 0; i < 30; i++) {
       final mid = (lo + hi) / 2;
       final dtLokal = DateTime(tanggalLokal.year, tanggalLokal.month, tanggalLokal.day)
-          .add(Duration(minutes: (mid * 60).round()));
+          .add(Duration(milliseconds: (mid * 3600000).round()));
       final dtUtc = dtLokal.subtract(Duration(hours: utcOffset));
       final jd = _julianDay(dtUtc);
       final (decl, ra) = _sunEquatorial(jd);
@@ -118,7 +118,9 @@ class MeeusHisabService {
     }
     final jam = (lo + hi) / 2;
     final dtLokal = DateTime(tanggalLokal.year, tanggalLokal.month, tanggalLokal.day)
-        .add(Duration(minutes: (jam * 60).round()));
+        // Sampai detik (dulu dibulatkan ke menit -> ghurub & tinggi hilal
+        // Meeus bisa meleset hingga 30 detik / ~0,1 derajat; 13 Des 2026).
+        .add(Duration(milliseconds: (jam * 3600000).round()));
     return dtLokal.subtract(Duration(hours: utcOffset));
   }
 

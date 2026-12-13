@@ -3,7 +3,10 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:timezone/timezone.dart' as tz;
 import 'package:timezone/data/latest.dart' as tz_data;
+import '../models/kecamatan_model.dart';
 import '../services/hisab_service.dart';
+import 'lokasi_cache_service.dart';
+import 'prayer_settings_service.dart';
 
 /// Pilihan "volume" notifikasi adzan.
 ///
@@ -86,6 +89,10 @@ class AdzanNotificationService {
 
     final androidPlugin = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
     final granted = await androidPlugin?.requestNotificationsPermission() ?? true;
+    // Alarm tepat waktu (Android 12+): tanpa ini notifikasi bisa telat.
+    if (androidPlugin != null && !(await androidPlugin.canScheduleExactNotifications() ?? true)) {
+      await androidPlugin.requestExactAlarmsPermission();
+    }
 
     final iosPlugin = _plugin.resolvePlatformSpecificImplementation<IOSFlutterLocalNotificationsPlugin>();
     final grantedIos = await iosPlugin?.requestPermissions(alert: true, badge: true, sound: true) ?? true;
@@ -93,6 +100,7 @@ class AdzanNotificationService {
     if (granted && grantedIos) {
       final box = await _box();
       await box.put(_keyAktif, true);
+      await jadwalkanUlang();
       return true;
     }
     return false;
@@ -116,6 +124,142 @@ class AdzanNotificationService {
         await _plugin.cancel(100 + i);
       }
     }
+  }
+
+  /// Lokasi terakhir yang dipakai menjadwalkan (untuk jadwal ulang saat
+  /// pengaturan diubah tanpa menunggu Beranda dihitung ulang).
+  KecamatanModel? _lokasiTerakhir;
+
+  /// Izin alarm tepat waktu (Android 12+). Bila belum ada, notifikasi tetap
+  /// dijadwalkan tetapi bisa terlambat beberapa menit.
+  Future<bool> bolehAlarmTepat() async {
+    if (kIsWeb) return false;
+    await initialize();
+    final android = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+    return await android?.canScheduleExactNotifications() ?? true;
+  }
+
+  /// Notifikasi uji: langsung muncul sekarang, dan satu lagi 1 menit lagi
+  /// lewat jadwal (menguji jalur yang sama dengan adzan).
+  Future<String> uji() async {
+    if (kIsWeb) return 'Tidak tersedia di web.';
+    await initialize();
+    final detail = await _detail();
+    await _plugin.show(99, 'Uji notifikasi adzan', 'Notifikasi langsung berhasil tampil.', detail);
+    final tepat = await bolehAlarmTepat();
+    try {
+      await _plugin.zonedSchedule(
+        98,
+        'Uji notifikasi adzan (terjadwal)',
+        'Notifikasi terjadwal 1 menit berhasil.',
+        tz.TZDateTime.now(tz.local).add(const Duration(minutes: 1)),
+        detail,
+        androidScheduleMode: tepat ? AndroidScheduleMode.exactAllowWhileIdle : AndroidScheduleMode.inexactAllowWhileIdle,
+        uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
+      );
+    } catch (e) {
+      return 'Notifikasi langsung dikirim, tetapi penjadwalan gagal: $e';
+    }
+    return tepat
+        ? 'Notifikasi uji dikirim. Satu notifikasi lagi akan muncul 1 menit lagi.'
+        : 'Notifikasi uji dikirim. Notifikasi terjadwal akan muncul sekitar 1 menit lagi '
+            '(izin "Alarm & pengingat" belum aktif, jadi bisa terlambat).';
+  }
+
+  Future<NotificationDetails> _detail() async {
+    final volume = await getVolume();
+    return NotificationDetails(
+      android: AndroidNotificationDetails(
+        'adzan_channel_${volume.name}',
+        'Notifikasi Adzan (${volume == VolumeAdzan.keras ? 'Keras' : 'Normal'})',
+        channelDescription: 'Notifikasi pengingat waktu shalat',
+        importance: Importance.max,
+        priority: Priority.high,
+        playSound: true,
+        enableVibration: true,
+        audioAttributesUsage:
+            volume == VolumeAdzan.keras ? AudioAttributesUsage.alarm : AudioAttributesUsage.notification,
+        category: AndroidNotificationCategory.alarm,
+        visibility: NotificationVisibility.public,
+      ),
+      iOS: const DarwinNotificationDetails(presentAlert: true, presentBadge: true, presentSound: true),
+    );
+  }
+
+  /// Jadwalkan notifikasi 5 waktu shalat untuk [jumlahHari] hari ke depan
+  /// (10 Des 2026: laporan alfin "notifikasi adzan tidak berfungsi").
+  ///
+  /// Perbaikan dibanding versi lama:
+  /// - dulu hanya HARI INI; bila aplikasi tidak dibuka besoknya, tidak ada
+  ///   notifikasi. Sekarang 7 hari ke depan (35 notifikasi), dan dijadwalkan
+  ///   ulang setiap Beranda dihitung / pengaturan diubah;
+  /// - dulu selalu mode "exact": di Android 12+ tanpa izin Alarm tepat
+  ///   waktu, penjadwalan GAGAL total (exception). Sekarang memakai mode
+  ///   tepat bila diizinkan, selain itu mode tidak-tepat (tetap muncul).
+  Future<void> jadwalkanBeberapaHari(KecamatanModel lokasi, {int jumlahHari = 7}) async {
+    if (kIsWeb) return;
+    _lokasiTerakhir = lokasi;
+    if (lokasi.utcOffset == null) return;
+    if (!await isAktif()) return;
+    await initialize();
+    await _batalkanAdzan();
+
+    final pengaturan = PrayerSettingsService();
+    final ihtiyath = await pengaturan.getIhtiyath();
+    final sudutIsya = await pengaturan.getSudutIsya();
+    final sudutSubuh = await pengaturan.getSudutSubuh();
+    final detail = await _detail();
+    final tepat = await bolehAlarmTepat();
+    final now = DateTime.now();
+    final hariIni = DateTime(now.year, now.month, now.day);
+
+    for (var d = 0; d < jumlahHari; d++) {
+      final entries = HisabService.hitung(
+        tanggal: hariIni.add(Duration(days: d)),
+        lat: lokasi.lat,
+        lng: lokasi.lng,
+        elevasiM: (lokasi.elevasiM ?? 0).toDouble(),
+        utcOffset: lokasi.utcOffset!,
+        sudutIsya: sudutIsya,
+        sudutSubuh: sudutSubuh,
+        ihtiyathMenit: ihtiyath,
+      );
+      for (final entry in entries) {
+        final iw = _namaWaktu.indexOf(entry.nama);
+        if (iw < 0) continue;
+        // Waktu daerah lokasi -> instan UTC (tidak bergantung zona HP).
+        final utc = DateTime.utc(entry.waktuDaerah.year, entry.waktuDaerah.month, entry.waktuDaerah.day,
+                entry.waktuDaerah.hour, entry.waktuDaerah.minute, entry.waktuDaerah.second)
+            .subtract(Duration(hours: lokasi.utcOffset!));
+        if (!utc.isAfter(now.toUtc())) continue;
+        final id = 100 + d * 10 + iw; // 100..169, tetap di bawah id kegiatan
+        try {
+          await _plugin.zonedSchedule(
+            id,
+            'Waktu ${entry.nama}',
+            'Telah masuk waktu shalat ${entry.nama} '
+                '(${_dua(entry.waktuDaerah.hour)}:${_dua(entry.waktuDaerah.minute)} ${lokasi.zonaWaktu ?? ''}) '
+                'untuk ${lokasi.kecamatan}.',
+            tz.TZDateTime.from(utc, tz.local),
+            detail,
+            androidScheduleMode:
+                tepat ? AndroidScheduleMode.exactAllowWhileIdle : AndroidScheduleMode.inexactAllowWhileIdle,
+            uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
+          );
+        } catch (_) {
+          // Satu jadwal gagal tidak boleh menggagalkan semuanya.
+        }
+      }
+    }
+  }
+
+  static String _dua(int n) => n.toString().padLeft(2, '0');
+
+  /// Jadwal ulang memakai lokasi terakhir (mis. setelah volume diubah atau
+  /// notifikasi baru diaktifkan).
+  Future<void> jadwalkanUlang() async {
+    final l = _lokasiTerakhir ?? LokasiCacheService.instance.lokasiBeranda.value;
+    if (l != null) await jadwalkanBeberapaHari(l);
   }
 
   /// Menjadwalkan ulang notifikasi 5 waktu shalat fardhu untuk HARI INI.

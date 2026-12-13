@@ -16,6 +16,7 @@ class _AdzanSettingsScreenState extends State<AdzanSettingsScreen> {
   bool _aktif = false;
   VolumeAdzan _volume = VolumeAdzan.normal;
   bool _loading = true;
+  bool? _alarmTepat;
 
   @override
   void initState() {
@@ -26,7 +27,10 @@ class _AdzanSettingsScreenState extends State<AdzanSettingsScreen> {
   Future<void> _muat() async {
     final aktif = await _service.isAktif();
     final volume = await _service.getVolume();
+    final tepat = kIsWeb ? null : await _service.bolehAlarmTepat();
+    if (!mounted) return;
     setState(() {
+      _alarmTepat = tepat;
       _aktif = aktif;
       _volume = volume;
       _loading = false;
@@ -61,6 +65,7 @@ class _AdzanSettingsScreenState extends State<AdzanSettingsScreen> {
   Future<void> _ubahVolume(VolumeAdzan v) async {
     await _service.setVolume(v);
     setState(() => _volume = v);
+    await _service.jadwalkanUlang();
   }
 
   @override
@@ -115,6 +120,30 @@ class _AdzanSettingsScreenState extends State<AdzanSettingsScreen> {
                     ),
                   ),
                 ),
+                if (!kIsWeb && _aktif) ...[
+                  const Divider(height: 32),
+                  if (_alarmTepat == false)
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.warning_amber_rounded, color: Colors.orange),
+                      title: const Text('Izin "Alarm & pengingat" belum aktif'),
+                      subtitle: const Text('Notifikasi tetap muncul tetapi bisa terlambat. Ketuk untuk mengizinkan.'),
+                      onTap: () async {
+                        await _service.aktifkan();
+                        await _muat();
+                      },
+                    ),
+                  OutlinedButton.icon(
+                    icon: const Icon(Icons.notifications_active_outlined),
+                    label: const Text('Uji notifikasi'),
+                    onPressed: () async {
+                      final pesan = await _service.uji();
+                      if (mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(pesan)));
+                      }
+                    },
+                  ),
+                ],
                 const Divider(height: 32),
                 Container(
                   padding: const EdgeInsets.all(12),
@@ -123,9 +152,11 @@ class _AdzanSettingsScreenState extends State<AdzanSettingsScreen> {
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Text(
-                    'Catatan: jadwal notifikasi diperbarui otomatis setiap kali aplikasi dibuka. '
-                    'Kalau aplikasi tidak dibuka sama sekali dalam satu hari, notifikasi hari itu '
-                    'tidak akan muncul. Suara memakai nada notifikasi standar perangkat.',
+                    'Catatan: notifikasi dijadwalkan untuk 7 hari ke depan dan diperbarui setiap kali '
+                    'aplikasi dibuka, jadi tetap berbunyi walau aplikasi tidak dibuka beberapa hari. '
+                    'Bila tidak muncul, pastikan notifikasi aplikasi diizinkan dan mode hemat baterai '
+                    'tidak membatasi AFLAK (Setelan > Baterai > Tanpa batasan). '
+                    'Suara memakai nada notifikasi standar perangkat.',
                     style: TextStyle(color: Colors.grey.shade600, fontSize: 11.5, height: 1.4),
                   ),
                 ),

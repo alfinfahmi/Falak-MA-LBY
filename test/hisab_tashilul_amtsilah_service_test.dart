@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:io';
 import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
@@ -103,7 +104,11 @@ void main() {
         lintang: lintang, bujurLokasi: bujurLokasi, zonaWaktuJam: zonaWaktu, elevasiMeter: elevasi,
       );
       expect(hasil.tinggiHilalHakiki, closeTo(13.2412, 0.01));
-      expect(hasil.tinggiHilalMari, closeTo(12.0314, 0.01));
+      // Tinggi mar'i = Hm kitab hlm. 90: i (12,0314 = Excel CD23) + refraksi
+      // + 0,0293 x akar(tinggi tempat).
+      const i = 12.0314;
+      final hm = i + 0.0167 / math.tan((i + 7.31 / (i + 4.4)) * math.pi / 180) + 0.0293 * math.sqrt(elevasi);
+      expect(hasil.tinggiHilalMari, closeTo(hm, 0.01));
       expect(hasil.elongasi, closeTo(14.4892, 0.01));
       expect(hasil.deklinasiMatahari, closeTo(21.4936, 0.001));
     });
