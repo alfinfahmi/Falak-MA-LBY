@@ -25,6 +25,20 @@ class AdzanNotificationService {
   static const _boxName = 'adzan_settings';
   static const _keyAktif = 'aktif';
   static const _keyVolume = 'volume';
+  static const _keySuara = 'suara';
+  static const _keySuaraSubuh = 'suara_subuh';
+
+  /// Suara adzan bawaan aplikasi (res/raw/adzan_N.mp3, kiriman alfin
+  /// 14 Des 2026). Indeks 0 = nada notifikasi bawaan HP.
+  static const daftarSuara = <String>[
+    'Nada bawaan HP',
+    'Adzan 1 (3:16)',
+    'Adzan 2 (2:37)',
+    'Adzan 3 (2:17)',
+    'Adzan 4 (3:57)',
+    'Adzan 5 (0:25, pendek)',
+    'Adzan 6 (4:16)',
+  ];
 
   final _plugin = FlutterLocalNotificationsPlugin();
   bool _initialized = false;
@@ -50,6 +64,27 @@ class AdzanNotificationService {
   Future<void> setVolume(VolumeAdzan v) async {
     final box = await _box();
     await box.put(_keyVolume, v.index);
+  }
+
+  Future<int> getSuara({bool subuh = false}) async {
+    final box = await _box();
+    final umum = box.get(_keySuara, defaultValue: 1) as int;
+    final v = subuh ? box.get(_keySuaraSubuh, defaultValue: umum) as int : umum;
+    return (v >= 0 && v < daftarSuara.length) ? v : 1;
+  }
+
+  Future<void> setSuara(int i, {bool subuh = false}) async {
+    final box = await _box();
+    await box.put(subuh ? _keySuaraSubuh : _keySuara, i);
+  }
+
+  /// Putar contoh suara lewat notifikasi langsung (geser notifikasi untuk
+  /// menghentikan suara).
+  Future<void> dengarkan(int suara) async {
+    if (kIsWeb) return;
+    await initialize();
+    await _plugin.show(97, 'Contoh suara adzan', '${daftarSuara[suara]} -- geser notifikasi ini untuk menghentikan.',
+        _detailUntuk(suara, await getVolume()));
   }
 
   /// Inisialisasi plugin. Dipanggil sekali saat aplikasi mulai -- TIDAK
@@ -166,24 +201,41 @@ class AdzanNotificationService {
             '(izin "Alarm & pengingat" belum aktif, jadi bisa terlambat).';
   }
 
-  Future<NotificationDetails> _detail() async {
-    final volume = await getVolume();
+  Future<NotificationDetails> _detail({bool subuh = false}) async =>
+      _detailUntuk(await getSuara(subuh: subuh), await getVolume());
+
+  /// Saluran (channel) Android dibedakan per suara & volume, karena suara
+  /// sebuah channel tidak bisa diubah setelah dibuat. Suara notifikasi
+  /// diputar sampai habis (atau sampai notifikasi digeser/diketuk).
+  NotificationDetails _detailUntuk(int suara, VolumeAdzan volume) {
+    final keras = volume == VolumeAdzan.keras;
     return NotificationDetails(
       android: AndroidNotificationDetails(
-        'adzan_channel_${volume.name}',
-        'Notifikasi Adzan (${volume == VolumeAdzan.keras ? 'Keras' : 'Normal'})',
+        'adzan_s${suara}_${volume.name}',
+        'Adzan: ${daftarSuara[suara]} (${keras ? 'Keras' : 'Normal'})',
         channelDescription: 'Notifikasi pengingat waktu shalat',
         importance: Importance.max,
         priority: Priority.high,
         playSound: true,
+        sound: suara > 0 ? RawResourceAndroidNotificationSound('adzan_$suara') : null,
         enableVibration: true,
-        audioAttributesUsage:
-            volume == VolumeAdzan.keras ? AudioAttributesUsage.alarm : AudioAttributesUsage.notification,
+        audioAttributesUsage: keras ? AudioAttributesUsage.alarm : AudioAttributesUsage.notification,
         category: AndroidNotificationCategory.alarm,
         visibility: NotificationVisibility.public,
       ),
       iOS: const DarwinNotificationDetails(presentAlert: true, presentBadge: true, presentSound: true),
     );
+  }
+
+  /// Hapus channel lama (sebelum ada pilihan suara) agar tidak menumpuk
+  /// di pengaturan notifikasi HP.
+  Future<void> _hapusChannelLama() async {
+    final android = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+    for (final id in ['adzan_channel_normal', 'adzan_channel_keras']) {
+      try {
+        await android?.deleteNotificationChannel(id);
+      } catch (_) {}
+    }
   }
 
   /// Jadwalkan notifikasi 5 waktu shalat untuk [jumlahHari] hari ke depan
@@ -208,7 +260,9 @@ class AdzanNotificationService {
     final ihtiyath = await pengaturan.getIhtiyath();
     final sudutIsya = await pengaturan.getSudutIsya();
     final sudutSubuh = await pengaturan.getSudutSubuh();
+    await _hapusChannelLama();
     final detail = await _detail();
+    final detailSubuh = await _detail(subuh: true);
     final tepat = await bolehAlarmTepat();
     final now = DateTime.now();
     final hariIni = DateTime(now.year, now.month, now.day);
@@ -241,7 +295,7 @@ class AdzanNotificationService {
                 '(${_dua(entry.waktuDaerah.hour)}:${_dua(entry.waktuDaerah.minute)} ${lokasi.zonaWaktu ?? ''}) '
                 'untuk ${lokasi.kecamatan}.',
             tz.TZDateTime.from(utc, tz.local),
-            detail,
+            iw == 0 ? detailSubuh : detail,
             androidScheduleMode:
                 tepat ? AndroidScheduleMode.exactAllowWhileIdle : AndroidScheduleMode.inexactAllowWhileIdle,
             uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,

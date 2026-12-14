@@ -17,6 +17,8 @@ class _AdzanSettingsScreenState extends State<AdzanSettingsScreen> {
   VolumeAdzan _volume = VolumeAdzan.normal;
   bool _loading = true;
   bool? _alarmTepat;
+  int _suara = 1;
+  int _suaraSubuh = 1;
 
   @override
   void initState() {
@@ -28,8 +30,12 @@ class _AdzanSettingsScreenState extends State<AdzanSettingsScreen> {
     final aktif = await _service.isAktif();
     final volume = await _service.getVolume();
     final tepat = kIsWeb ? null : await _service.bolehAlarmTepat();
+    final suara = await _service.getSuara();
+    final suaraSubuh = await _service.getSuara(subuh: true);
     if (!mounted) return;
     setState(() {
+      _suara = suara;
+      _suaraSubuh = suaraSubuh;
       _alarmTepat = tepat;
       _aktif = aktif;
       _volume = volume;
@@ -66,6 +72,36 @@ class _AdzanSettingsScreenState extends State<AdzanSettingsScreen> {
     await _service.setVolume(v);
     setState(() => _volume = v);
     await _service.jadwalkanUlang();
+  }
+
+  Future<void> _ubahSuara(int i, {bool subuh = false}) async {
+    await _service.setSuara(i, subuh: subuh);
+    setState(() => subuh ? _suaraSubuh = i : _suara = i);
+    await _service.jadwalkanUlang();
+  }
+
+  Widget _pilihSuara(String judul, int nilai, {bool subuh = false}) {
+    return Row(
+      children: [
+        Expanded(
+          child: DropdownButtonFormField<int>(
+            value: nilai,
+            isExpanded: true,
+            decoration: InputDecoration(labelText: judul, border: const OutlineInputBorder(), isDense: true),
+            items: [
+              for (var i = 0; i < AdzanNotificationService.daftarSuara.length; i++)
+                DropdownMenuItem(value: i, child: Text(AdzanNotificationService.daftarSuara[i])),
+            ],
+            onChanged: (v) => _ubahSuara(v!, subuh: subuh),
+          ),
+        ),
+        IconButton(
+          tooltip: 'Dengarkan',
+          icon: const Icon(Icons.play_circle_outline),
+          onPressed: kIsWeb ? null : () => _service.dengarkan(nilai),
+        ),
+      ],
+    );
   }
 
   @override
@@ -116,6 +152,18 @@ class _AdzanSettingsScreenState extends State<AdzanSettingsScreen> {
                           activeColor: AppColors.emerald,
                           onChanged: (v) => _ubahVolume(v!),
                         ),
+                        const SizedBox(height: 16),
+                        const Text('Suara Adzan', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Adzan diputar penuh. Geser atau ketuk notifikasi untuk menghentikan. '
+                          'Tombol ▶ memutar contoh lewat notifikasi.',
+                          style: TextStyle(color: Colors.grey.shade600, fontSize: 12.5),
+                        ),
+                        const SizedBox(height: 12),
+                        _pilihSuara('Dzuhur, Ashar, Maghrib, Isya', _suara),
+                        const SizedBox(height: 12),
+                        _pilihSuara('Subuh', _suaraSubuh, subuh: true),
                       ],
                     ),
                   ),
@@ -156,7 +204,7 @@ class _AdzanSettingsScreenState extends State<AdzanSettingsScreen> {
                     'aplikasi dibuka, jadi tetap berbunyi walau aplikasi tidak dibuka beberapa hari. '
                     'Bila tidak muncul, pastikan notifikasi aplikasi diizinkan dan mode hemat baterai '
                     'tidak membatasi AFLAK (Setelan > Baterai > Tanpa batasan). '
-                    'Suara memakai nada notifikasi standar perangkat.',
+                    'Di iPhone suara adzan memakai nada notifikasi standar.',
                     style: TextStyle(color: Colors.grey.shade600, fontSize: 11.5, height: 1.4),
                   ),
                 ),
