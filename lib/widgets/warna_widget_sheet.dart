@@ -39,19 +39,21 @@ Future<void> tampilkanWarnaWidgetSheet(BuildContext context) async {
   final tanggal = kIsWeb
       ? 'keduanya'
       : await HomeWidgetSyncService.instance.tanggalWidgetJam();
+  final latar = await HomeWidgetSyncService.instance.latarWidget();
   if (!context.mounted) return;
   await showModalBottomSheet<void>(
     context: context,
     showDragHandle: true,
     isScrollControlled: true,
-    builder: (_) => _WarnaWidgetSheet(awal: awal, tanggal: tanggal),
+    builder: (_) => _WarnaWidgetSheet(awal: awal, tanggal: tanggal, latar: latar),
   );
 }
 
 class _WarnaWidgetSheet extends StatefulWidget {
   final String awal;
   final String tanggal;
-  const _WarnaWidgetSheet({required this.awal, required this.tanggal});
+  final (String, int) latar;
+  const _WarnaWidgetSheet({required this.awal, required this.tanggal, required this.latar});
 
   @override
   State<_WarnaWidgetSheet> createState() => _WarnaWidgetSheetState();
@@ -60,6 +62,11 @@ class _WarnaWidgetSheet extends StatefulWidget {
 class _WarnaWidgetSheetState extends State<_WarnaWidgetSheet> {
   late String _pilih = widget.awal.toUpperCase();
   late String _tanggal = widget.tanggal;
+  late String _latar = widget.latar.$1;
+  late int _opak = widget.latar.$2;
+
+  Future<void> _simpanLatar() =>
+      HomeWidgetSyncService.instance.simpanLatarWidget(_latar, _opak);
 
   Future<void> _setTanggal(String mode) async {
     setState(() => _tanggal = mode);
@@ -142,10 +149,20 @@ class _WarnaWidgetSheetState extends State<_WarnaWidgetSheet> {
               ),
               if (!kIsWeb) ...[
                 const Divider(height: 32),
-                Text('Warna Widget Jam', style: AppTypography.headlineMd()),
+                Text('Bawaan Widget', style: AppTypography.headlineMd()),
                 const SizedBox(height: 4),
                 Text(
-                  "Berlaku untuk widget transparan \"Jam WIB & Istiwa'\" dan \"Jam Istiwa'\" di layar utama HP.",
+                  'Pengaturan di bawah menjadi bawaan semua widget. Tiap widget juga bisa diatur sendiri '
+                  '(latar, transparansi, warna teks, tampilan jam) saat dipasang, atau di Android 12 ke atas '
+                  'dengan menekan lama widget lalu pilih Atur/Edit.',
+                  style: AppTypography.bodyMd(color: Colors.grey),
+                ),
+                const SizedBox(height: 16),
+                Text('Warna Teks Widget', style: AppTypography.headlineMd()),
+                const SizedBox(height: 4),
+                Text(
+                  "Dipakai bila latar widget Gelap atau tembus pandang 50% ke atas "
+                  "(bawaan Jam dan Kalender & Hitung Mundur: transparan).",
                   style: AppTypography.bodyMd(color: Colors.grey),
                 ),
                 const SizedBox(height: 14),
@@ -224,7 +241,47 @@ class _WarnaWidgetSheetState extends State<_WarnaWidgetSheet> {
                   ],
                 ),
                 const SizedBox(height: 20),
-                Text('Tanggal di Widget Jam', style: AppTypography.headlineMd()),
+                Text('Latar Widget', style: AppTypography.headlineMd()),
+                const SizedBox(height: 4),
+                Text(
+                  'Untuk widget Waktu Shalat dan Kalender Bulan.',
+                  style: AppTypography.bodyMd(color: Colors.grey),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    for (final (kode, nama) in const [('terang', 'Terang'), ('gelap', 'Gelap')])
+                      ChoiceChip(
+                        label: Text(nama),
+                        selected: _latar == kode,
+                        onSelected: (_) {
+                          setState(() => _latar = kode);
+                          _simpanLatar();
+                        },
+                      ),
+                  ],
+                ),
+                Row(
+                  children: [
+                    const Text('Transparansi'),
+                    Expanded(
+                      child: Slider(
+                        value: (100 - _opak).toDouble(),
+                        min: 0,
+                        max: 100,
+                        divisions: 4,
+                        label: '${100 - _opak}%',
+                        onChanged: (v) => setState(() => _opak = 100 - v.round()),
+                        onChangeEnd: (_) => _simpanLatar(),
+                      ),
+                    ),
+                    SizedBox(width: 44, child: Text('${100 - _opak}%', textAlign: TextAlign.end)),
+                  ],
+                ),
+                _contohLatar(terpilih),
+                const SizedBox(height: 20),
+                Text('Tanggal di Widget Jam & Kalender', style: AppTypography.headlineMd()),
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 8,
@@ -255,6 +312,39 @@ class _WarnaWidgetSheetState extends State<_WarnaWidgetSheet> {
       default:
         return ['Selasa Pon, 8 Desember'];
     }
+  }
+
+  /// Pratinjau kecil widget berlatar di atas contoh wallpaper.
+  Widget _contohLatar(PilihanWarnaWidget terpilih) {
+    final gelap = _latar == 'gelap';
+    final teksTerang = gelap || _opak < 50;
+    final dasar = gelap ? const Color(0xFF1B1C1A) : Colors.white;
+    final utama = teksTerang ? terpilih.warna : const Color(0xFF0D5C3A);
+    final teks = teksTerang ? terpilih.warna : const Color(0xFF1B1C1A);
+    final bayang = teksTerang ? const [Shadow(color: Color(0x80000000), offset: Offset(0, 1), blurRadius: 4)] : null;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(colors: [Color(0xFF3E6E8E), Color(0xFF8E6E4E)]),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        decoration: BoxDecoration(
+          color: dasar.withValues(alpha: 0.97 * _opak / 100),
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Shalat berikutnya', style: TextStyle(fontSize: 11, color: teks.withValues(alpha: 0.7), shadows: bayang)),
+            Text('Ashar', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: utama, shadows: bayang)),
+            Text('15:02 WIB', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: teks, shadows: bayang)),
+          ],
+        ),
+      ),
+    );
   }
 
   Widget _bulat(Color c, double d) => Container(

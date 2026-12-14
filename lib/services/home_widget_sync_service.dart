@@ -25,13 +25,17 @@ class HomeWidgetSyncService {
   static final instance = HomeWidgetSyncService._();
 
   static const _namaProviderJam = 'WidgetJamProvider';
-  static const _namaProviderShalat = 'WidgetShalatProvider';
-  static const _namaProviderKalender = 'WidgetKalenderProvider';
-  // Dua widget tambahan (koreksi pengguna: pilihan widget seperti aplikasi
-  // lain -- jadwal shalat lengkap & kalender bulanan).
+  // 15 Des 2026: 7 widget digabung jadi 4 (Jam, Waktu Shalat,
+  // Kalender & Hitung Mundur, Kalender Bulan). Waktu Shalat = provider
+  // Jadwal (gabungan Waktu Shalat Berikutnya + Jadwal Shalat), Kalender &
+  // Hitung Mundur = provider Hitung (gabungan Tanggal Hari Ini), Jam =
+  // gabungan Jam WIB & Istiwa' + Jam Istiwa'.
   static const _namaProviderJadwal = 'WidgetJadwalProvider';
   static const _namaProviderKalenderBulan = 'WidgetKalenderBulanProvider';
-  static const _namaProviderIstiwa = 'WidgetIstiwaProvider';
+  static const _namaProviderHitung = 'WidgetHitungProvider';
+  static const _semuaProvider = [
+    _namaProviderJam, _namaProviderJadwal, _namaProviderHitung, _namaProviderKalenderBulan,
+  ];
 
   static const _namaBulanMasehi = [
     'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
@@ -86,9 +90,36 @@ class HomeWidgetSyncService {
     if (kIsWeb) return;
     try {
       await HomeWidget.saveWidgetData<String>('widget_jam_warna', hex);
-      await HomeWidget.updateWidget(androidName: _namaProviderJam);
-      await HomeWidget.updateWidget(androidName: _namaProviderIstiwa);
+      await _perbaruiWidgetBerlatar();
     } catch (_) {}
+  }
+
+  /// Latar widget berlatar (Waktu Shalat, Tanggal, Jadwal, Kalender Bulan):
+  /// mode 'terang'/'gelap' dan opak 0..100 (0 = transparan). 15 Des 2026.
+  Future<(String, int)> latarWidget() async {
+    if (kIsWeb) return ('terang', 100);
+    try {
+      final m = await HomeWidget.getWidgetData<String>('widget_latar', defaultValue: 'terang') ?? 'terang';
+      final o = int.tryParse(await HomeWidget.getWidgetData<String>('widget_latar_opak', defaultValue: '100') ?? '100') ?? 100;
+      return (m, o);
+    } catch (_) {
+      return ('terang', 100);
+    }
+  }
+
+  Future<void> simpanLatarWidget(String mode, int opak) async {
+    if (kIsWeb) return;
+    try {
+      await HomeWidget.saveWidgetData<String>('widget_latar', mode);
+      await HomeWidget.saveWidgetData<String>('widget_latar_opak', '$opak');
+      await _perbaruiWidgetBerlatar();
+    } catch (_) {}
+  }
+
+  Future<void> _perbaruiWidgetBerlatar() async {
+    for (final n in _semuaProvider) {
+      await HomeWidget.updateWidget(androidName: n);
+    }
   }
 
   /// Tanggal yang tampil di widget jam transparan: 'masehi', 'hijriah',
@@ -107,7 +138,7 @@ class HomeWidgetSyncService {
     try {
       await HomeWidget.saveWidgetData<String>('widget_jam_tanggal', mode);
       await HomeWidget.updateWidget(androidName: _namaProviderJam);
-      await HomeWidget.updateWidget(androidName: _namaProviderIstiwa);
+      await HomeWidget.updateWidget(androidName: _namaProviderHitung);
     } catch (_) {}
   }
 
@@ -118,7 +149,7 @@ class HomeWidgetSyncService {
     try {
       await HomeWidget.saveWidgetData<String>('widget_format_24', format24 ? '1' : '0');
       await HomeWidget.updateWidget(androidName: _namaProviderJam);
-      await HomeWidget.updateWidget(androidName: _namaProviderIstiwa);
+      await HomeWidget.updateWidget(androidName: _namaProviderHitung);
     } catch (_) {}
   }
 
@@ -143,7 +174,7 @@ class HomeWidgetSyncService {
     // equation of time, dibulatkan ke menit (format "GMT+hh:mm").
     await HomeWidget.saveWidgetData<String>('istiwa_tz', zonaIstiwa(lokasi.lng, eot));
     await HomeWidget.updateWidget(androidName: _namaProviderJam);
-    await HomeWidget.updateWidget(androidName: _namaProviderIstiwa);
+    await HomeWidget.updateWidget(androidName: _namaProviderHitung);
   }
 
   final _prayerSettings = PrayerSettingsService();
@@ -173,7 +204,7 @@ class HomeWidgetSyncService {
       await HomeWidget.saveWidgetData<String>('shalat_jam', jamStr);
       await HomeWidget.saveWidgetData<String>('shalat_lokasi_label', lokasi.kecamatan);
       await HomeWidget.saveWidgetData<String>('shalat_zona', lokasi.zonaWaktu ?? 'WIB');
-      await HomeWidget.updateWidget(androidName: _namaProviderShalat);
+      await HomeWidget.updateWidget(androidName: _namaProviderJadwal);
     } catch (_) {
       // Diamkan -- widget tetap tampilkan data lama kalau hitung gagal.
     }
@@ -198,7 +229,7 @@ class HomeWidgetSyncService {
       await HomeWidget.saveWidgetData<String>('kal_jenis', now.weekday == 7 ? 'a' : (now.weekday == 5 ? 'j' : 'n'));
       await HomeWidget.saveWidgetData<String>('kal_tanggal_hijri', '${hijri.hari} ${hijri.namaBulanH} ${hijri.tahunH} H');
       await HomeWidget.saveWidgetData<String>('kal_pasaran', pasaran);
-      await HomeWidget.updateWidget(androidName: _namaProviderKalender);
+      await HomeWidget.updateWidget(androidName: _namaProviderHitung);
     } catch (_) {
       // Diamkan -- widget tetap tampilkan data lama kalau hitung gagal.
     }

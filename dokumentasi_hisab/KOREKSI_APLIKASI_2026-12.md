@@ -382,3 +382,28 @@ Tes: 78 lulus.
 - Uji alfin di HP: tombol "Uji notifikasi" -> notifikasi langsung muncul, tetapi penjadwalan gagal: PlatformException "Missing type parameter" di FlutterLocalNotificationsPlugin.loadScheduledNotifications. Penyebab: R8 (minify build rilis) membuang generic signature yang dibutuhkan Gson TypeToken milik flutter_local_notifications. Akibatnya SEMUA notifikasi terjadwal (adzan, iqomah, pengingat kegiatan) gagal -- inilah akar "notifikasi adzan tidak bunyi".
 - Perbaikan: workflow menulis android/app/proguard-rules.pro (keepattributes Signature/*Annotation*/InnerClasses, keep com.dexterous.**, Gson TypeToken & turunannya, com.google.gson.**). Flutter Gradle plugin otomatis memakainya untuk build rilis.
 - Versi aplikasi tampil di footer semua layar dan layar Kompas: "Beta v1.0.53 (54) • Aplikasi masih tahap uji coba" (package_info_plus, VersiAplikasi).
+
+## v1.0.54+55: widget ke-7 "Kalender & Hitung Mundur Shalat" (14 Des 2026)
+- Permintaan alfin: tanggal di widget kurang besar + hitung mundur masuk/habis waktu shalat, dibuat dalam SATU widget baru (widget lama tidak diubah).
+- Tampilan (transparan, warna teks ikut pilihan palet Beranda): angka tanggal besar, di sampingnya hari + pasaran, bulan & tahun Masehi, tanggal Hijriyah; di bawahnya judul hitung mundur, angka hitung mundur besar (Chronometer, berjalan sendiri tiap detik), dan "Ashar 15:02 WIB • lokasi". Ukuran awal 4x3 sel, bisa diubah; teks ikut ukuran.
+- Aturan judul: sedang di dalam waktu shalat -> "Waktu Dzuhur habis dalam" (Subuh habis saat Terbit; Isya' habis saat Subuh); di antara Terbit dan Dzuhur -> "Dzuhur masuk dalam". Data dari harian_data (35 hari); widget dibangunkan ulang tepat di setiap pergantian waktu (AlarmManager yang sudah ada).
+- Kotlin lolos uji kompilasi; belum diuji di HP. Pratinjau: koreksi-2026-12/pratinjau_widget_kalender_hitung.png.
+
+## v1.0.55+56: pengaturan latar transparan & warna untuk semua widget (15 Des 2026)
+- Permintaan alfin: semua widget diberi pengaturan transparan dan warna.
+- Menu palet Beranda: bagian baru "Latar Widget" (Terang / Gelap + Transparansi 0-25-50-75-100%) untuk widget Waktu Shalat, Tanggal, Jadwal Shalat, Kalender Bulan. "Warna Widget Jam" jadi "Warna Teks Widget": berlaku untuk 3 widget transparan dan untuk widget berlatar bila latarnya Gelap atau tembus >= 50%. Pratinjau langsung di lembar pengaturan.
+- Android: drawable widget_bg_t25..t100 / g25..g100 / widget_bg_0; varian layout *_bayang (teks berbayang agar terbaca di wallpaper); Kotlin GayaLatar (pilih latar, layout, warna teks; aksen merah/hijau/emas versi terang di latar gelap; baris "berikutnya" di Jadwal jadi emas). Kunci: widget_latar, widget_latar_opak. Bawaan: Terang 0% (tampilan lama).
+- 3 widget jam/hitung mundur tetap transparan dengan warna palet. Kotlin lolos uji kompilasi; belum diuji di HP.
+
+## v1.0.56+57: widget dirapikan jadi 4 + pengaturan per widget (15 Des 2026)
+- alfin menyetujui semua saran perapian widget.
+- 7 widget digabung jadi 4:
+  1. **Waktu Shalat** (WidgetJadwalProvider; gabungan Waktu Shalat Berikutnya + Jadwal Shalat): shalat fardhu berikutnya + jam, hitung mundur masuk/habis waktu, tanggal Masehi/Hijriyah, dan jadwal 8 waktu dua kolom. Kalau widget dikecilkan (tinggi < 150 dp) jadwal & footer disembunyikan. Bawaan 4x3.
+  2. **Kalender & Hitung Mundur** (WidgetHitungProvider; menggantikan Tanggal Hari Ini): kalau pendek (< 140 dp) tampil tanggal saja. Bawaan transparan.
+  3. **Jam** (WidgetJamProvider; gabungan Jam WIB & Istiwa' + Jam Istiwa'): pilihan per widget WIB + Istiwa' / Istiwa' saja / WIB saja. Bawaan transparan.
+  4. **Kalender Bulan** (tetap).
+- Widget Waktu Shalat Berikutnya, Tanggal Hari Ini dan Jam Istiwa' (provider Shalat, Kalender, Istiwa) dihapus: kalau sudah terpasang di layar HP, widget itu akan hilang/rusak setelah update dan perlu dipasang ulang dari pilihan baru.
+- Pengaturan per widget (WidgetAturActivity): muncul saat widget dipasang; Android 12+ juga lewat tekan lama widget -> Atur/Edit. Isi: latar Terang/Gelap, transparansi 0-100% (langkah 25), warna teks (Bawaan/Putih/Hijau/Oranye/Emas/Biru/Merah muda/Hijau tua/Hitam), tampilan jam (Jam), tanggal Masehi/Hijriyah/keduanya (Jam, Kalender & Hitung Mundur). Kunci w<id>_latar/_opak/_warna/_jam/_tanggal. Bila belum diatur: bawaan dari menu palet Beranda (kini dijelaskan sebagai "Bawaan Widget"). Tombol kembali tetap memasang widget dengan bawaan.
+- Gaya seragam: sudut 18 dp, jarak tepi 12 dp, huruf sans-serif-medium, footer "Lajnah Falakiyah" pada widget berlatar, varian *_bayang untuk teks di atas wallpaper.
+- Pratinjau daftar widget: previewLayout dibuang, dipakai gambar PNG yang menyerupai tampilan asli (android_widget_preview/, tool_widget_preview/buat_pratinjau.py). Gabungan: koreksi-2026-12/pratinjau_4_widget.png.
+- Kode widget Android dipindah dari skrip inline workflow ke tool_android/widget_android.py (Kotlin ditulis biasa, tanpa kurung ganda). Kotlin lolos uji kompilasi; 78 test lolos; belum diuji di HP.

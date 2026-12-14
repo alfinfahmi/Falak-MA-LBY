@@ -25,14 +25,14 @@ Flutter (Home dibuka)
   -> HomeWidget.saveWidgetData(...) untuk tiap field
   -> HomeWidget.updateWidget(androidName: ...) untuk trigger refresh
 
-Native Kotlin (WidgetJamProvider / WidgetShalatProvider / WidgetKalenderProvider /
-               WidgetJadwalProvider / WidgetKalenderBulanProvider)
+Native Kotlin (WidgetJadwalProvider = Waktu Shalat, WidgetHitungProvider = Kalender &
+               Hitung Mundur, WidgetJamProvider = Jam, WidgetKalenderBulanProvider)
   -> Baca data tersimpan (SharedPreferences, lewat home_widget)
   -> Render ke RemoteViews (layout XML)
   -> Tampilkan di widget
 ```
 
-Semua file native (layout XML, metadata widget, kode Kotlin, deklarasi di `AndroidManifest.xml`) dibuat **otomatis oleh CI** (lihat langkah "Buat 5 Widget Android Home Screen" di `.github/workflows/build-apk.yml`) -- bukan disimpan langsung di repo, karena folder `android/` sendiri dibuat ulang tiap build lewat `flutter create`.
+Semua file native (layout XML, metadata widget, kode Kotlin, deklarasi di `AndroidManifest.xml`) dibuat **otomatis oleh CI** (skrip `tool_android/widget_android.py`, dijalankan langkah "Buat 4 Widget Android Home Screen" di `.github/workflows/build-apk.yml`; pengaturan per widget lewat `WidgetAturActivity`, kunci `w<id>_latar/_opak/_warna/_jam/_tanggal`) -- bukan disimpan langsung di repo, karena folder `android/` sendiri dibuat ulang tiap build lewat `flutter create`.
 
 ## Keterbatasan Penting (WAJIB dipahami)
 

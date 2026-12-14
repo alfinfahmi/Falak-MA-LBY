@@ -1,5 +1,5 @@
-"""Membuat gambar pratinjau (previewImage) 6 widget Android untuk daftar widget
-launcher yang belum mendukung previewLayout (Android < 12 / sebagian launcher).
+"""Membuat gambar pratinjau (previewImage) 4 widget Android untuk daftar widget
+launcher (15 Des 2026: 7 widget digabung jadi 4; gambar menyerupai tampilan asli).
 Jalankan: python3 tool_widget_preview/buat_pratinjau.py  -> android_widget_preview/*.png
 """
 import pathlib
@@ -18,6 +18,8 @@ ABU = (110, 106, 100); EMAS_TUA = (138, 109, 0); EMAS = (212, 175, 55)
 S = 3  # skala piksel per dp
 OUT = pathlib.Path(__file__).resolve().parent.parent / "android_widget_preview"
 OUT.mkdir(exist_ok=True)
+for lama in OUT.glob("*.png"):
+    lama.unlink()
 
 def kanvas(w, h, latar="putih"):
     im = Image.new("RGBA", (w * S, h * S), (0, 0, 0, 0))
@@ -43,12 +45,27 @@ def teks(d, xy, s, f, warna, jangkar="la", bayang=False):
 def footer(d, w, h):
     teks(d, (w * S - 12 * S, h * S - 8 * S), "Lajnah Falakiyah", font("r", 8 * S), (13, 92, 58, 140), "rs")
 
-# 1. Waktu shalat berikutnya (110x60 -> 2x1)
-im, d = kanvas(150, 75)
-teks(d, (12 * S, 10 * S), "Shalat berikutnya • Mojoroto", font("r", 9 * S), ABU)
-teks(d, (12 * S, 24 * S), "Ashar", font("b", 20 * S), HIJAU)
-teks(d, (12 * S, 48 * S), "15:02 WIB", font("b", 17 * S), GELAP)
-im.save(OUT / "widget_preview_shalat.png")
+# 1. Waktu Shalat (250x180): shalat berikutnya + hitung mundur + jadwal
+im, d = kanvas(250, 190)
+teks(d, (12 * S, 10 * S), "Shalat berikutnya \u2022 Mojoroto", font("r", 9 * S), ABU)
+teks(d, (12 * S, 25 * S), "Ashar", font("b", 22 * S), HIJAU)
+teks(d, (12 * S, 52 * S), "14:52 WIB", font("b", 15 * S), GELAP)
+teks(d, (238 * S, 12 * S), "Dzuhur habis dalam", font("r", 9 * S), ABU, "ra")
+teks(d, (238 * S, 28 * S), "01:23:45", font("m", 24 * S), GELAP, "ra")
+teks(d, (12 * S, 72 * S), "Selasa Pon, 8 Desember 2026 / 17 Jumadil Akhir 1448 H", font("r", 9 * S), ABU)
+jadwal = [("Imsak", "03:47"), ("Subuh", "03:57"), ("Terbit", "05:13"), ("Dhuha", "05:41"),
+          ("Dzuhur", "11:28"), ("Ashar", "14:52"), ("Maghrib", "17:45"), ("Isya'", "18:59")]
+for i, (n, j) in enumerate(jadwal):
+    kol, bar = divmod(i, 4)
+    x0 = 12 + kol * 116
+    y = 90 + bar * 21
+    if n == "Ashar":
+        d.rounded_rectangle([(x0 - 4) * S, (y - 3) * S, (x0 + 110) * S, (y + 15) * S], radius=8 * S, fill=(224, 236, 229))
+    w = HIJAU if n == "Ashar" else GELAP
+    teks(d, (x0 * S, y * S), n, font("r", 12 * S), w)
+    teks(d, ((x0 + 104) * S, y * S), j, font("b", 12 * S), w, "ra")
+footer(d, 250, 190)
+im.save(OUT / "widget_preview_waktu.png")
 
 # 2. Jam WIB & Istiwa' (transparan, pratinjau di latar gelap)
 im, d = kanvas(250, 110, "gelap")
@@ -61,36 +78,11 @@ teks(d, (184 * S, 82 * S), "WIS", font("m", 11 * S), (255, 255, 255, 220), "ma",
 teks(d, (125 * S, 98 * S), "Mojoroto", font("r", 10 * S), (255, 255, 255, 200), "ma", True)
 im.save(OUT / "widget_preview_jam.png")
 
-# 3. Tanggal hari ini (180x60)
-im, d = kanvas(225, 80)
-d.rounded_rectangle([10 * S, 10 * S, 70 * S, 70 * S], radius=6 * S, fill=COKLAT)
-teks(d, (40 * S, 16 * S), "Selasa", font("b", 11 * S), (255, 255, 255), "ma")
-teks(d, (40 * S, 50 * S), "8", font("b", 28 * S), (255, 255, 255), "mm")
-teks(d, (80 * S, 14 * S), "Desember 2026", font("b", 12 * S), GELAP)
-teks(d, (80 * S, 32 * S), "17 Jumadil Akhir 1448 H", font("r", 10 * S), HIJAU)
-teks(d, (80 * S, 50 * S), "Pon", font("b", 10 * S), EMAS_TUA)
-im.save(OUT / "widget_preview_kalender.png")
-
-# 4. Jadwal shalat (180x180)
-im, d = kanvas(180, 190)
-teks(d, (12 * S, 10 * S), "Mojoroto (WIB)", font("b", 13 * S), GELAP)
-teks(d, (12 * S, 27 * S), "Selasa, 8 Des 2026 / 17 Jumadil Akhir", font("r", 8 * S), ABU)
-jadwal = [("Imsak", "03:47"), ("Subuh", "03:57"), ("Terbit", "05:13"), ("Dhuha", "05:41"),
-          ("Dzuhur", "11:28"), ("Ashar", "14:52"), ("Maghrib", "17:45"), ("Isya'", "18:59")]
-for i, (n, j) in enumerate(jadwal):
-    y = 42 + i * 17
-    if n == "Ashar":
-        d.rounded_rectangle([8 * S, (y - 2) * S, 172 * S, (y + 14) * S], radius=6 * S, fill=(224, 236, 229))
-    w = HIJAU if n == "Ashar" else GELAP
-    teks(d, (14 * S, y * S), n, font("m", 11 * S), w)
-    teks(d, (166 * S, y * S), j, font("b", 11 * S), w, "ra")
-im.save(OUT / "widget_preview_jadwal.png")
-
-# 5. Kalender bulan (250x250)
+# 4. Kalender bulan (250x250)
 im, d = kanvas(250, 250)
 teks(d, (12 * S, 10 * S), "Desember 2026", font("b", 15 * S), HIJAU)
-teks(d, (238 * S, 14 * S), "Jumadil Akhir - Rajab 1448 H", font("r", 8 * S), ABU, "ra")
-hari = ["Ahad", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"]
+teks(d, (238 * S, 14 * S), "Jum. Akhir - Rajab 1448 H", font("b", 8 * S), EMAS_TUA, "ra")
+hari = ["Ahad", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"]
 lebar = 226 / 7
 for k, h in enumerate(hari):
     x0 = 12 + k * lebar
@@ -108,13 +100,18 @@ for t in range(1, 32):
                             radius=6 * S, fill=(247, 238, 207), outline=EMAS, width=S)
     w = MERAH if k == 0 else (HIJAU if k == 5 else COKLAT)
     teks(d, (x * S, (y + 13) * S), str(t), font("b", 13 * S), w, "mm")
-    teks(d, (x * S, (y + 26) * S), pas[(t + 0) % 5], font("r", 6 * S), (138, 138, 138), "mm")
+    teks(d, (x * S, (y + 26) * S), pas[(t + 4) % 5], font("r", 6 * S), (138, 138, 138), "mm")
+footer(d, 250, 250)
 im.save(OUT / "widget_preview_kalender_bulan.png")
 
-# 6. Jam Istiwa' transparan
-im, d = kanvas(250, 110, "gelap")
-teks(d, (125 * S, 10 * S), "Selasa Pon, 8 Desember", font("m", 14 * S), putih, "ma", True)
-teks(d, (125 * S, 58 * S), "11:47", font("m", 56 * S), putih, "mm", True)
-teks(d, (125 * S, 90 * S), "WAKTU ISTIWA'", font("m", 11 * S), (255, 255, 255, 220), "ma", True)
-im.save(OUT / "widget_preview_istiwa.png")
+# 3. Kalender besar + hitung mundur waktu shalat (transparan)
+im, d = kanvas(250, 180, "gelap")
+teks(d, (88 * S, 40 * S), "8", font("m", 62 * S), putih, "rm", True)
+teks(d, (98 * S, 14 * S), "Selasa Pon", font("b", 19 * S), putih, "la", True)
+teks(d, (98 * S, 36 * S), "Desember 2026", font("m", 15 * S), putih, "la", True)
+teks(d, (98 * S, 55 * S), "17 Jumadil Akhir 1448 H", font("m", 13 * S), putih, "la", True)
+teks(d, (125 * S, 84 * S), "Waktu Dzuhur habis dalam", font("m", 12 * S), (255, 255, 255, 220), "ma", True)
+teks(d, (125 * S, 128 * S), "01:23:45", font("m", 42 * S), putih, "mm", True)
+teks(d, (125 * S, 158 * S), "Ashar 15:02 WIB \u2022 Mojoroto", font("r", 11 * S), (255, 255, 255, 200), "ma", True)
+im.save(OUT / "widget_preview_hitung.png")
 print("ok", sorted(p.name for p in OUT.glob("*.png")))
