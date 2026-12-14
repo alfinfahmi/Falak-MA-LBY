@@ -596,12 +596,12 @@ jobs:
           # alfin): android_adzan/adzan_N.mp3 -> res/raw. keep.xml mencegah
           # R8/resource shrinker membuangnya (dipanggil lewat nama dari Dart).
           (RES / "raw").mkdir(parents=True, exist_ok=True)
-          for _mp3 in pathlib.Path("android_adzan").glob("adzan_*.mp3"):
+          for _mp3 in pathlib.Path("android_adzan").glob("*.mp3"):
               shutil.copy(_mp3, RES / "raw" / _mp3.name)
           (RES / "raw" / "keep.xml").write_text(
               '<?xml version="1.0" encoding="utf-8"?>\n'
               '<resources xmlns:tools="http://schemas.android.com/tools" '
-              'tools:keep="@raw/adzan_*" />\n')
+              'tools:keep="@raw/adzan_*,@raw/iqomah" />\n')
           GAMBAR = {"widget_jam": "jam", "widget_shalat": "shalat", "widget_kalender": "kalender",
                     "widget_jadwal": "jadwal", "widget_kalender_bulan": "kalender_bulan", "widget_istiwa": "istiwa"}
 

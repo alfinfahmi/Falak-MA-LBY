@@ -370,3 +370,10 @@ Tes: 78 lulus.
 - **Ikon launcher terpotong** (laporan alfin, foto layar HP): dulu logo ikut "dipanggang" di lapisan latar adaptive icon dengan ukuran ~75%, padahal Android hanya menampilkan 2/3 bagian tengah (masker lingkaran/squircle), sehingga lengkung bulan & busur kanan terpotong. Sekarang: latar = pola biru 4 kotak (digambar ulang bersih: #10284A, #204A72/#28639B dipisah diagonal, #317BBC), latar depan = logo saja (dipisah dari gambar lama, transparan) selebar 34% kanvas, aman di semua bentuk masker. app_icon.png (iOS/web) logo 50% ubin; splash Android 12 ubin dikecilkan agar sudutnya tidak terpotong lingkaran. Warna web manifest jadi #10284A. Pratinjau: koreksi-2026-12/pratinjau_ikon_aflak.png.
 - **Suara adzan** (Adzan.zip kiriman alfin, 6 rekaman): dikonversi mono 64 kbps, diam di awal/akhir dipotong, volume diseragamkan -> android_adzan/adzan_1..6.mp3 (total 7,8 MB). Workflow menyalin ke res/raw + keep.xml (agar tidak dibuang resource shrinker). Urutan: 1 = Audio 12-12 11.07.21 (3:16), 2 = 04.11.50 (2:37), 3 = 04.11.50 (1) (2:17), 4 = 04.11.51 (3:57), 5 = 04.11.51 (1) (0:25), 6 = 04.11.52 (4:16).
 - Layar Notifikasi Adzan: pilihan "Suara Adzan" untuk Dzuhur/Ashar/Maghrib/Isya dan terpisah untuk Subuh (bawaan Adzan 1; ada juga "Nada bawaan HP"), tombol ▶ memutar contoh lewat notifikasi. Channel Android per suara+volume (adzan_sN_normal/keras); channel lama dihapus. Adzan diputar penuh sampai notifikasi digeser/diketuk. iPhone tetap nada standar (iOS membatasi suara notifikasi < 30 detik).
+
+## v1.0.51+52: iqomah dipisah dari adzan (14 Des 2026)
+- alfin: rekaman 04.11.51 (1) (0:25) adalah IQOMAH. File jadi android_adzan/iqomah.mp3; adzan sekarang 5 pilihan (Adzan 5 = 04.11.52, 4:16). keep.xml memuat @raw/iqomah.
+- Pengingat Iqomah (bawaan mati): sakelar + jeda 1-30 menit setelah adzan (bawaan 10), tombol ▶ contoh. Notifikasi id 200-269, channel iqomah_normal/keras, ikut volume Normal/Keras.
+
+## v1.0.52+53 (14 Des 2026)
+- alfin: rekaman 04.11.52 (4:16) = adzan SUBUH. Pilihan ke-5 diberi nama "Adzan Subuh (4:16)" dan menjadi bawaan untuk notifikasi Subuh; Dzuhur-Isya bawaannya tetap Adzan 1.

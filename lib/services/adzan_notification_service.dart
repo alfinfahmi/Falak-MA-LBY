@@ -36,9 +36,46 @@ class AdzanNotificationService {
     'Adzan 2 (2:37)',
     'Adzan 3 (2:17)',
     'Adzan 4 (3:57)',
-    'Adzan 5 (0:25, pendek)',
-    'Adzan 6 (4:16)',
+    'Adzan Subuh (4:16)',
   ];
+
+  static const _keyIqomah = 'iqomah_aktif';
+  static const _keyIqomahMenit = 'iqomah_menit';
+
+  /// Pengingat iqomah (suara res/raw/iqomah.mp3) [menit] setelah adzan.
+  Future<bool> isIqomahAktif() async => (await _box()).get(_keyIqomah, defaultValue: false) as bool;
+  Future<int> getIqomahMenit() async => (await _box()).get(_keyIqomahMenit, defaultValue: 10) as int;
+  Future<void> setIqomah({bool? aktif, int? menit}) async {
+    final box = await _box();
+    if (aktif != null) await box.put(_keyIqomah, aktif);
+    if (menit != null) await box.put(_keyIqomahMenit, menit);
+  }
+
+  Future<NotificationDetails> _detailIqomah() async {
+    final keras = await getVolume() == VolumeAdzan.keras;
+    return NotificationDetails(
+      android: AndroidNotificationDetails(
+        'iqomah_${keras ? 'keras' : 'normal'}',
+        'Iqomah (${keras ? 'Keras' : 'Normal'})',
+        channelDescription: 'Pengingat iqomah setelah adzan',
+        importance: Importance.max,
+        priority: Priority.high,
+        playSound: true,
+        sound: const RawResourceAndroidNotificationSound('iqomah'),
+        enableVibration: true,
+        audioAttributesUsage: keras ? AudioAttributesUsage.alarm : AudioAttributesUsage.notification,
+        category: AndroidNotificationCategory.alarm,
+        visibility: NotificationVisibility.public,
+      ),
+      iOS: const DarwinNotificationDetails(presentAlert: true, presentBadge: true, presentSound: true),
+    );
+  }
+
+  Future<void> dengarkanIqomah() async {
+    if (kIsWeb) return;
+    await initialize();
+    await _plugin.show(96, 'Contoh suara iqomah', 'Geser notifikasi ini untuk menghentikan.', await _detailIqomah());
+  }
 
   final _plugin = FlutterLocalNotificationsPlugin();
   bool _initialized = false;
@@ -69,7 +106,8 @@ class AdzanNotificationService {
   Future<int> getSuara({bool subuh = false}) async {
     final box = await _box();
     final umum = box.get(_keySuara, defaultValue: 1) as int;
-    final v = subuh ? box.get(_keySuaraSubuh, defaultValue: umum) as int : umum;
+    // Bawaan Subuh = rekaman adzan Subuh (indeks 5, keterangan alfin 14 Des 2026).
+    final v = subuh ? box.get(_keySuaraSubuh, defaultValue: 5) as int : umum;
     return (v >= 0 && v < daftarSuara.length) ? v : 1;
   }
 
@@ -263,6 +301,9 @@ class AdzanNotificationService {
     await _hapusChannelLama();
     final detail = await _detail();
     final detailSubuh = await _detail(subuh: true);
+    final iqomahAktif = await isIqomahAktif();
+    final iqomahMenit = await getIqomahMenit();
+    final detailIqomah = iqomahAktif ? await _detailIqomah() : null;
     final tepat = await bolehAlarmTepat();
     final now = DateTime.now();
     final hariIni = DateTime(now.year, now.month, now.day);
@@ -302,6 +343,20 @@ class AdzanNotificationService {
           );
         } catch (_) {
           // Satu jadwal gagal tidak boleh menggagalkan semuanya.
+        }
+        if (detailIqomah != null) {
+          try {
+            await _plugin.zonedSchedule(
+              200 + d * 10 + iw, // 200..269
+              'Iqomah ${entry.nama}',
+              'Iqomah shalat ${entry.nama} ($iqomahMenit menit setelah adzan).',
+              tz.TZDateTime.from(utc.add(Duration(minutes: iqomahMenit)), tz.local),
+              detailIqomah,
+              androidScheduleMode:
+                  tepat ? AndroidScheduleMode.exactAllowWhileIdle : AndroidScheduleMode.inexactAllowWhileIdle,
+              uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
+            );
+          } catch (_) {}
         }
       }
     }

@@ -19,6 +19,8 @@ class _AdzanSettingsScreenState extends State<AdzanSettingsScreen> {
   bool? _alarmTepat;
   int _suara = 1;
   int _suaraSubuh = 1;
+  bool _iqomah = false;
+  int _iqomahMenit = 10;
 
   @override
   void initState() {
@@ -32,10 +34,14 @@ class _AdzanSettingsScreenState extends State<AdzanSettingsScreen> {
     final tepat = kIsWeb ? null : await _service.bolehAlarmTepat();
     final suara = await _service.getSuara();
     final suaraSubuh = await _service.getSuara(subuh: true);
+    final iqomah = await _service.isIqomahAktif();
+    final iqomahMenit = await _service.getIqomahMenit();
     if (!mounted) return;
     setState(() {
       _suara = suara;
       _suaraSubuh = suaraSubuh;
+      _iqomah = iqomah;
+      _iqomahMenit = iqomahMenit;
       _alarmTepat = tepat;
       _aktif = aktif;
       _volume = volume;
@@ -164,6 +170,44 @@ class _AdzanSettingsScreenState extends State<AdzanSettingsScreen> {
                         _pilihSuara('Dzuhur, Ashar, Maghrib, Isya', _suara),
                         const SizedBox(height: 12),
                         _pilihSuara('Subuh', _suaraSubuh, subuh: true),
+                        const SizedBox(height: 16),
+                        SwitchListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: const Text('Pengingat Iqomah'),
+                          subtitle: Text('Bunyi iqomah $_iqomahMenit menit setelah adzan'),
+                          value: _iqomah,
+                          activeColor: AppColors.emerald,
+                          onChanged: (v) async {
+                            await _service.setIqomah(aktif: v);
+                            setState(() => _iqomah = v);
+                            await _service.jadwalkanUlang();
+                          },
+                        ),
+                        if (_iqomah)
+                          Row(
+                            children: [
+                              const Text('Jeda'),
+                              Expanded(
+                                child: Slider(
+                                  value: _iqomahMenit.toDouble(),
+                                  min: 1,
+                                  max: 30,
+                                  divisions: 29,
+                                  label: '$_iqomahMenit menit',
+                                  onChanged: (v) => setState(() => _iqomahMenit = v.round()),
+                                  onChangeEnd: (v) async {
+                                    await _service.setIqomah(menit: v.round());
+                                    await _service.jadwalkanUlang();
+                                  },
+                                ),
+                              ),
+                              IconButton(
+                                tooltip: 'Dengarkan iqomah',
+                                icon: const Icon(Icons.play_circle_outline),
+                                onPressed: kIsWeb ? null : _service.dengarkanIqomah,
+                              ),
+                            ],
+                          ),
                       ],
                     ),
                   ),
