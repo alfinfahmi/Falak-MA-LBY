@@ -1698,8 +1698,25 @@ jobs:
               text = groovy.read_text()
               groovy.write_text(patch_groovy(text))
               print("android/app/build.gradle: desugaring berhasil diaktifkan.")
+
           else:
               print("PERINGATAN: tidak ditemukan android/app/build.gradle(.kts)!")
+          # 14 Des 2026 (uji alfin di HP): build rilis R8 membuang generic
+          # signature Gson -> flutter_local_notifications gagal menjadwalkan
+          # ("Missing type parameter" di loadScheduledNotifications), sehingga
+          # adzan/kegiatan terjadwal tidak pernah bunyi. Flutter Gradle plugin
+          # otomatis memakai android/app/proguard-rules.pro untuk rilis.
+          pathlib.Path("android/app/proguard-rules.pro").write_text("""
+          -keepattributes Signature
+          -keepattributes *Annotation*
+          -keepattributes EnclosingMethod,InnerClasses
+          -keep class com.dexterous.** { *; }
+          -keep class com.google.gson.reflect.TypeToken { *; }
+          -keep class * extends com.google.gson.reflect.TypeToken
+          -keep class com.google.gson.** { *; }
+          -dontwarn com.google.gson.**
+          """.replace("\n          ", "\n"))
+          print("android/app/proguard-rules.pro ditulis.")
           PYEOF
 
       - name: Pasang keystore rilis TETAP (tanda tangan APK sama di setiap build)

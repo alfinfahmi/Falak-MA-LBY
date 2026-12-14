@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
+import '../services/versi_aplikasi.dart';
 
 /// Identitas watermark, wajib tampil di semua layar sesuai kesepakatan final.
 class WatermarkFooter extends StatelessWidget {
@@ -25,9 +26,14 @@ class WatermarkFooter extends StatelessWidget {
             ),
             // Permintaan alfin 13 Des 2026: keterangan uji coba paling bawah.
             const SizedBox(height: 2),
-            Text(
-              'Beta \u2022 Aplikasi masih tahap uji coba',
-              style: TextStyle(fontSize: 10, color: isDark ? Colors.white38 : Colors.black38),
+            ValueListenableBuilder<String?>(
+              valueListenable: VersiAplikasi.teks,
+              builder: (_, versi, __) => Text(
+                versi == null
+                    ? 'Beta \u2022 Aplikasi masih tahap uji coba'
+                    : 'Beta v$versi \u2022 Aplikasi masih tahap uji coba',
+                style: TextStyle(fontSize: 10, color: isDark ? Colors.white38 : Colors.black38),
+              ),
             ),
           ],
         ),

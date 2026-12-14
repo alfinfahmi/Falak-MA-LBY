@@ -377,3 +377,8 @@ Tes: 78 lulus.
 
 ## v1.0.52+53 (14 Des 2026)
 - alfin: rekaman 04.11.52 (4:16) = adzan SUBUH. Pilihan ke-5 diberi nama "Adzan Subuh (4:16)" dan menjadi bawaan untuk notifikasi Subuh; Dzuhur-Isya bawaannya tetap Adzan 1.
+
+## v1.0.53+54: penjadwalan notifikasi gagal di APK rilis + versi aplikasi (14 Des 2026)
+- Uji alfin di HP: tombol "Uji notifikasi" -> notifikasi langsung muncul, tetapi penjadwalan gagal: PlatformException "Missing type parameter" di FlutterLocalNotificationsPlugin.loadScheduledNotifications. Penyebab: R8 (minify build rilis) membuang generic signature yang dibutuhkan Gson TypeToken milik flutter_local_notifications. Akibatnya SEMUA notifikasi terjadwal (adzan, iqomah, pengingat kegiatan) gagal -- inilah akar "notifikasi adzan tidak bunyi".
+- Perbaikan: workflow menulis android/app/proguard-rules.pro (keepattributes Signature/*Annotation*/InnerClasses, keep com.dexterous.**, Gson TypeToken & turunannya, com.google.gson.**). Flutter Gradle plugin otomatis memakainya untuk build rilis.
+- Versi aplikasi tampil di footer semua layar dan layar Kompas: "Beta v1.0.53 (54) • Aplikasi masih tahap uji coba" (package_info_plus, VersiAplikasi).

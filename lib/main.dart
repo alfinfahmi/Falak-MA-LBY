@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'services/versi_aplikasi.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
@@ -71,6 +72,7 @@ void main() async {
       // Hanya menyiapkan plugin, TIDAK menyalakan notifikasi apa pun --
       // default tetap mati sampai pengguna aktifkan sendiri lewat pengaturan.
       await AdzanNotificationService.instance.initialize();
+      unawaited(VersiAplikasi.muat());
       // Jadwalkan ulang pengingat kegiatan (mis. setelah HP restart atau
       // data dipulihkan dari cadangan).
       unawaited(KegiatanService.instance.jadwalkanSemua().catchError((_) {}));

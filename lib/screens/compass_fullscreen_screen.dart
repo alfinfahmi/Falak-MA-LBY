@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../services/versi_aplikasi.dart';
 import 'package:flutter/services.dart';
 import '../models/kecamatan_model.dart';
 import '../services/tema_service.dart';
@@ -315,8 +316,14 @@ class _CompassFullscreenScreenState extends State<CompassFullscreenScreen> {
                     "Lajnah Falakiyah",
                     style: TextStyle(color: AppColors.goldLight, fontSize: 11, fontStyle: FontStyle.italic),
                   ),
-                  const Text('Beta \u2022 Aplikasi masih tahap uji coba',
-                      style: TextStyle(color: Colors.white38, fontSize: 10)),
+                  ValueListenableBuilder<String?>(
+                    valueListenable: VersiAplikasi.teks,
+                    builder: (_, versi, __) => Text(
+                        versi == null
+                            ? 'Beta \u2022 Aplikasi masih tahap uji coba'
+                            : 'Beta v$versi \u2022 Aplikasi masih tahap uji coba',
+                        style: const TextStyle(color: Colors.white38, fontSize: 10)),
+                  ),
                 ],
               ),
             );
