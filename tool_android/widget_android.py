@@ -722,6 +722,23 @@ class WidgetTickReceiver : BroadcastReceiver() {
     }
 }
 
+/** Ketukan pada widget -> Toast "Ashar kurang 1 jam 23 menit lagi (14:52 WIB)". */
+class WidgetKetukReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val data = HomeWidgetPlugin.getData(context)
+        val now = Calendar.getInstance()
+        val b = DataHarian.titikBerikutnya(data, now)
+        val pesan = if (b == null) "Jadwal belum tersedia. Buka aplikasi AFLAK sekali untuk memuat jadwal." else {
+            val menit = ((b.second - now.timeInMillis + 59999L) / 60000L).toInt()
+            val sisa = if (menit >= 60) (menit / 60).toString() + " jam " + (menit % 60) + " menit" else menit.toString() + " menit"
+            val jam = String.format(Locale.US, "%02d:%02d", Calendar.getInstance().apply { timeInMillis = b.second }.get(Calendar.HOUR_OF_DAY),
+                Calendar.getInstance().apply { timeInMillis = b.second }.get(Calendar.MINUTE))
+            b.first + " kurang " + sisa + " lagi (" + jam + " " + Gaya.zona(data) + ")"
+        }
+        android.widget.Toast.makeText(context.applicationContext, pesan, android.widget.Toast.LENGTH_LONG).show()
+    }
+}
+
 /** Ukuran widget (dp) dan skala teks terhadap ukuran dasar. */
 object SkalaWidget {
     fun ukuran(m: AppWidgetManager, id: Int): Pair<Int, Int> {
@@ -788,9 +805,14 @@ class Gaya(private val d: SharedPreferences, private val id: Int, private val op
     }
 
     companion object {
+        /**
+         * Widget diketuk: TIDAK membuka aplikasi, tetapi menampilkan pesan
+         * singkat berapa lama lagi waktu shalat berikutnya (16 Des 2026, alfin).
+         */
         fun buka(context: Context, views: RemoteViews, rootId: Int) {
-            views.setOnClickPendingIntent(rootId,
-                es.antonborri.home_widget.HomeWidgetLaunchIntent.getActivity(context, MainActivity::class.java))
+            val i = Intent(context, WidgetKetukReceiver::class.java).setAction("com.lflirboyo.pencari_kecamatan.WIDGET_KETUK")
+            views.setOnClickPendingIntent(rootId, PendingIntent.getBroadcast(context, 7310, i,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
         }
 
         /** Format 12/24 jam; WIB dan Istiwa' diatur terpisah di aplikasi (15 Des 2026). */
@@ -1447,6 +1469,7 @@ tambahan = (
                 <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
             </intent-filter>
         </activity>
+        <receiver android:name=".WidgetKetukReceiver" android:exported="false" />
         <receiver android:name=".WidgetTickReceiver" android:exported="false">
             <intent-filter>
                 <action android:name="com.lflirboyo.pencari_kecamatan.WIDGET_TICK" />

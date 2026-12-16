@@ -435,3 +435,6 @@ Tes: 78 lulus.
 - **Tanggal** (widget baru ke-5, WidgetTanggalProvider, 4x2): label "Tanggal", baris Masehi "Hari Pasaran, dd/mm/yyyy M.", garis, baris Hijriyah "Hari Pasaran, dd/mm/yyyy H." (berganti saat Maghrib).
 - Kalender & Hitung Mundur dan Kalender Bulan tidak diubah. Menu Pasang Widget memuat 5 widget. Pratinjau: koreksi-2026-12/pratinjau_widget.png.
 - Kotlin lolos uji kompilasi; 78 test lolos; belum diuji di HP.
+
+## v1.0.61+62: ketuk widget = sisa waktu shalat (16 Des 2026)
+- Permintaan alfin: widget diketuk tidak lagi membuka aplikasi, tetapi menampilkan pesan singkat (Toast) berapa lama lagi waktu shalat berikutnya, mis. "Ashar kurang 1 jam 23 menit lagi (14:52 WIB)". Berlaku untuk semua 5 widget (WidgetKetukReceiver; data dari harian_data, waktu berikutnya dari 8 waktu termasuk Imsak/Terbit/Dhuha). Tombol roda gigi di Jadwal Shalat tetap membuka pengaturan widget. Aplikasi dibuka dari ikonnya.
