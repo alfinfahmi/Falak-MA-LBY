@@ -1,4 +1,6 @@
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'dart:convert';
+import 'package:flutter/foundation.dart' show kIsWeb, defaultTargetPlatform, TargetPlatform;
+import 'package:flutter/services.dart' show MethodChannel;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:timezone/timezone.dart' as tz;
@@ -73,12 +75,40 @@ class AdzanNotificationService {
 
   Future<void> dengarkanIqomah() async {
     if (kIsWeb) return;
+    if (_android) {
+      await _putarNative('Contoh suara iqomah', 'Ketuk Hentikan untuk menghentikan suara.', 'iqomah');
+      return;
+    }
     await initialize();
     await _plugin.show(96, 'Contoh suara iqomah', 'Geser notifikasi ini untuk menghentikan.', await _detailIqomah());
   }
 
   final _plugin = FlutterLocalNotificationsPlugin();
   bool _initialized = false;
+
+  /// Android: adzan & iqomah diputar PEMUTAR NATIVE (AdzanService,
+  /// MediaPlayer + AlarmManager), bukan suara notifikasi (15 Des 2026,
+  /// laporan alfin: hanya 1 dari 5 adzan berbunyi + kresek di awal).
+  /// iOS tetap memakai notifikasi.
+  static const _kanal = MethodChannel('falak/adzan');
+  bool get _android => !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+
+  static String _namaSuara(int suara) => suara > 0 ? 'adzan_$suara' : '';
+
+  Future<void> _putarNative(String judul, String teks, String suara) async {
+    final keras = await getVolume() == VolumeAdzan.keras;
+    try {
+      await _kanal.invokeMethod('putar', {'judul': judul, 'teks': teks, 'suara': suara, 'keras': keras});
+    } catch (_) {}
+  }
+
+  /// Hentikan suara adzan/iqomah yang sedang diputar (Android).
+  Future<void> hentikanSuara() async {
+    if (!_android) return;
+    try {
+      await _kanal.invokeMethod('berhenti');
+    } catch (_) {}
+  }
 
   static const _namaWaktu = ['Subuh', 'Dzuhur', 'Ashar', 'Maghrib', "Isya'"];
 
@@ -120,6 +150,11 @@ class AdzanNotificationService {
   /// menghentikan suara).
   Future<void> dengarkan(int suara) async {
     if (kIsWeb) return;
+    if (_android) {
+      await _putarNative('Contoh suara adzan', '${daftarSuara[suara]} -- ketuk Hentikan untuk menghentikan.',
+          _namaSuara(suara));
+      return;
+    }
     await initialize();
     await _plugin.show(97, 'Contoh suara adzan', '${daftarSuara[suara]} -- geser notifikasi ini untuk menghentikan.',
         _detailUntuk(suara, await getVolume()));
@@ -187,6 +222,11 @@ class AdzanNotificationService {
   }
 
   Future<void> _batalkanAdzan() async {
+    if (_android) {
+      try {
+        await _kanal.invokeMethod('batal');
+      } catch (_) {}
+    }
     try {
       final tertunda = await _plugin.pendingNotificationRequests();
       for (final p in tertunda) {
@@ -220,6 +260,31 @@ class AdzanNotificationService {
     final detail = await _detail();
     await _plugin.show(99, 'Uji notifikasi adzan', 'Notifikasi langsung berhasil tampil.', detail);
     final tepat = await bolehAlarmTepat();
+    if (_android) {
+      // Jalur yang sama persis dengan adzan: alarm -> pemutar native.
+      try {
+        final suara = await getSuara();
+        await _kanal.invokeMethod('jadwalkan', {
+          'json': jsonEncode([
+            {
+              'id': 98,
+              'waktu': DateTime.now().add(const Duration(minutes: 1)).millisecondsSinceEpoch,
+              'judul': 'Uji adzan (terjadwal)',
+              'teks': 'Adzan terjadwal 1 menit berhasil diputar. Ketuk Hentikan untuk menghentikan.',
+              'suara': _namaSuara(suara),
+              'keras': await getVolume() == VolumeAdzan.keras,
+            }
+          ]),
+          'ganti': false,
+        });
+      } catch (e) {
+        return 'Notifikasi langsung dikirim, tetapi penjadwalan adzan gagal: $e';
+      }
+      return tepat
+          ? 'Notifikasi uji dikirim. Adzan uji akan berbunyi 1 menit lagi.'
+          : 'Notifikasi uji dikirim. Adzan uji akan berbunyi sekitar 1 menit lagi '
+              '(izin "Alarm & pengingat" belum aktif, jadi bisa terlambat).';
+    }
     try {
       await _plugin.zonedSchedule(
         98,
@@ -307,6 +372,10 @@ class AdzanNotificationService {
     final tepat = await bolehAlarmTepat();
     final now = DateTime.now();
     final hariIni = DateTime(now.year, now.month, now.day);
+    final keras = await getVolume() == VolumeAdzan.keras;
+    final suaraUmum = _namaSuara(await getSuara());
+    final suaraSubuh = _namaSuara(await getSuara(subuh: true));
+    final jadwalNative = <Map<String, Object>>[];
 
     for (var d = 0; d < jumlahHari; d++) {
       final entries = HisabService.hitung(
@@ -328,13 +397,36 @@ class AdzanNotificationService {
             .subtract(Duration(hours: lokasi.utcOffset!));
         if (!utc.isAfter(now.toUtc())) continue;
         final id = 100 + d * 10 + iw; // 100..169, tetap di bawah id kegiatan
+        final teksAdzan = 'Telah masuk waktu shalat ${entry.nama} '
+            '(${_dua(entry.waktuDaerah.hour)}:${_dua(entry.waktuDaerah.minute)} ${lokasi.zonaWaktu ?? ''}) '
+            'untuk ${lokasi.kecamatan}.';
+        if (_android) {
+          // id unik per hari & waktu -> requestCode PendingIntent unik.
+          jadwalNative.add({
+            'id': id,
+            'waktu': utc.millisecondsSinceEpoch,
+            'judul': 'Waktu ${entry.nama}',
+            'teks': teksAdzan,
+            'suara': iw == 0 ? suaraSubuh : suaraUmum,
+            'keras': keras,
+          });
+          if (iqomahAktif) {
+            jadwalNative.add({
+              'id': 200 + d * 10 + iw,
+              'waktu': utc.add(Duration(minutes: iqomahMenit)).millisecondsSinceEpoch,
+              'judul': 'Iqomah ${entry.nama}',
+              'teks': 'Iqomah shalat ${entry.nama} ($iqomahMenit menit setelah adzan).',
+              'suara': 'iqomah',
+              'keras': keras,
+            });
+          }
+          continue;
+        }
         try {
           await _plugin.zonedSchedule(
             id,
             'Waktu ${entry.nama}',
-            'Telah masuk waktu shalat ${entry.nama} '
-                '(${_dua(entry.waktuDaerah.hour)}:${_dua(entry.waktuDaerah.minute)} ${lokasi.zonaWaktu ?? ''}) '
-                'untuk ${lokasi.kecamatan}.',
+            teksAdzan,
             tz.TZDateTime.from(utc, tz.local),
             iw == 0 ? detailSubuh : detail,
             androidScheduleMode:
@@ -360,6 +452,11 @@ class AdzanNotificationService {
         }
       }
     }
+    if (_android) {
+      try {
+        await _kanal.invokeMethod('jadwalkan', {'json': jsonEncode(jadwalNative), 'ganti': true});
+      } catch (_) {}
+    }
   }
 
   static String _dua(int n) => n.toString().padLeft(2, '0');
@@ -369,69 +466,5 @@ class AdzanNotificationService {
   Future<void> jadwalkanUlang() async {
     final l = _lokasiTerakhir ?? LokasiCacheService.instance.lokasiBeranda.value;
     if (l != null) await jadwalkanBeberapaHari(l);
-  }
-
-  /// Menjadwalkan ulang notifikasi 5 waktu shalat fardhu untuk HARI INI.
-  /// Panggil ini setiap kali widget waktu shalat di Home dimuat.
-  ///
-  /// CATATAN JUJUR soal keandalan: TIDAK ADA penjadwalan ulang otomatis di
-  /// latar belakang tanpa membuka aplikasi (butuh WorkManager + boot-
-  /// completed receiver yang jauh lebih kompleks, belum diimplementasikan).
-  /// Jadwal hari ini akan selalu benar SELAMA aplikasi dibuka minimal
-  /// sekali per hari; kalau tidak dibuka berhari-hari, notifikasi hari-hari
-  /// itu tidak akan terjadwal.
-  Future<void> jadwalkanUntukHariIni(List<WaktuShalatEntry> entries) async {
-    // PENTING (ditemukan lewat analisis Seer/Sentry, FLUTTER-5 & FLUTTER-6):
-    // flutter_local_notifications TIDAK didesain untuk web -- memanggil
-    // _plugin.cancelAll()/zonedSchedule() di web memicu LateInitializationError
-    // karena plugin ini mengakses field internal yang tidak pernah
-    // diinisialisasi di platform web. Notifikasi adzan memang cuma relevan
-    // untuk Android/iOS (butuh proses latar belakang), jadi berhenti total
-    // di sini kalau berjalan di web -- bukan cuma "gagal dengan aman", tapi
-    // memang tidak seharusnya mencoba sama sekali.
-    if (kIsWeb) return;
-    if (!await isAktif()) return;
-    await initialize();
-    // Batalkan HANYA notifikasi adzan (id < KegiatanService.idNotifAwal);
-    // cancelAll() dulu ikut menghapus pengingat kegiatan (8 Des 2026).
-    await _batalkanAdzan();
-
-    final volume = await getVolume();
-    final now = DateTime.now();
-
-    for (final entry in entries) {
-      if (!_namaWaktu.contains(entry.nama)) continue;
-      if (entry.waktuDaerah.isBefore(now)) continue;
-
-      final tzWaktu = tz.TZDateTime.from(entry.waktuDaerah, tz.local);
-      final id = 100 + _namaWaktu.indexOf(entry.nama); // id tetap antar-jalan
-
-      await _plugin.zonedSchedule(
-        id,
-        'Waktu ${entry.nama}',
-        'Telah masuk waktu shalat ${entry.nama}.',
-        tzWaktu,
-        NotificationDetails(
-          android: AndroidNotificationDetails(
-            'adzan_channel_${volume.name}',
-            'Notifikasi Adzan (${volume == VolumeAdzan.keras ? 'Keras' : 'Normal'})',
-            channelDescription: 'Notifikasi pengingat waktu shalat',
-            importance: Importance.max,
-            priority: Priority.high,
-            audioAttributesUsage: volume == VolumeAdzan.keras
-                ? AudioAttributesUsage.alarm
-                : AudioAttributesUsage.notification,
-            category: AndroidNotificationCategory.alarm,
-          ),
-          iOS: const DarwinNotificationDetails(
-            presentAlert: true,
-            presentBadge: true,
-            presentSound: true,
-          ),
-        ),
-        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-        uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
-      );
-    }
   }
 }

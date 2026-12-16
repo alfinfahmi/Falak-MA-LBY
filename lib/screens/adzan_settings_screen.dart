@@ -162,8 +162,8 @@ class _AdzanSettingsScreenState extends State<AdzanSettingsScreen> {
                         const Text('Suara Adzan', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
                         const SizedBox(height: 4),
                         Text(
-                          'Adzan diputar penuh. Geser atau ketuk notifikasi untuk menghentikan. '
-                          'Tombol ▶ memutar contoh lewat notifikasi.',
+                          'Adzan diputar penuh. Ketuk "Hentikan" atau geser notifikasi untuk menghentikan. '
+                          'Tombol ▶ memutar contoh suara.',
                           style: TextStyle(color: Colors.grey.shade600, fontSize: 12.5),
                         ),
                         const SizedBox(height: 12),

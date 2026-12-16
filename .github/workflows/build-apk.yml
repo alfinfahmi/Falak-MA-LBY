@@ -275,7 +275,9 @@ jobs:
         # Widget launcher Android (Kotlin + XML) dibuat oleh skrip
         # tool_android/widget_android.py (15 Des 2026: 7 widget digabung
         # jadi 4 + pengaturan per widget). WAJIB diuji di HP sungguhan.
-        run: python3 tool_android/widget_android.py
+        run: |
+          python3 tool_android/widget_android.py
+          python3 tool_android/adzan_android.py
 
       - name: Paksa compileSdk seragam di SEMUA modul (app + plugin pihak ketiga)
         run: |

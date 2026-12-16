@@ -11,10 +11,16 @@ class TemaService {
   static const _boxName = 'tampilan';
   static const _kunci = 'tema_warna';
   static const _kunciFormat24 = 'format_24_jam';
+  static const _kunciFormat24Istiwa = 'format_24_jam_istiwa';
 
   /// Format jam Beranda: true = 24 jam, false = 12 jam. Disimpan agar tidak
   /// kembali ke 24 jam setiap aplikasi dibuka (laporan alfin 8 Des 2026).
+  /// Berlaku untuk jam WIB/WITA/WIT dan jam-jam waktu shalat.
   final ValueNotifier<bool> format24Jam = ValueNotifier(true);
+
+  /// Format jam Istiwa', TERPISAH dari WIB (15 Des 2026, laporan alfin:
+  /// mengganti format WIS ikut mengubah WIB). Bawaan: sama dengan WIB.
+  final ValueNotifier<bool> format24JamIstiwa = ValueNotifier(true);
 
   /// Berubah setiap kali tema diganti; MaterialApp dibangun ulang penuh.
   final ValueNotifier<String> kodeAktif = ValueNotifier('hijau');
@@ -35,6 +41,7 @@ class TemaService {
       AppColors.tema = t;
       kodeAktif.value = t.kode;
       format24Jam.value = box.get(_kunciFormat24, defaultValue: true) as bool;
+      format24JamIstiwa.value = box.get(_kunciFormat24Istiwa, defaultValue: format24Jam.value) as bool;
     } catch (_) {}
   }
 
@@ -74,6 +81,14 @@ class TemaService {
     try {
       final box = await _box();
       await box.put(_kunciFormat24, nilai);
+    } catch (_) {}
+  }
+
+  Future<void> simpanFormat24JamIstiwa(bool nilai) async {
+    format24JamIstiwa.value = nilai;
+    try {
+      final box = await _box();
+      await box.put(_kunciFormat24Istiwa, nilai);
     } catch (_) {}
   }
 

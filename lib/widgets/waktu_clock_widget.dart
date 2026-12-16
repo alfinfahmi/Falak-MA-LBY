@@ -26,6 +26,7 @@ class _WaktuClockWidgetState extends State<WaktuClockWidget> {
   DateTime _sekarang = DateTime.now();
   KecamatanModel? _lokasi;
   bool get _format24Jam => TemaService.instance.format24Jam.value;
+  bool get _format24Istiwa => TemaService.instance.format24JamIstiwa.value;
 
   @override
   void initState() {
@@ -125,15 +126,15 @@ class _WaktuClockWidgetState extends State<WaktuClockWidget> {
       jamWib =
           '${_sekarang.hour.toString().padLeft(2, '0')}:${_sekarang.minute.toString().padLeft(2, '0')}:${_sekarang.second.toString().padLeft(2, '0')}';
     } else {
-      // WIB 12 jam memakai label yang SAMA dengan Istiwa' (Pagi/Siang/Sore/
-      // Malam), permintaan alfin 13 Des 2026: "istiwa' format 12, WIB ikut 12".
+      // WIB 12 jam memakai label yang sama dengan Istiwa' (Pagi/Siang/Sore/
+      // Malam). Sejak 15 Des 2026 format WIB & Istiwa' diatur terpisah.
       jamWib = _formatIstiwa12(_sekarang.hour + _sekarang.minute / 60 + _sekarang.second / 3600 + 1e-7);
     }
 
     final String istiwa;
     if (_lokasi == null) {
       istiwa = '--:--:--';
-    } else if (_format24Jam) {
+    } else if (_format24Istiwa) {
       istiwa = _formatJam(_hitungIstiwa());
     } else {
       istiwa = _formatIstiwa12(_hitungIstiwa());
@@ -224,37 +225,56 @@ class _WaktuClockWidgetState extends State<WaktuClockWidget> {
             );
           }),
           const SizedBox(height: 8),
-          Align(
-            alignment: Alignment.centerRight,
-            child: InkWell(
-              borderRadius: BorderRadius.circular(9999),
-              onTap: () async {
-                await TemaService.instance.simpanFormat24Jam(!_format24Jam);
-                await HomeWidgetSyncService.instance.simpanFormatJamWidget(_format24Jam);
-                if (mounted) setState(() {});
-              },
-              child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: isDark
-                      ? Colors.white.withOpacity(0.06)
-                      : Colors.black.withOpacity(0.04),
-                  borderRadius: BorderRadius.circular(9999),
-                ),
-                child: Text(
-                  _format24Jam
-                      ? '24 jam  \u2022  ganti ke 12 jam'
-                      : '12 jam  \u2022  ganti ke 24 jam',
-                  style: TextStyle(
-                      fontSize: 10.5,
-                      color:
-                          isDark ? Colors.grey.shade400 : Colors.grey.shade600),
+          // Format 12/24 jam WIB dan Istiwa' diatur TERPISAH (15 Des 2026).
+          Row(
+            children: [
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: _tombolFormat(isDark, 'WIB', _format24Jam, () async {
+                    await TemaService.instance.simpanFormat24Jam(!_format24Jam);
+                  }),
                 ),
               ),
-            ),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.only(left: 16),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: _tombolFormat(isDark, "Istiwa'", _format24Istiwa, () async {
+                      await TemaService.instance.simpanFormat24JamIstiwa(!_format24Istiwa);
+                    }),
+                  ),
+                ),
+              ),
+            ],
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _tombolFormat(bool isDark, String label, bool format24, Future<void> Function() ganti) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(9999),
+      onTap: () async {
+        await ganti();
+        await HomeWidgetSyncService.instance.simpanFormatJamWidget(
+          TemaService.instance.format24Jam.value,
+          format24Istiwa: TemaService.instance.format24JamIstiwa.value,
+        );
+        if (mounted) setState(() {});
+      },
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        decoration: BoxDecoration(
+          color: isDark ? Colors.white.withOpacity(0.06) : Colors.black.withOpacity(0.04),
+          borderRadius: BorderRadius.circular(9999),
+        ),
+        child: Text(
+          '$label ${format24 ? '24' : '12'} jam  \u2022  ganti',
+          style: TextStyle(fontSize: 10.5, color: isDark ? Colors.grey.shade400 : Colors.grey.shade600),
+        ),
       ),
     );
   }

@@ -26,6 +26,7 @@ import 'hisab_awal_bulan_screen.dart';
 import 'kalkulator_screen.dart';
 import 'kamera_rukyat_screen.dart';
 import 'hitungan_wafat_screen.dart';
+import 'pasang_widget_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -397,6 +398,16 @@ class _HomeScreenState extends State<HomeScreen> {
                   onTap: () {
                     Navigator.of(context).push(
                       MaterialPageRoute(builder: (_) => const HitunganWafatScreen()),
+                    );
+                  },
+                ),
+                const SizedBox(width: 8),
+                tile(
+                  icon: Icons.widgets_outlined,
+                  label: 'Pasang\nWidget',
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const PasangWidgetScreen()),
                     );
                   },
                 ),

@@ -162,7 +162,7 @@ class _WarnaWidgetSheetState extends State<_WarnaWidgetSheet> {
                 const SizedBox(height: 4),
                 Text(
                   "Dipakai bila latar widget Gelap atau tembus pandang 50% ke atas "
-                  "(bawaan Jam dan Kalender & Hitung Mundur: transparan).",
+                  "(bawaan semua widget: transparan).",
                   style: AppTypography.bodyMd(color: Colors.grey),
                 ),
                 const SizedBox(height: 14),
@@ -244,7 +244,7 @@ class _WarnaWidgetSheetState extends State<_WarnaWidgetSheet> {
                 Text('Latar Widget', style: AppTypography.headlineMd()),
                 const SizedBox(height: 4),
                 Text(
-                  'Untuk widget Waktu Shalat dan Kalender Bulan.',
+                  'Bawaan untuk semua widget (awal: transparan 100%).',
                   style: AppTypography.bodyMd(color: Colors.grey),
                 ),
                 const SizedBox(height: 8),
