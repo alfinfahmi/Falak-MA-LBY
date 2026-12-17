@@ -160,10 +160,11 @@ for i in range(8):
         <LinearLayout
             android:id="@+id/jadwal_row_{i}"
             android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1"
+            android:layout_height="wrap_content"
             android:orientation="horizontal"
             android:gravity="center_vertical"
+            android:paddingTop="2dp"
+            android:paddingBottom="2dp"
             android:paddingStart="10dp"
             android:paddingEnd="10dp">
             <TextView
@@ -172,6 +173,7 @@ for i in range(8):
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:maxLines="1"
+                android:includeFontPadding="false"
                 android:text="--"
                 android:textColor="{GELAP}"
                 {sp(14)} />
@@ -180,6 +182,7 @@ for i in range(8):
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:maxLines="1"
+                android:includeFontPadding="false"
                 android:text="--:--"
                 android:textColor="{GELAP}"
                 android:textStyle="bold"
@@ -270,8 +273,7 @@ tulis(RES / "layout" / "widget_waktu.xml", akar("widget_waktu_root", f'''
 tulis(RES / "layout" / "widget_hitung.xml", akar("widget_hitung_root", f'''
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
+        android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:gravity="center">
         <TextView
@@ -292,8 +294,8 @@ tulis(RES / "layout" / "widget_hitung.xml", akar("widget_hitung_root", f'''
     <LinearLayout
         android:id="@+id/hitung_bagian"
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1.1"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
         android:orientation="vertical"
         android:gravity="center">{tv("hitung_judul", 12, ABU, teks="")}
         <Chronometer
@@ -320,6 +322,13 @@ def kolom_jam(id_kolom, id_jam, id_label, label):
             android:layout_weight="1"
             android:gravity="center"
             android:orientation="horizontal">
+          <!-- 17 Des 2026 (alfin): zona sejajar garis dasar angka jam.
+               Pembungkus gravity atas agar baselineAligned LinearLayout berlaku. -->
+          <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:baselineAligned="true"
+            android:orientation="horizontal">
             <TextClock
                 android:id="@+id/{id_jam}"
                 android:layout_width="wrap_content"
@@ -335,14 +344,13 @@ def kolom_jam(id_kolom, id_jam, id_label, label):
                 android:id="@+id/{id_label}"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_gravity="bottom"
                 android:layout_marginStart="4dp"
-                android:layout_marginBottom="6dp"
                 android:text="{label}"
                 android:textColor="{GELAP}"
                 android:textStyle="bold"
                 {HURUF}
                 {sp(14)} />
+          </LinearLayout>
         </LinearLayout>'''
 
 
@@ -741,21 +749,36 @@ class WidgetKetukReceiver : BroadcastReceiver() {
 
 /** Ukuran widget (dp) dan skala teks terhadap ukuran dasar. */
 object SkalaWidget {
+    /**
+     * Ukuran widget (dp): lebar MIN_WIDTH, tinggi = yang TERKECIL dari
+     * MIN_HEIGHT/MAX_HEIGHT (17 Des 2026: sebagian launcher melaporkan
+     * MAX_HEIGHT lebih besar dari tinggi sebenarnya -> teks terpotong).
+     */
     fun ukuran(m: AppWidgetManager, id: Int): Pair<Int, Int> {
         val o = m.getAppWidgetOptions(id)
-        return Pair(o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0), o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0))
+        val w = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0)
+        val h1 = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0)
+        val h2 = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0)
+        val h = if (h1 > 0 && h2 > 0) minOf(h1, h2) else maxOf(h1, h2)
+        return Pair(w, h)
     }
 
+    /** Skala ukuran huruf pengguna (Pengaturan > Tampilan > Ukuran font). */
+    fun skalaHuruf(): Float = android.content.res.Resources.getSystem().configuration.fontScale.coerceIn(0.8f, 2f)
+
+    /** Skala agar isi (tinggi [dasarH] dp pada skala 1, termasuk jarak tepi) muat. */
     fun skala(m: AppWidgetManager, id: Int, dasarW: Float, dasarH: Float): Float {
         val (w, h) = ukuran(m, id)
         if (w <= 0 || h <= 0) return 1f
-        return minOf(w / dasarW, h / dasarH).coerceIn(0.7f, 3f)
+        return minOf(w / (dasarW * skalaHuruf()), h / (dasarH * skalaHuruf())).coerceIn(0.55f, 2.5f)
     }
 
-    fun terapkan(v: RemoteViews, m: AppWidgetManager, id: Int, dasarW: Float, dasarH: Float, ukuran: Map<Int, Float>) {
-        val s = skala(m, id, dasarW, dasarH)
+    fun terapkanS(v: RemoteViews, s: Float, ukuran: Map<Int, Float>) {
         ukuran.forEach { (vid, sp) -> v.setTextViewTextSize(vid, TypedValue.COMPLEX_UNIT_SP, sp * s) }
     }
+
+    fun terapkan(v: RemoteViews, m: AppWidgetManager, id: Int, dasarW: Float, dasarH: Float, ukuran: Map<Int, Float>) =
+        terapkanS(v, skala(m, id, dasarW, dasarH), ukuran)
 }
 
 /**
@@ -923,19 +946,34 @@ class WidgetJadwalProvider : HomeWidgetProvider() {
             views.setInt(R.id.waktu_garis, "setBackgroundColor", g.redup(0x40))
             views.setInt(R.id.waktu_atur, "setColorFilter", redup)
 
-            val (_, tinggi) = SkalaWidget.ukuran(appWidgetManager, widgetId)
-            val tampilDaftar = tinggi == 0 || tinggi >= 160
-            views.setViewVisibility(R.id.jadwal_daftar, if (tampilDaftar && jadwal.isNotEmpty()) View.VISIBLE else View.GONE)
+            // 17 Des 2026: ukuran dihitung agar TIDAK terpotong (laporan alfin):
+            // skala huruf dari lebar, lalu jumlah baris jadwal yang muat di
+            // sisa tinggi; baris yang tampil dimulai dari waktu berikutnya.
+            val (lebar, tinggi) = SkalaWidget.ukuran(appWidgetManager, widgetId)
+            val fs = SkalaWidget.skalaHuruf()
+            var sk = if (lebar > 0) (lebar / (250f * fs)).coerceIn(0.7f, 1.15f) else 1f
+            fun kepala(x: Float) = 24f + fs * x * (40f * 1.18f + 11f * 1.3f + 16f * 1.3f + 11f * 1.3f) + 6f + 8f + 9f + 2f + 10f
+            if (tinggi > 0) while (sk > 0.6f && kepala(sk) > tinggi) sk -= 0.05f
+            val tinggiBaris = fs * sk * 14f * 1.2f + 4f
+            val muat = if (tinggi <= 0) 8 else ((tinggi - kepala(sk)) / tinggiBaris).toInt().coerceIn(0, 8)
+            val jumlah = minOf(muat, jadwal.size)
+            val tampilDaftar = jumlah >= 2
+            val idxBerikut = berikut?.third ?: -1
+            val mulai = if (!tampilDaftar || jumlah >= jadwal.size) 0
+                else (if (idxBerikut < 0) 0 else idxBerikut - 1).coerceIn(0, jadwal.size - jumlah)
+            views.setViewVisibility(R.id.jadwal_daftar, if (tampilDaftar) View.VISIBLE else View.GONE)
             views.setViewVisibility(R.id.waktu_garis, if (tampilDaftar) View.VISIBLE else View.GONE)
-            for (i in 0 until 8) {
-                val rowId = context.resources.getIdentifier("jadwal_row_" + i, "id", context.packageName)
-                val namaId = context.resources.getIdentifier("jadwal_nama_" + i, "id", context.packageName)
-                val jamId = context.resources.getIdentifier("jadwal_jam_" + i, "id", context.packageName)
-                if (i < jadwal.size) {
+            views.setViewVisibility(R.id.waktu_logo, if (lebar in 1..259) View.GONE else View.VISIBLE)
+            for (r in 0 until 8) {
+                val rowId = context.resources.getIdentifier("jadwal_row_" + r, "id", context.packageName)
+                val namaId = context.resources.getIdentifier("jadwal_nama_" + r, "id", context.packageName)
+                val jamId = context.resources.getIdentifier("jadwal_jam_" + r, "id", context.packageName)
+                val i = mulai + r
+                if (tampilDaftar && r < jumlah && i < jadwal.size) {
                     views.setViewVisibility(rowId, View.VISIBLE)
                     views.setTextViewText(namaId, jadwal[i].first)
                     views.setTextViewText(jamId, tampil(jadwal[i].second) + " " + labelZona)
-                    val sorot = berikut != null && berikut.third == i
+                    val sorot = i == idxBerikut
                     views.setTextColor(namaId, if (sorot) aksen else utama)
                     views.setTextColor(jamId, if (sorot) aksen else utama)
                     views.setInt(rowId, "setBackgroundResource",
@@ -947,12 +985,12 @@ class WidgetJadwalProvider : HomeWidgetProvider() {
             }
             Gaya.buka(context, views, R.id.widget_waktu_root)
             views.setOnClickPendingIntent(R.id.waktu_atur, Gaya.atur(context, widgetId))
-            SkalaWidget.terapkan(views, appWidgetManager, widgetId, 250f, if (tampilDaftar) 250f else 110f,
+            SkalaWidget.terapkanS(views, sk,
                 mapOf(R.id.waktu_jam_besar to 40f, R.id.waktu_zona to 11f, R.id.waktu_judul_jadwal to 16f,
                     R.id.waktu_hitung to 12f, R.id.waktu_lokasi to 11f) +
-                (0 until 8).flatMap { i -> listOf(
-                    context.resources.getIdentifier("jadwal_nama_" + i, "id", context.packageName) to 14f,
-                    context.resources.getIdentifier("jadwal_jam_" + i, "id", context.packageName) to 14f) })
+                (0 until 8).flatMap { r -> listOf(
+                    context.resources.getIdentifier("jadwal_nama_" + r, "id", context.packageName) to 14f,
+                    context.resources.getIdentifier("jadwal_jam_" + r, "id", context.packageName) to 14f) })
             appWidgetManager.updateAppWidget(widgetId, views)
         }
     }
@@ -1003,8 +1041,10 @@ class WidgetHitungProvider : HomeWidgetProvider() {
             views.setViewVisibility(R.id.hitung_masehi, if (g.tanggal == "hijriah") View.GONE else View.VISIBLE)
             views.setViewVisibility(R.id.hitung_hijri, if (g.tanggal == "masehi") View.GONE else View.VISIBLE)
 
-            val (_, tinggi) = SkalaWidget.ukuran(appWidgetManager, widgetId)
-            val pendek = tinggi in 1..139
+            // Skala dihitung dari tinggi isi sebenarnya (17 Des 2026: dulu baris
+            // Hijriyah bertumpuk dengan judul hitung mundur di HP tertentu).
+            val sPenuh = SkalaWidget.skala(appWidgetManager, widgetId, 250f, 24f + 64f + 6f + 78f)
+            val pendek = sPenuh < 0.7f
             views.setViewVisibility(R.id.hitung_bagian, if (pendek) View.GONE else View.VISIBLE)
             if (hm != null) {
                 views.setTextViewText(R.id.hitung_judul, hm.first)
@@ -1020,7 +1060,8 @@ class WidgetHitungProvider : HomeWidgetProvider() {
             views.setTextColor(R.id.hitung_waktu, utama)
             views.setTextColor(R.id.hitung_ket, redup)
             Gaya.buka(context, views, R.id.widget_hitung_root)
-            SkalaWidget.terapkan(views, appWidgetManager, widgetId, 250f, if (pendek) 110f else 180f,
+            val sk = if (pendek) SkalaWidget.skala(appWidgetManager, widgetId, 250f, 24f + 64f) else sPenuh
+            SkalaWidget.terapkanS(views, sk,
                 mapOf(R.id.hitung_angka to 54f, R.id.hitung_hari to 18f, R.id.hitung_masehi to 15f, R.id.hitung_hijri to 15f,
                     R.id.hitung_judul to 12f, R.id.hitung_waktu to 40f, R.id.hitung_ket to 11f))
             appWidgetManager.updateAppWidget(widgetId, views)
@@ -1095,7 +1136,7 @@ class WidgetJamProvider : HomeWidgetProvider() {
             Gaya.buka(context, views, R.id.widget_jam_root)
             val besarJam = if (mode == "keduanya") 30f else 60f
             val besarLabel = if (mode == "keduanya") 11f else 18f
-            SkalaWidget.terapkan(views, appWidgetManager, widgetId, 250f, 110f,
+            SkalaWidget.terapkan(views, appWidgetManager, widgetId, 250f, if (mode == "keduanya") 112f else 150f,
                 mapOf(R.id.jam_tanggal to 15f, R.id.jam_tanggal2 to 13f, R.id.clock_wib to besarJam, R.id.text_istiwa to besarJam,
                     R.id.label_wib to besarLabel, R.id.label_istiwa to besarLabel, R.id.label_lokasi to 10f))
             appWidgetManager.updateAppWidget(widgetId, views)
@@ -1228,7 +1269,7 @@ class WidgetKalenderBulanProvider : HomeWidgetProvider() {
                 views.setInt(id, "setBackgroundResource", if (i == hariIni) R.drawable.widget_hari_ini else android.R.color.transparent)
             }
             Gaya.buka(context, views, R.id.widget_kalbln_root)
-            SkalaWidget.terapkan(views, appWidgetManager, widgetId, 250f, 250f,
+            SkalaWidget.terapkan(views, appWidgetManager, widgetId, 250f, 290f,
                 mapOf(R.id.kalbln_judul to 15f, R.id.kalbln_sub to 10f) +
                 (0 until 7).map { k -> context.resources.getIdentifier("kal_head_" + k, "id", context.packageName) to 9f } +
                 (0 until 42).map { i -> context.resources.getIdentifier("kal_cell_" + i, "id", context.packageName) to 11f })

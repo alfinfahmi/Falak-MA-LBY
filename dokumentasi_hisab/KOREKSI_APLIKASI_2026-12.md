@@ -438,3 +438,12 @@ Tes: 78 lulus.
 
 ## v1.0.61+62: ketuk widget = sisa waktu shalat (16 Des 2026)
 - Permintaan alfin: widget diketuk tidak lagi membuka aplikasi, tetapi menampilkan pesan singkat (Toast) berapa lama lagi waktu shalat berikutnya, mis. "Ashar kurang 1 jam 23 menit lagi (14:52 WIB)". Berlaku untuk semua 5 widget (WidgetKetukReceiver; data dari harian_data, waktu berikutnya dari 8 waktu termasuk Imsak/Terbit/Dhuha). Tombol roda gigi di Jadwal Shalat tetap membuka pengaturan widget. Aplikasi dibuka dari ikonnya.
+
+## v1.0.62+63: widget terpotong di HP pengguna (17 Des 2026)
+- Tangkapan layar dari alfin: di Jadwal Shalat daftar waktu terpotong (hanya separuh huruf tampak) dan judul "Jadwa..."; di Kalender & Hitung Mundur baris Hijriyah bertumpuk dengan judul hitung mundur.
+- Akar: (1) ukuran tinggi widget diambil dari MAX_HEIGHT yang di sebagian launcher lebih besar dari tinggi sebenarnya; (2) ukuran huruf sistem (font scale) tidak diperhitungkan; (3) baris jadwal & bagian hitung mundur memakai layout_weight sehingga dipaksa mengecil saat ruang kurang.
+- Perbaikan: SkalaWidget.ukuran memakai tinggi terkecil (MIN/MAX_HEIGHT) dan memperhitungkan font scale; skala huruf dihitung dari tinggi isi sebenarnya. Jadwal Shalat menghitung jumlah baris yang muat (baris tinggi tetap, mulai dari waktu berikutnya; bila kurang dari 2 baris, daftar disembunyikan), logo disembunyikan bila widget sempit. Kalender & Hitung Mundur tanpa weight; bila tidak muat, bagian hitung mundur disembunyikan. Jam (mode satu jam) & Kalender Bulan diberi tinggi dasar yang benar.
+- Hitung mundur "5.57.25" pada 05:32 sudah benar (Terbit sudah lewat, Dhuhur sekitar 11:29).
+
+## v1.0.63+64: label WIS/WIB sejajar angka jam (17 Des 2026)
+- alfin: tulisan "WIS" di widget Jam turun di bawah-kanan angka. Penyebab: label diberi layout_gravity bottom terhadap kolom setinggi widget. Kini jam + label dibungkus LinearLayout horizontal baselineAligned (tanpa gravity tengah), sehingga "WIS" duduk sejajar garis dasar angka jam ("08:36 WIS").
