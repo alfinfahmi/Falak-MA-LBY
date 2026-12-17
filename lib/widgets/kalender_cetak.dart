@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../services/libur_nasional.dart';
 import '../theme/app_theme.dart';
 
 /// Komponen kalender bergaya kalender dinding cetak (mode terang) --
@@ -40,6 +41,10 @@ class KalenderCetak {
           _ => const Color(0xFF3A3432),
         }
       : warnaKolom(kolom);
+
+  /// Latar tipis sel tanggal libur nasional / cuti bersama.
+  static Color latarLibur({bool gelap = false}) =>
+      gelap ? const Color(0x338C2B26) : const Color(0x1FB3261E);
 
   static bool modeGelap(BuildContext context) => Theme.of(context).brightness == Brightness.dark;
 }
@@ -91,6 +96,7 @@ class SelKalenderCetak extends StatelessWidget {
     this.diLuarBulan = false,
     this.hariPenting = false,
     this.adaKegiatan = false,
+    this.libur,
     this.ringkas = false,
     this.onTap,
   });
@@ -104,6 +110,9 @@ class SelKalenderCetak extends StatelessWidget {
   final bool hariPenting;
   /// Ada catatan kegiatan di tanggal ini (titik hijau).
   final bool adaKegiatan;
+  /// Libur nasional (angka merah seperti Ahad + latar merah tipis) atau
+  /// cuti bersama (latar merah tipis saja). Null = hari biasa.
+  final JenisLibur? libur;
   final bool ringkas;
   final VoidCallback? onTap;
 
@@ -112,11 +121,14 @@ class SelKalenderCetak extends StatelessWidget {
     final gelap = KalenderCetak.modeGelap(context);
     final warna = diLuarBulan
         ? (gelap ? const Color(0xFF5A5654) : const Color(0xFFC4C4C4))
-        : KalenderCetak.warnaKolom(kolom, gelap: gelap);
+        : KalenderCetak.warnaKolom(libur == JenisLibur.nasional ? 0 : kolom, gelap: gelap);
+    final adaLibur = libur != null && !diLuarBulan;
     final sel = Container(
       margin: const EdgeInsets.all(1.5),
       decoration: BoxDecoration(
-        color: hariIni ? AppColors.gold.withOpacity(0.22) : null,
+        color: hariIni
+            ? AppColors.gold.withOpacity(0.22)
+            : (adaLibur ? KalenderCetak.latarLibur(gelap: gelap) : null),
         borderRadius: BorderRadius.circular(8),
         border: hariIni ? Border.all(color: AppColors.gold, width: 1.8) : null,
       ),

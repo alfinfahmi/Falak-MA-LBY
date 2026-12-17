@@ -7,6 +7,7 @@ import 'hijri_service.dart';
 import 'hisab_service.dart';
 import 'prayer_settings_service.dart';
 import '../widgets/kalender_cetak.dart';
+import 'libur_nasional.dart';
 
 /// Mengirim data ke 3 widget Android launcher (Jam, Waktu Shalat,
 /// Kalender) -- lihat WIDGET_ANDROID.md untuk penjelasan lengkap.
@@ -233,7 +234,8 @@ class HomeWidgetSyncService {
       await HomeWidget.saveWidgetData<String>('kal_hari', _namaHari[now.weekday - 1]);
       await HomeWidget.saveWidgetData<String>('kal_angka', '${now.day}');
       await HomeWidget.saveWidgetData<String>('kal_bulan_tahun', '${_namaBulanMasehi[now.month - 1]} ${now.year}');
-      await HomeWidget.saveWidgetData<String>('kal_jenis', now.weekday == 7 ? 'a' : (now.weekday == 5 ? 'j' : 'n'));
+      // Libur nasional ikut merah seperti Ahad.
+      await HomeWidget.saveWidgetData<String>('kal_jenis', (now.weekday == 7 || LiburNasional.tanggalMerah(now)) ? 'a' : (now.weekday == 5 ? 'j' : 'n'));
       await HomeWidget.saveWidgetData<String>('kal_tanggal_hijri', '${hijri.hari} ${hijri.namaBulanH} ${hijri.tahunH} H');
       await HomeWidget.saveWidgetData<String>('kal_pasaran', pasaran);
       await HomeWidget.updateWidget(androidName: _namaProviderHitung);
@@ -285,7 +287,7 @@ class HomeWidgetSyncService {
   /// Widget "Kalender Bulan Ini" -- kisi 6x7 (Ahad di kolom pertama, sama
   /// seperti kalender di Home): tanggal Masehi + tanggal Hijriah kecil.
   /// Tiap sel dikirim "masehi,hijri,jenis,pasaran" (hijri dalam angka
-  /// Arab; jenis: a=Ahad, j=Jumat, n=biasa; sel kosong = ",,"), 42 sel
+  /// Arab; jenis: a=Ahad/libur nasional, j=Jumat, n=biasa; sel kosong = ",,"), 42 sel
   /// dipisah ";".
   /// Satu baris per hari: "yyyy-mm-dd#hariH#namaBulanH#tahunH#Nama|HH:mm;..."
   /// untuk hari ini s.d. 34 hari ke depan (kunci `harian_data`).
@@ -360,7 +362,8 @@ class HomeWidgetSyncService {
         tahunHAwal ??= h.tahunH;
         bulanHAkhir = h.namaBulanH;
         tahunHAkhir = h.tahunH;
-        final jenis = tanggal.weekday == 7 ? 'a' : (tanggal.weekday == 5 ? 'j' : 'n');
+        // Libur nasional = merah seperti Ahad (jenis 'a').
+        final jenis = (tanggal.weekday == 7 || LiburNasional.tanggalMerah(tanggal)) ? 'a' : (tanggal.weekday == 5 ? 'j' : 'n');
         sel.add('$tgl,${KalenderCetak.angkaArab(h.hari)},$jenis,${HijriService.hitungPasaran(tanggal)}');
       }
       final jumlahBaris = ((offsetAwal + jumlahHari) / 7).ceil();

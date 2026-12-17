@@ -1,3 +1,4 @@
+import '../services/libur_nasional.dart';
 import '../services/gps_helper.dart';
 import 'package:flutter/material.dart';
 import '../widgets/lompat_tanggal_sheet.dart';
@@ -380,6 +381,7 @@ class _HijriCalendarScreenState extends State<HijriCalendarScreen> {
         diLuarBulan: diLuar,
         hariPenting: namaPenting != null,
         adaKegiatan: _tanggalKegiatan.contains(KegiatanService.kunci(tanggal)),
+        libur: LiburNasional.pada(tanggal)?.jenis,
         onTap: diLuar ? null : () => _tampilkanDetailHari(tanggal, hijri, namaPenting),
       );
     }
@@ -556,6 +558,26 @@ class _HijriCalendarScreenState extends State<HijriCalendarScreen> {
               Text(hijri.label, style: AppTypography.bodyLg(color: AppColors.emerald))
             else
               Text('Tanggal Hijriah tidak tersedia (lokasi belum dipilih)', style: TextStyle(color: Colors.grey.shade500)),
+            if (LiburNasional.pada(tanggalMasehi) case final libur?) ...[
+              const SizedBox(height: 10),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(color: KalenderCetak.merahAhad.withOpacity(0.12), borderRadius: BorderRadius.circular(8)),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(libur.cutiBersama ? Icons.beach_access_rounded : Icons.event_busy_rounded, size: 16, color: KalenderCetak.merahAhad),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        libur.cutiBersama ? libur.label : 'Libur Nasional: ${libur.label}',
+                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
             if (namaPenting != null) ...[
               const SizedBox(height: 10),
               Container(
@@ -612,6 +634,34 @@ class _HijriCalendarScreenState extends State<HijriCalendarScreen> {
     );
   }
 
+  /// Daftar libur nasional & cuti bersama di bulan yang tampil.
+  List<Widget> _daftarLiburBulanIni() {
+    final daftar = LiburNasional.dalamBulan(_bulanTampil.year, _bulanTampil.month);
+    if (daftar.isEmpty) {
+      if (LiburNasional.tahunTersedia.contains(_bulanTampil.year)) return const [];
+      return [
+        const SizedBox(height: 6),
+        Text('Data libur nasional ${_bulanTampil.year} belum tersedia (menunggu SKB 3 Menteri).',
+            style: TextStyle(fontSize: 10.5, color: Colors.grey.shade500)),
+      ];
+    }
+    final merah = KalenderCetak.warnaKolom(0, gelap: Theme.of(context).brightness == Brightness.dark);
+    return [
+      const SizedBox(height: 6),
+      for (final (t, l) in daftar)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 2),
+          child: Text.rich(
+            TextSpan(children: [
+              TextSpan(text: '${t.day} ${_namaBulanMasehi[t.month]}  ', style: TextStyle(fontWeight: FontWeight.w700, color: l.cutiBersama ? Colors.grey.shade600 : merah)),
+              TextSpan(text: l.label, style: TextStyle(color: Colors.grey.shade600)),
+            ]),
+            style: const TextStyle(fontSize: 11),
+          ),
+        ),
+    ];
+  }
+
   Widget _buildCatatan() {
     final terang = Theme.of(context).brightness == Brightness.light;
     Widget legenda(Color warna, String label) {
@@ -638,8 +688,11 @@ class _HijriCalendarScreenState extends State<HijriCalendarScreen> {
               legenda(KalenderCetak.warnaKolom(0, gelap: !terang), 'Ahad'),
               legenda(KalenderCetak.warnaKolom(5, gelap: !terang), 'Jumat'),
               legenda(AppColors.gold, 'Hari penting'),
+              legenda(KalenderCetak.warnaKolom(0, gelap: !terang), 'Libur nasional'),
+              legenda(KalenderCetak.latarLibur(gelap: !terang).withAlpha(0x66), 'Cuti bersama'),
             ],
           ),
+          ..._daftarLiburBulanIni(),
           const SizedBox(height: 6),
           Text(
             'Angka kecil di atas: tanggal Hijriah (angka Arab). '
