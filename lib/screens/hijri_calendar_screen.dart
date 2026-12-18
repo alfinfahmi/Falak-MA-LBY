@@ -1,3 +1,4 @@
+import 'dart:async';
 import '../services/libur_nasional.dart';
 import '../services/gps_helper.dart';
 import 'package:flutter/material.dart';
@@ -19,6 +20,8 @@ import '../widgets/watermark_footer.dart';
 import '../widgets/home_button.dart';
 import '../widgets/kalender_cetak.dart';
 import 'kriteria_hilal_settings_sheet.dart';
+import 'pengingat_ibadah_screen.dart';
+import '../services/pengingat_ibadah_service.dart';
 import '../widgets/location_picker_sheet.dart';
 
 /// Kalender dua sistem (Hijriah & Masehi) -- navigasi per bulan Masehi,
@@ -202,11 +205,19 @@ class _HijriCalendarScreenState extends State<HijriCalendarScreen> {
             },
           ),
           IconButton(
+            icon: const Icon(Icons.notifications_active_outlined),
+            tooltip: 'Pengingat Puasa & Hari Besar',
+            onPressed: () => Navigator.of(context)
+                .push(MaterialPageRoute(builder: (_) => const PengingatIbadahScreen())),
+          ),
+          IconButton(
             icon: const Icon(Icons.tune_rounded),
             tooltip: 'Kriteria Imkan Rukyat',
             onPressed: () async {
               final berubah = await KriteriaHilalSettingsSheet.show(context);
               if (berubah == true && context.mounted) setState(() {});
+              // Tanggal Hijriah bisa bergeser: pengingat ikut dijadwal ulang.
+              if (berubah == true) unawaited(PengingatIbadahService.instance.jadwalkanUlang().catchError((_) {}));
             },
           ),
           HomeButton(),
