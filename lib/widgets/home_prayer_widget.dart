@@ -13,6 +13,7 @@ import '../services/hijri_service.dart';
 import '../services/home_location_service.dart';
 import '../services/reverse_geocode_helper.dart';
 import '../services/adzan_notification_service.dart';
+import '../services/pengingat_ibadah_service.dart';
 import '../services/prayer_settings_service.dart';
 import '../theme/app_theme.dart';
 import '../screens/detail_screen.dart';
@@ -227,6 +228,8 @@ class _HomePrayerWidgetState extends State<HomePrayerWidget> with WidgetsBinding
     try {
       await AdzanNotificationService.instance.jadwalkanBeberapaHari(lokasi);
     } catch (_) {}
+    // Pengingat puasa sunnah & hari besar (no-op bila belum dinyalakan).
+    unawaited(PengingatIbadahService.instance.jadwalkan(lokasi).catchError((_) {}));
   }
 
   /// Cari waktu shalat BERIKUTNYA (belum lewat) dari daftar hari ini; kalau

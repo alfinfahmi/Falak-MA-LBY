@@ -489,3 +489,14 @@ Masukan alfin: banyak pengguna menyukai widget dan pemberitahuan aplikasi Digita
   (pusat toposentrik + refraksi, tanpa SD & dip). Kartu Hisab menampilkan
   "Tinggi versi Kemenag (kriteria MABIMS)"; elongasi diberi (topo)/(geo).
 
+## v1.0.68+69: pengingat puasa sunnah & hari besar Islam (18 Des 2026)
+Permintaan alfin (poin 5): notifikasi opsional pengingat hari besar Islam dan puasa sunnah, memakai kalender Hijriyah aplikasi.
+
+- Layar baru **Pengingat Puasa & Hari Besar** (lib/screens/pengingat_ibadah_screen.dart). Dibuka dari layar Notifikasi Adzan (ikon lonceng di Beranda) atau ikon lonceng di Kalender. Bawaan MATI; saat dinyalakan meminta izin notifikasi.
+- Pilihan puasa sunnah: Senin & Kamis (bawaan mati), Ayyamul Bidh 13-15, Tasu'a & Asyura (9-10 Muharram), 6 hari Syawal (mulai 2 Syawal), awal Dzulhijjah 1-7 (bawaan mati), Tarwiyah & Arafah (8-9 Dzulhijjah).
+- Pilihan hari besar: Tahun Baru Islam, Maulid Nabi, Isra' Mi'raj, malam Nisfu Sya'ban, awal Ramadhan, Nuzulul Qur'an, 10 malam terakhir Ramadhan (malam 21), Idul Fitri (malam takbiran), Idul Adha + hari tasyrik (haram puasa).
+- Tidak ada pengingat puasa sunnah di bulan Ramadhan dan pada hari haram puasa (1 Syawal, 10-13 Dzulhijjah); Ayyamul Bidh 13 Dzulhijjah dilewati.
+- Waktu: malam sebelumnya, bawaan 20.00 (bisa diubah), karena malam mendahului siang dalam penanggalan Hijriah dan niat dipasang malam hari. Pilihan tambahan: pengingat sahur (bawaan 03.00) pada hari puasa sunnah. Beberapa acara pada hari yang sama digabung dalam satu notifikasi.
+- Tanggal Hijriah dari HijriService (metode & kriteria aktif, lokasi Beranda). Untuk awal Ramadhan, Syawal dan 8-11 Dzulhijjah isi notifikasi menambahkan "perkiraan hisab, ikuti penetapan resmi (sidang isbat)".
+- Dijadwalkan 60 hari ke depan (iPhone: 12 terdekat karena batas 64 notifikasi), diperbarui setiap Beranda menghitung waktu shalat, setiap pengaturan diubah, dan setelah kriteria di Kalender diganti. Layar pengaturan menampilkan 8 jadwal terdekat sebagai pratinjau + tombol contoh notifikasi.
+- Kode: lib/services/pengingat_ibadah_service.dart (aturan acara di `acaraPada`, mudah ditambah). Id notifikasi 2.100.000.000-an, tidak bentrok dengan adzan (< 1 miliar) dan kegiatan (1-2 miliar). Uji: test/pengingat_ibadah_test.dart. Belum diuji di HP.

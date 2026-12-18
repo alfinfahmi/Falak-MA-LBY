@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../services/adzan_notification_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/home_button.dart';
+import 'pengingat_ibadah_screen.dart';
 
 class AdzanSettingsScreen extends StatefulWidget {
   const AdzanSettingsScreen({super.key});
@@ -178,6 +179,15 @@ class _AdzanSettingsScreenState extends State<AdzanSettingsScreen> {
                   value: _aktif,
                   activeColor: AppColors.emerald,
                   onChanged: _toggleAktif,
+                ),
+                ListTile(
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+                  leading: Icon(Icons.event_available_rounded, color: AppColors.emerald),
+                  title: const Text('Pengingat Puasa Sunnah & Hari Besar'),
+                  subtitle: const Text('Senin-Kamis, Ayyamul Bidh, Arafah, Asyura, Maulid, dll.'),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => Navigator.of(context)
+                      .push(MaterialPageRoute(builder: (_) => const PengingatIbadahScreen())),
                 ),
                 const Divider(height: 32),
                 Opacity(
