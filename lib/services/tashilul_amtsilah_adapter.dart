@@ -1,3 +1,4 @@
+import 'hijri_service.dart' show KriteriaImkanRukyat;
 import 'hisab_detail.dart';
 import 'meeus_hisab_service.dart';
 import 'hisab_tashilul_amtsilah_service.dart';
@@ -244,4 +245,178 @@ class TashilulAmtsilahAdapter {
     }
     return terbaik!;
   }
+
+  /// Kesimpulan hisab awal bulan metode Tashil utk satu bulan (dipakai layar
+  /// Hisab Awal Bulan & unit test) -- dulu logika ini tertanam di dalam
+  /// build() layar sehingga tidak bisa diuji.
+  ///
+  /// [tanggalHisabManual] null = "Otomatis": mulai dari
+  /// [HisabTashilulAmtsilahService.cariTanggalHisabOptimal], lalu digeser
+  /// sampai ghurub hari hisab = GHURUB PERTAMA SETELAH IJTIMAK (tidak
+  /// "Belum Ijtimak", tidak "Terlalu Lambat"). Pilihan manual 27-30 dipakai
+  /// apa adanya; bila terlalu lambat (usia hilal >= 24 jam, mis. pilihan
+  /// 30) awal bulan dihitung ulang dari ghurub pertama setelah ijtimak.
+  static KesimpulanTashil kesimpulan({
+    required int tahunH,
+    required int bulanH,
+    required double lat,
+    required double lng,
+    required double elevasiM,
+    required int utcOffset,
+    required KriteriaImkanRukyat kriteria,
+    int? tanggalHisabManual,
+  }) {
+    if (tanggalHisabManual != null) {
+      return _kesimpulanUntuk(
+        tahunH: tahunH, bulanH: bulanH, lat: lat, lng: lng, elevasiM: elevasiM,
+        utcOffset: utcOffset, kriteria: kriteria, tanggalHisab: tanggalHisabManual, otomatis: false,
+      );
+    }
+    // Otomatis: tebakan awal = tanggal optimal (dekat ijtimak rata-rata),
+    // lalu digeser ke ghurub pertama setelah ijtimak.
+    var t = HisabTashilulAmtsilahService.instance
+        .cariTanggalHisabOptimal(tahunHijriah: tahunH, bulanTarget: bulanH);
+    final dicoba = <int>{};
+    KesimpulanTashil? cadangan;
+    while (t >= 25 && t <= 30 && dicoba.add(t)) {
+      final k = _kesimpulanUntuk(
+        tahunH: tahunH, bulanH: bulanH, lat: lat, lng: lng, elevasiM: elevasiM,
+        utcOffset: utcOffset, kriteria: kriteria, tanggalHisab: t, otomatis: true,
+      );
+      if (!k.belumIjtimak && !k.terlambat) return k;
+      // Simpan cadangan; hasil "terlalu lambat" tetap punya awal bulan yg
+      // benar, jadi lebih baik daripada "belum ijtimak".
+      if (cadangan == null || (cadangan.belumIjtimak && !k.belumIjtimak)) cadangan = k;
+      t = k.belumIjtimak ? t + 1 : k.tanggalKoreksi!;
+    }
+    return cadangan ??
+        _kesimpulanUntuk(
+          tahunH: tahunH, bulanH: bulanH, lat: lat, lng: lng, elevasiM: elevasiM,
+          utcOffset: utcOffset, kriteria: kriteria,
+          tanggalHisab: HisabTashilulAmtsilahService.instance
+              .cariTanggalHisabOptimal(tahunHijriah: tahunH, bulanTarget: bulanH),
+          otomatis: true,
+        );
+  }
+
+  static KesimpulanTashil _kesimpulanUntuk({
+    required int tahunH,
+    required int bulanH,
+    required double lat,
+    required double lng,
+    required double elevasiM,
+    required int utcOffset,
+    required KriteriaImkanRukyat kriteria,
+    required int tanggalHisab,
+    required bool otomatis,
+  }) {
+    // Ijtimak MURNI rumus kitab, ikut tanggal hisab (keputusan alfin 13 Des).
+    final ijtimakUtc = cariIjtimakUtc(
+      tahunH: tahunH, bulanH: bulanH, lat: lat, lng: lng, elevasiM: elevasiM,
+      utcOffset: utcOffset, tanggalHisabManual: tanggalHisab,
+    );
+    final l = ijtimakUtc.add(Duration(hours: utcOffset));
+    final ijtimakDinding = DateTime.utc(l.year, l.month, l.day, l.hour, l.minute, l.second);
+
+    HasilHisabDetail hitungT(int t) => hitung(
+          ijtimakUtc: ijtimakUtc, lat: lat, lng: lng, elevasiM: elevasiM, utcOffset: utcOffset,
+          tanggalHisabManual: t,
+        );
+    DateTime hariT(int t) => hariIjtimakLokal(
+          ijtimakUtc: ijtimakUtc, lat: lat, lng: lng, elevasiM: elevasiM, utcOffset: utcOffset,
+          tanggalHisabManual: t,
+        );
+    DateTime ghurubT(DateTime hari, HasilHisabDetail h) => DateTime.utc(hari.year, hari.month, hari.day)
+        .add(Duration(seconds: (h.ghurubMatahariJam * 3600).round()));
+
+    final hasil = hitungT(tanggalHisab);
+    final hariHisab = hariT(tanggalHisab);
+    // Usia hilal = ghurub hari hisab - ijtimak (jam dinding lokal, lintas hari).
+    final usiaHilal = ghurubT(hariHisab, hasil).difference(ijtimakDinding).inSeconds / 3600;
+    final memenuhiHariHisab = hasil.memenuhiKriteria(kriteria, usiaHilalJam: usiaHilal);
+    final selisihBujur = ((hasil.bujurBulan - hasil.bujurMatahari + 180) % 360) - 180;
+    final belumIjtimak = usiaHilal < 0 || selisihBujur < 0;
+
+    // Terlalu lambat: ghurub sehari sebelum hari hisab pun sudah setelah
+    // ijtimak (usia hilal >= 24 jam) -> yg diukur sudah hilal hari kedua.
+    // Awal bulan dihitung ulang dari ghurub PERTAMA setelah ijtimak.
+    HasilHisabDetail? hasilKoreksi;
+    DateTime? hariKoreksi;
+    int? tanggalKoreksi;
+    var memenuhiKoreksi = false;
+    if (!belumIjtimak && usiaHilal >= 24) {
+      var t = tanggalHisab - (usiaHilal / 24).floor();
+      if (t < 27) t = 27;
+      while (t < tanggalHisab && ghurubT(hariT(t), hitungT(t)).isBefore(ijtimakDinding)) {
+        t++;
+      }
+      if (t < tanggalHisab) {
+        tanggalKoreksi = t;
+        hariKoreksi = hariT(t);
+        hasilKoreksi = hitungT(t);
+        memenuhiKoreksi = hasilKoreksi.memenuhiKriteria(kriteria,
+            usiaHilalJam: ghurubT(hariKoreksi, hasilKoreksi).difference(ijtimakDinding).inSeconds / 3600);
+      }
+    }
+    final memenuhi = hariKoreksi != null ? memenuhiKoreksi : memenuhiHariHisab;
+    final dasar = hariKoreksi ?? hariHisab;
+    return KesimpulanTashil(
+      ijtimakUtc: ijtimakUtc,
+      tanggalHisab: tanggalHisab,
+      otomatis: otomatis,
+      hasil: hasil,
+      hariHisab: hariHisab,
+      usiaHilalJam: usiaHilal,
+      memenuhiHariHisab: memenuhiHariHisab,
+      belumIjtimak: belumIjtimak,
+      tanggalKoreksi: tanggalKoreksi,
+      hariKoreksi: hariKoreksi,
+      hasilKoreksi: hasilKoreksi,
+      memenuhi: memenuhi,
+      awalBulan: belumIjtimak ? null : dasar.add(Duration(days: memenuhi ? 1 : 2)),
+    );
+  }
+}
+
+/// Hasil [TashilulAmtsilahAdapter.kesimpulan].
+class KesimpulanTashil {
+  final DateTime ijtimakUtc;
+  /// Tanggal hisab (27-30) yg dipakai utk detail hilal.
+  final int tanggalHisab;
+  /// true = dipilih otomatis (bukan pilihan manual pengguna).
+  final bool otomatis;
+  final HasilHisabDetail hasil;
+  /// Hari Masehi (lokal) tanggal hisab di atas.
+  final DateTime hariHisab;
+  final double usiaHilalJam;
+  final bool memenuhiHariHisab;
+  /// Ghurub hari hisab masih sebelum ijtimak (tanggal hisab terlalu awal).
+  final bool belumIjtimak;
+  /// Terisi bila tanggal hisab TERLALU LAMBAT: tanggal hisab ghurub
+  /// pertama setelah ijtimak, harinya, dan keadaan hilalnya.
+  final int? tanggalKoreksi;
+  final DateTime? hariKoreksi;
+  final HasilHisabDetail? hasilKoreksi;
+  /// Kriteria terpenuhi pada ghurub yg menjadi dasar awal bulan.
+  final bool memenuhi;
+  /// Tanggal 1 bulan baru; null kalau [belumIjtimak].
+  final DateTime? awalBulan;
+
+  const KesimpulanTashil({
+    required this.ijtimakUtc,
+    required this.tanggalHisab,
+    required this.otomatis,
+    required this.hasil,
+    required this.hariHisab,
+    required this.usiaHilalJam,
+    required this.memenuhiHariHisab,
+    required this.belumIjtimak,
+    required this.tanggalKoreksi,
+    required this.hariKoreksi,
+    required this.hasilKoreksi,
+    required this.memenuhi,
+    required this.awalBulan,
+  });
+
+  bool get terlambat => hariKoreksi != null;
 }

@@ -39,8 +39,29 @@ Bulan alb, alt, arm, dkm, hp, sdm, abl, fib (0-1). Sudut dlm derajat desimal.
 | Elongasi Banda Aceh | 0°56'23" | 0°56'23" |
 | Elongasi Jayapura | 1°53'38" | 1°53'36" |
 Elongasi Mataram 1,207° (BMKG Mataram 1,208°).
-Tinggi hilal BELUM tervalidasi: konvensi tinggi yg dipakai Kemenag/BMKG di
-berita tidak disebutkan & tidak cocok dgn hakiki/toposentrik/mar'i kita.
+
+## Validasi tinggi hilal (18 Des 2026, v1.0.66+67)
+Data Kemenag (rentang se-Indonesia, rilis sidang isbat) dibandingkan dgn
+beberapa konvensi tinggi. Yg COCOK: **pusat bulan toposentrik + refraksi
+(Bennett), elevasi 0, tanpa semidiameter & tanpa dip** ("versi Kemenag").
+| Bulan | Kemenag | Ephemeris versi Kemenag | Tinggi mar'i aplikasi |
+|---|---|---|---|
+| Syawal 1447, maks (Sabang) | 3°07'52" (3,131°) | 3,135° | 3,389° |
+| Syawal 1447, min | 0°54'27" (0,908°) | 0,95° (Merauke/Sota) | 1,18° |
+| Zulhijah 1447, maks (Sabang) | 6,95° | 6,950° | 7,224° |
+| Zulhijah 1447, min | 3,29° | 3,290° (Sota, Merauke) | 3,55° |
+| Elongasi Syawal / Zulhijah | 4,54-6,10 / 8,91-10,62 | 4,54-6,10 / 8,90-10,62 | sama |
+- Ramadan 1447 (hilal di bawah ufuk, -2°24'43" s.d. -0°55'41") TIDAK cocok dgn
+  konvensi mana pun; refraksi di bawah ufuk tak baku, tak berpengaruh ke kriteria.
+- Kesimpulan: tinggi mar'i aplikasi (piringan atas + refraksi + dip) lebih
+  tinggi +0,23-0,27° (elevasi 0) s.d. ~+0,5° (Lirboyo 70 m) dari angka
+  Kemenag. Selisih = semidiameter bulan (~0,25°) + dip (0,0293√elevasi).
+  Berlaku juga utk Meeus/As-Syahru (koreksiHakikiKeMarI, konvensi sama).
+- Dampak 1447-1448 H (Sabang & Lirboyo): TIDAK ada bulan yg keputusan
+  MABIMS-nya berubah (bulan yg tinggi di sekitar 3° gagal di elongasi).
+- Skrip: `tools/ephemeris/validasi_kemenag.py`.
+- Sumber: Syawal 1447 investortrust.id & cnnindonesia.com (19 Mar 2026);
+  Zulhijah 1447 idxchannel.com (17 Mei 2026); Ramadan 1447 antaranews (17 Feb 2026).
 
 ## Belum dikerjakan
 - Belum dikompilasi (tidak ada Flutter di sesi pembuatan) -> `flutter analyze`
