@@ -391,115 +391,46 @@ class _HisabAwalBulanScreenState extends State<HisabAwalBulanScreen> with Single
     // Tashilul Amtsilah: ijtimak MURNI rumus kitab (C + (Z - A) : (F - W)),
     // ikut tanggal hisab yang dipilih -- keputusan alfin 13 Des 2026: "di tab
     // Tashil ijtimak kitab saja". Usia hilal tab ini juga dari ijtimak kitab.
-    final ijtimakUtc = namaMetode == 'Tashilul Amtsilah'
-        ? TashilulAmtsilahAdapter.cariIjtimakUtc(
+    // Tashilul Amtsilah: seluruh kesimpulan (ijtimak kitab, hari hisab,
+    // Belum Ijtimak / Terlalu Lambat, awal bulan) dihitung di
+    // TashilulAmtsilahAdapter.kesimpulan supaya bisa diuji unit test.
+    // Ijtimak MURNI rumus kitab, ikut tanggal hisab (keputusan alfin 13 Des
+    // 2026). Mode Otomatis memilih ghurub pertama setelah ijtimak.
+    final kt = namaMetode == 'Tashilul Amtsilah'
+        ? TashilulAmtsilahAdapter.kesimpulan(
             tahunH: tahunH, bulanH: bulanH, lat: lokasi.lat, lng: lokasi.lng,
             elevasiM: (lokasi.elevasiM ?? 0).toDouble(), utcOffset: lokasi.utcOffset!,
-            tanggalHisabManual: _tashilulTanggalHisabManual,
+            kriteria: _kriteria, tanggalHisabManual: _tashilulTanggalHisabManual,
           )
+        : null;
+    final ijtimakUtc = kt != null
+        ? kt.ijtimakUtc
         : cariIjtimakSendiri != null
             ? cariIjtimakSendiri(tahunH: tahunH, bulanH: bulanH)
             : awal.ijtimak.subtract(Duration(hours: lokasi.utcOffset!));
     final ijtimakLokal = ijtimakUtc.add(Duration(hours: lokasi.utcOffset!));
-    // Tashilul Amtsilah: kalau pengguna pilih tanggal hisab manual (bukan
-    // "Otomatis"), pakai jalur adapter langsung dgn override -- fungsiHitung
-    // generik tdk punya parameter ini (dipakai bersama 4 metode).
-    final hasil = namaMetode == 'Tashilul Amtsilah'
-        ? TashilulAmtsilahAdapter.hitung(
-            ijtimakUtc: ijtimakUtc, lat: lokasi.lat, lng: lokasi.lng,
-            elevasiM: (lokasi.elevasiM ?? 0).toDouble(), utcOffset: lokasi.utcOffset!,
-            tanggalHisabManual: _tashilulTanggalHisabManual,
-          )
-        : fungsiHitung(
-            ijtimakUtc: ijtimakUtc, lat: lokasi.lat, lng: lokasi.lng,
-            elevasiM: (lokasi.elevasiM ?? 0).toDouble(), utcOffset: lokasi.utcOffset!,
-          );
-
+    final hasil = kt?.hasil ??
+        fungsiHitung(
+          ijtimakUtc: ijtimakUtc, lat: lokasi.lat, lng: lokasi.lng,
+          elevasiM: (lokasi.elevasiM ?? 0).toDouble(), utcOffset: lokasi.utcOffset!,
+        );
     final bulanSebelumnyaH = bulanH == 1 ? 12 : bulanH - 1;
-    // Tashilul Amtsilah: baseline ("hari ijtimak") dihitung memakai
-    // tanggalHisab YG SAMA dgn yg dipakai detail hilal di atas (manual
-    // ATAU otomatis) -- lihat catatan lengkap di
-    // TashilulAmtsilahAdapter.hariIjtimakLokal (meralat pemahaman "malam
-    // 29 tetap" sesi sebelumnya yg KELIRU). Metode LAIN (As-Syahru, Jean
-    // Meeus, dst) tetap pakai ijtimak bersama spt sebelumnya, krn tdk py
-    // konsep "tanggalHisab" ini sama sekali.
-    final hariIjtimakSaja = namaMetode == 'Tashilul Amtsilah'
-        ? TashilulAmtsilahAdapter.hariIjtimakLokal(
-            ijtimakUtc: ijtimakUtc, lat: lokasi.lat, lng: lokasi.lng,
-            elevasiM: (lokasi.elevasiM ?? 0).toDouble(), utcOffset: lokasi.utcOffset!,
-            tanggalHisabManual: _tashilulTanggalHisabManual,
-          )
-        : DateTime(ijtimakLokal.year, ijtimakLokal.month, ijtimakLokal.day);
-
-    // Tashilul Amtsilah: kalau ghurub di tanggal hisab yg dipilih terjadi
-    // SEBELUM ijtimak, aturan +1/+2 (istikmal) TIDAK berlaku -- hilal yg
-    // diukur masih bulan lama. Dibandingkan lewat jam dinding lokal (field
-    // tahun/bulan/hari/jam) supaya tidak terpengaruh flag isUtc/zona device.
-    // Cek bujur (_tashilulSebelumIjtima) tetap dipakai sbg cadangan.
+    final hariIjtimakSaja = kt?.hariHisab ?? DateTime(ijtimakLokal.year, ijtimakLokal.month, ijtimakLokal.day);
     final ghurubHariHisab = DateTime.utc(hariIjtimakSaja.year, hariIjtimakSaja.month, hariIjtimakSaja.day)
         .add(Duration(seconds: (hasil.ghurubMatahariJam * 3600).round()));
     final ijtimakJamDinding = DateTime.utc(ijtimakLokal.year, ijtimakLokal.month, ijtimakLokal.day,
         ijtimakLokal.hour, ijtimakLokal.minute, ijtimakLokal.second);
-    // Usia hilal = ghurub hari hisab - ijtimak (jam dinding lokal). Utk
-    // Tashilul, hari hisab bisa beda dgn hari ijtimak (tanggal hisab
-    // manual), makanya dihitung lintas hari di sini, bukan dari
-    // HasilHisabDetail.usiaHilalJam (yg mengandaikan hari yg sama).
-    final usiaHilal = ghurubHariHisab.difference(ijtimakJamDinding).inSeconds / 3600;
-    final memenuhiHariHisab = hasil.memenuhiKriteria(_kriteria, usiaHilalJam: usiaHilal);
-    final belumIjtimak = namaMetode == 'Tashilul Amtsilah' &&
-        (ghurubHariHisab.isBefore(ijtimakJamDinding) || _tashilulSebelumIjtima(hasil));
-
-    // Tashilul: tanggal hisab TERLALU LAMBAT kalau ghurub sehari sebelum
-    // hari hisab pun sudah setelah ijtimak (usia hilal >= 24 jam, mis.
-    // pilihan 30). Hilal yg diukur di hari hisab itu sudah hilal hari
-    // kedua, jadi awal bulan TIDAK boleh dihitung "+1 dari hari hisab".
-    // Awal bulan dihitung ulang dari ghurub PERTAMA setelah ijtimak
-    // (tanggal hisab dikurangi k hari) -- biasanya hasilnya = "kemarin"
-    // dari tanggal yg tadinya tampil.
-    HasilHisabDetail? hasilKoreksi;
-    DateTime? hariKoreksi;
-    int? tanggalKoreksi;
-    var memenuhiKoreksi = false;
-    if (namaMetode == 'Tashilul Amtsilah' && !belumIjtimak && usiaHilal >= 24) {
-      HasilHisabDetail hitungTashil(int t) => TashilulAmtsilahAdapter.hitung(
-            ijtimakUtc: ijtimakUtc, lat: lokasi.lat, lng: lokasi.lng,
-            elevasiM: (lokasi.elevasiM ?? 0).toDouble(), utcOffset: lokasi.utcOffset!,
-            tanggalHisabManual: t,
-          );
-      DateTime hariTashil(int t) => TashilulAmtsilahAdapter.hariIjtimakLokal(
-            ijtimakUtc: ijtimakUtc, lat: lokasi.lat, lng: lokasi.lng,
-            elevasiM: (lokasi.elevasiM ?? 0).toDouble(), utcOffset: lokasi.utcOffset!,
-            tanggalHisabManual: t,
-          );
-      // Tanggal hisab yg sedang dipakai (juga utk mode Otomatis): diturunkan
-      // dari selisih hari terhadap tanggal 30.
-      final tanggalDipakai = 30 - hariTashil(30).difference(hariIjtimakSaja).inDays;
-      var t = tanggalDipakai - (usiaHilal / 24).floor();
-      if (t < 27) t = 27;
-      // Pastikan ghurub hari koreksi memang sudah setelah ijtimak.
-      while (t < tanggalDipakai) {
-        final h = hariTashil(t);
-        final ghurub = DateTime.utc(h.year, h.month, h.day)
-            .add(Duration(seconds: (hitungTashil(t).ghurubMatahariJam * 3600).round()));
-        if (!ghurub.isBefore(ijtimakJamDinding)) break;
-        t++;
-      }
-      if (t < tanggalDipakai) {
-        tanggalKoreksi = t;
-        hariKoreksi = hariTashil(t);
-        hasilKoreksi = hitungTashil(t);
-        final gK = DateTime.utc(hariKoreksi.year, hariKoreksi.month, hariKoreksi.day)
-            .add(Duration(seconds: (hasilKoreksi.ghurubMatahariJam * 3600).round()));
-        memenuhiKoreksi = hasilKoreksi.memenuhiKriteria(_kriteria,
-            usiaHilalJam: gK.difference(ijtimakJamDinding).inSeconds / 3600);
-      }
-    }
-    final terlambat = hariKoreksi != null;
-    final memenuhi = terlambat ? memenuhiKoreksi : memenuhiHariHisab;
+    final usiaHilal = kt?.usiaHilalJam ?? ghurubHariHisab.difference(ijtimakJamDinding).inSeconds / 3600;
+    final memenuhiHariHisab = kt?.memenuhiHariHisab ?? hasil.memenuhiKriteria(_kriteria, usiaHilalJam: usiaHilal);
+    final belumIjtimak = kt?.belumIjtimak ?? false;
+    final hasilKoreksi = kt?.hasilKoreksi;
+    final hariKoreksi = kt?.hariKoreksi;
+    final tanggalKoreksi = kt?.tanggalKoreksi;
+    final terlambat = kt?.terlambat ?? false;
+    final memenuhi = kt?.memenuhi ?? memenuhiHariHisab;
     final hariDasar = hariKoreksi ?? hariIjtimakSaja;
-    final tanggal1 = memenuhi
-        ? hariDasar.add(const Duration(days: 1))
-        : hariDasar.add(const Duration(days: 2));
+    final tanggal1 = kt?.awalBulan ??
+        (memenuhi ? hariDasar.add(const Duration(days: 1)) : hariDasar.add(const Duration(days: 2)));
     final status = belumIjtimak
         ? _StatusHisab.belumIjtimak
         : terlambat
@@ -607,8 +538,10 @@ class _HisabAwalBulanScreenState extends State<HisabAwalBulanScreen> with Single
                         padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 4)),
                       ),
                       segments: [
-                        for (final (nilai, teks) in const [
-                          (null, 'Otomatis'),
+                        for (final (nilai, teks) in [
+                          (null, kt != null && _tashilulTanggalHisabManual == null
+                              ? 'Otomatis (${kt.tanggalHisab})'
+                              : 'Otomatis'),
                           (27, '27'),
                           (28, '28'),
                           (29, '29'),
@@ -793,12 +726,14 @@ class _HisabAwalBulanScreenState extends State<HisabAwalBulanScreen> with Single
           const SizedBox(height: 12),
           Row(
             children: [
-              _pilKesimpulan('Tinggi Mar\'i', '${hasil.tinggiHilalMari.toStringAsFixed(2)}\u00b0'),
+              // Kriteria MABIMS memakai tinggi versi Kemenag (alfin 18 Des 2026).
+              _pilKesimpulan('Tinggi Mar\'i', '${hasil.tinggiHilalMari.toStringAsFixed(2)}\u00b0',
+                  catatan: 'Kemenag ${hasil.tinggiHilalKemenag.toStringAsFixed(2)}\u00b0'),
               const SizedBox(width: 8),
               // Elongasi Mar'i, sama dengan kartu Keadaan Hilal di bawah
               // (permintaan alfin 13 Des 2026); hakiki tetap disebut kecil.
-              _pilKesimpulan("Elongasi Mar'i", '${hasil.elongasiMari.toStringAsFixed(2)}\u00b0',
-                  catatan: 'hakiki ${hasil.elongasi.toStringAsFixed(2)}\u00b0'),
+              _pilKesimpulan("Elongasi Mar'i (topo)", '${hasil.elongasiMari.toStringAsFixed(2)}\u00b0',
+                  catatan: 'hakiki (geo) ${hasil.elongasi.toStringAsFixed(2)}\u00b0'),
             ],
           ),
         ],
@@ -835,8 +770,8 @@ class _HisabAwalBulanScreenState extends State<HisabAwalBulanScreen> with Single
                   koreksi != null
                       ? 'Dari ghurub pertama setelah ijtimak: ${koreksi.tanggal} '
                           '${_namaBulanHijriah[bulanSebelumnyaH]} (${tglStr(koreksi.hari)}), '
-                          'tinggi mar\'i ${koreksi.hasil.tinggiHilalMari.toStringAsFixed(2)}\u00b0, '
-                          'elongasi ${koreksi.hasil.elongasi.toStringAsFixed(2)}\u00b0 \u2192 '
+                          'tinggi mar\'i ${koreksi.hasil.tinggiHilalMari.toStringAsFixed(2)}\u00b0 (Kemenag ${koreksi.hasil.tinggiHilalKemenag.toStringAsFixed(2)}\u00b0), '
+                          'elongasi (geo) ${koreksi.hasil.elongasi.toStringAsFixed(2)}\u00b0 \u2192 '
                           '${memenuhiAwalBulan ? 'memenuhi kriteria, esok harinya' : 'istikmal, lusa'}.'
                       : memenuhiAwalBulan
                           ? 'Hilal memenuhi kriteria pada ghurub hari hisab \u2192 esok harinya.'
@@ -906,11 +841,15 @@ class _HisabAwalBulanScreenState extends State<HisabAwalBulanScreen> with Single
           const SizedBox(height: 8),
           Row(
             children: [
-              Expanded(child: _statHilal('Elongasi Hakiki', hasil.elongasi, warna)),
+              Expanded(child: _statHilal('Elongasi Hakiki (geo)', hasil.elongasi, warna)),
               const SizedBox(width: 10),
-              Expanded(child: _statHilal("Elongasi Mar'i", hasil.elongasiMari, warna)),
+              Expanded(child: _statHilal("Elongasi Mar'i (topo)", hasil.elongasiMari, warna)),
             ],
           ),
+          const SizedBox(height: 8),
+          // Tinggi yg dinilai kriteria MABIMS (keputusan alfin 18 Des 2026):
+          // pusat bulan toposentrik + refraksi, tanpa semidiameter & dip.
+          _statHilal('Tinggi versi Kemenag (kriteria MABIMS)', hasil.tinggiHilalKemenag, warna),
           const SizedBox(height: 8),
           Text(
             'Usia hilal saat ghurub: ${usiaHilalJam < 0 ? '-' : ''}${_jamStr(usiaHilalJam.abs())} '
@@ -972,18 +911,6 @@ class _HisabAwalBulanScreenState extends State<HisabAwalBulanScreen> with Single
         ],
       ),
     );
-  }
-
-  /// Khusus Tashilul Amtsilah: TRUE kalau bujur bulan MASIH DI BELAKANG
-  /// bujur matahari pd tanggalHisab yg diuji -- artinya ijtima BELUM
-  /// terjadi (sedang menguji sisa bulan tua dari siklus sebelumnya, BUKAN
-  /// hilal awal bulan baru). Dipakai utk peringatan di UI (lihat laporan
-  /// pengguna: tanggalHisab 27/28 di suatu bulan memberi Elongasi yg
-  /// turun-naik janggal, krn ijtima baru terjadi di antara tanggalHisab
-  /// 28 & 29 bulan itu).
-  bool _tashilulSebelumIjtima(HasilHisabDetail hasil) {
-    final selisih = ((hasil.bujurBulan - hasil.bujurMatahari + 180) % 360) - 180;
-    return selisih < 0;
   }
 
   String _dmsSudut(double derajat) {

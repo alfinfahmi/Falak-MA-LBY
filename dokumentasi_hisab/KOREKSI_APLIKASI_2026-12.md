@@ -475,7 +475,21 @@ Masukan alfin: banyak pengguna menyukai widget dan pemberitahuan aplikasi Digita
 - Widget ke-7 **Jadwal Shalat 2 Kolom** (WidgetDuaKolomProvider, 4x3): masukan pengguna tablet via alfin (tangkapan layar widget v1.0.56-59: "tatanane gak nrecel, 2 tempat kanan kiri, lebih fresh"). Keputusan alfin: widget terpisah gaya lama; Jadwal Shalat satu kolom tidak diubah. Isi: "Shalat berikutnya • lokasi", nama & jam shalat fardhu berikutnya, judul + hitung mundur di kanan, tanggal Masehi/Hijriyah (+ nama libur), jadwal 8 waktu dua kolom (Imsak-Dhuha | Dzuhur-Isya'), waktu berikutnya disorot, footer Lajnah Falakiyah. Bawaan latar putih penuh dan TIDAK ikut bawaan latar global (bisa diubah di pengaturan widget). Baris tinggi tetap (tanpa layout_weight) agar tidak terpotong; bila widget pendek, daftar lalu tanggal disembunyikan. Pratinjau: android_widget_preview/widget_preview_dua.png.
 - Kotlin (widget + pemutar adzan/TTS) lolos uji kompilasi (kotlinc 2.0 + android-all API 34 + stub); 83 test lolos. Belum diuji di HP.
 
-## v1.0.66+67: pengingat puasa sunnah & hari besar Islam (18 Des 2026)
+## v1.0.67+68: validasi Ephemeris & Tashil "Terlalu Lambat" (18 Des 2026)
+- Tashil: kesimpulan awal bulan (Belum Ijtimak / Terlalu Lambat / awal bulan)
+  dipindah dari layar ke `TashilulAmtsilahAdapter.kesimpulan()` + unit test
+  `test/tashil_kesimpulan_test.dart`. Pilihan 30 Rajab & Sya'ban 1448 ->
+  Terlalu Lambat; awal bulan Jumat 11 Des 2026 (istikmal, elongasi Tashil
+  6,39° < 6,4°) & Sabtu 9 Jan 2027.
+- Mode Otomatis kini memilih ghurub pertama setelah ijtimak (dulu tanggal
+  "optimal" mendarat di Belum Ijtimak/Terlalu Lambat pada 86 dari 252 bulan
+  1440-1460 H di Lirboyo). Label tombol: "Otomatis (28)" dst.
+- Ephemeris: tinggi hilal divalidasi thd Kemenag, lihat EPHEMERIS_CATATAN.md.
+- Keputusan alfin 18 Des: kriteria MABIMS memakai tinggi versi Kemenag
+  (pusat toposentrik + refraksi, tanpa SD & dip). Kartu Hisab menampilkan
+  "Tinggi versi Kemenag (kriteria MABIMS)"; elongasi diberi (topo)/(geo).
+
+## v1.0.68+69: pengingat puasa sunnah & hari besar Islam (18 Des 2026)
 Permintaan alfin (poin 5): notifikasi opsional pengingat hari besar Islam dan puasa sunnah, memakai kalender Hijriyah aplikasi.
 
 - Layar baru **Pengingat Puasa & Hari Besar** (lib/screens/pengingat_ibadah_screen.dart). Dibuka dari layar Notifikasi Adzan (ikon lonceng di Beranda) atau ikon lonceng di Kalender. Bawaan MATI; saat dinyalakan meminta izin notifikasi.

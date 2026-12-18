@@ -382,6 +382,7 @@ class HijriService {
     final usiaHilalJam = maghribUtc.difference(ijtimakUtc).inMinutes / 60.0;
 
     late final double altM;
+    late final double altKemenag;
     late final double elongasi;
 
     if (metode == MetodeHisab.asySyahru) {
@@ -396,6 +397,7 @@ class HijriService {
         utcOffset: utcOffset,
       );
       altM = hasilAsSyahru.tinggiHilalMari;
+      altKemenag = hasilAsSyahru.tinggiHilalKemenag;
       elongasi = hasilAsSyahru.elongasi;
     } else {
       // Jean Meeus: pakai MeeusHisabService (tinggi MAR'I + elongasi), mesin
@@ -410,12 +412,14 @@ class HijriService {
         utcOffset: utcOffset,
       );
       altM = hasilMeeus.tinggiHilalMari;
+      altKemenag = hasilMeeus.tinggiHilalKemenag;
       elongasi = hasilMeeus.elongasi;
     }
 
     final memenuhi = cekKriteriaImkanRukyat(
       kriteriaAktif,
       tinggiMari: altM,
+      tinggiKemenag: altKemenag,
       elongasi: elongasi,
       usiaHilalJam: usiaHilalJam,
     );
