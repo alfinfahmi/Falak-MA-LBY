@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../services/libur_nasional.dart';
 import '../services/kegiatan_service.dart';
 import '../models/kecamatan_model.dart';
 import '../services/hijri_service.dart';
@@ -112,6 +113,7 @@ class _MiniCalendarWidgetState extends State<MiniCalendarWidget> {
                           hariHijriah: hariH,
                           hariIni: tanggal == sekarang.day,
                           adaKegiatan: _tanggalKegiatan.contains(KegiatanService.kunci(tgl)),
+                          libur: LiburNasional.pada(tgl)?.jenis,
                           ringkas: true,
                         ),
                       );

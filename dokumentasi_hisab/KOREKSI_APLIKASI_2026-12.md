@@ -447,3 +447,12 @@ Tes: 78 lulus.
 
 ## v1.0.63+64: label WIS/WIB sejajar angka jam (17 Des 2026)
 - alfin: tulisan "WIS" di widget Jam turun di bawah-kanan angka. Penyebab: label diberi layout_gravity bottom terhadap kolom setinggi widget. Kini jam + label dibungkus LinearLayout horizontal baselineAligned (tanpa gravity tengah), sehingga "WIS" duduk sejajar garis dasar angka jam ("08:36 WIS").
+
+## v1.0.64+65: hari libur nasional & cuti bersama (17 Des 2026)
+- alfin: hari libur nasional belum ada di kalender. Kini ditambahkan dari SKB 3 Menteri (Menag, Menaker, MenPANRB) untuk 2025, 2026 dan 2027 (lib/services/libur_nasional.dart).
+  - 2025: SKB 1017/2024 + perubahan SKB 933/2025 (18 Agustus 2025 cuti bersama).
+  - 2026: SKB 1497/2025, 2/2025, 5/2025; Idulfitri 21–22 Maret sesuai sidang isbat 1 Syawal 1447 H.
+  - 2027: SKB 1205/2026, 3/2026, 2/2026 (15 Sep 2026): 18 hari libur nasional + 8 hari cuti bersama.
+- Tampilan: tanggal libur nasional berangka merah seperti Ahad dengan latar merah tipis; cuti bersama hanya latar merah tipis (warna angka tetap). Berlaku di Kalender penuh, kalender Beranda, dan widget Kalender Bulan & Kalender/Tanggal (libur nasional merah).
+- Ketuk tanggal: nama libur tampil di lembar detail ("Libur Nasional: ..." / "Cuti Bersama ..."). Di bawah kalender ada daftar libur bulan itu; tahun tanpa data menampilkan "belum tersedia (menunggu SKB 3 Menteri)".
+- Pembaruan tahunan: tambahkan tanggal tahun baru di libur_nasional.dart (dan tahunTersedia) setelah SKB terbit (biasanya September–Oktober). Bila sidang isbat menggeser Idulfitri/Iduladha dari SKB, tanggal di file ini perlu disesuaikan.
