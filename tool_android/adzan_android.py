@@ -22,6 +22,13 @@ Sekarang di Android:
 - Notifikasi pemutar diam (suara dari MediaPlayer), ada tombol "Hentikan";
   menggeser notifikasi juga menghentikan suara.
 
+18 Des 2026 (v1.0.65): mode "Pengumuman" (bawaan). Jadwal boleh berisi
+"ucapan" (kalimat pendek, mis. "Waktunya sholat Dzuhur"). Bila file
+res/raw/<suara> ada (rekaman pengumuman, mis. pengumuman_dzuhur.mp3 di
+android_adzan/), rekaman itu diputar; bila belum ada, kalimat diucapkan
+dengan mesin suara (TextToSpeech) bahasa Indonesia bawaan HP. Bila HP tidak
+punya suara bahasa Indonesia, diganti nada notifikasi bawaan.
+
 Dijalankan workflow setelah tool_android/widget_android.py (MainActivity
 dibuat di sana dan memanggil AdzanKanal.pasang).
 """
@@ -56,6 +63,9 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
+import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
+import java.util.Locale
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodChannel
 import org.json.JSONArray
@@ -63,7 +73,8 @@ import org.json.JSONObject
 
 /**
  * Jadwal adzan/iqomah: JSON array {id, waktu (ms epoch), judul, teks,
- * suara ("adzan_3"/"iqomah"/"" = nada bawaan HP), keras}.
+ * suara ("adzan_3"/"iqomah"/"pengumuman_dzuhur"/"" = nada bawaan HP), keras,
+ * ucapan (opsional: kalimat pengumuman; diucapkan TTS bila rekaman suara tidak ada)}.
  */
 object AdzanJadwal {
     private const val PREF = "falak_adzan"
@@ -134,9 +145,10 @@ object AdzanJadwal {
         pref(c).edit().putString(KUNCI, sisa.toString()).apply()
     }
 
-    fun mulai(c: Context, judul: String, teks: String, suara: String, keras: Boolean) {
+    fun mulai(c: Context, judul: String, teks: String, suara: String, keras: Boolean, ucapan: String = "") {
         val i = Intent(c, AdzanService::class.java).setAction(AdzanService.AKSI_MULAI)
             .putExtra("judul", judul).putExtra("teks", teks).putExtra("suara", suara).putExtra("keras", keras)
+            .putExtra("ucapan", ucapan)
         if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(i) else c.startService(i)
     }
 }
@@ -153,8 +165,9 @@ class AdzanReceiver : BroadcastReceiver() {
         val teks = o.optString("teks", "")
         val suara = o.optString("suara", "")
         val keras = o.optBoolean("keras", false)
+        val ucapan = o.optString("ucapan", "")
         try {
-            AdzanJadwal.mulai(context, judul, teks, suara, keras)
+            AdzanJadwal.mulai(context, judul, teks, suara, keras, ucapan)
         } catch (e: Exception) {
             // Sistem menolak layanan latar depan: tetap tampilkan notifikasi bersuara.
             AdzanService.notifCadangan(context, judul, teks, suara, keras)
@@ -173,6 +186,9 @@ class AdzanService : Service() {
             val i = c.packageManager.getLaunchIntentForPackage(c.packageName) ?: return null
             return PendingIntent.getActivity(c, 7401, i, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         }
+
+        fun adaRaw(c: Context, suara: String): Boolean =
+            suara.isNotEmpty() && c.resources.getIdentifier(suara, "raw", c.packageName) != 0
 
         fun uriSuara(c: Context, suara: String): Uri {
             val r = if (suara.isEmpty()) 0 else c.resources.getIdentifier(suara, "raw", c.packageName)
@@ -204,6 +220,7 @@ class AdzanService : Service() {
     private var pemutar: MediaPlayer? = null
     private var kunci: PowerManager.WakeLock? = null
     private var fokus: AudioFocusRequest? = null
+    private var tts: TextToSpeech? = null
     private val handler = Handler(Looper.getMainLooper())
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -214,6 +231,7 @@ class AdzanService : Service() {
         val teks = intent?.getStringExtra("teks") ?: ""
         val suara = intent?.getStringExtra("suara") ?: ""
         val keras = intent?.getBooleanExtra("keras", false) ?: false
+        val ucapan = intent?.getStringExtra("ucapan") ?: ""
         val n = notifikasi(judul, teks)
         try {
             if (Build.VERSION.SDK_INT >= 29) startForeground(NOTIF_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
@@ -223,7 +241,9 @@ class AdzanService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
-        putar(suara, keras)
+        // Pengumuman: rekaman bila sudah ada di res/raw, selain itu mesin suara HP.
+        if (ucapan.isNotEmpty() && !adaRaw(this, suara)) bicara(ucapan, keras)
+        else putar(if (ucapan.isNotEmpty() || adaRaw(this, suara)) suara else "", keras)
         return START_NOT_STICKY
     }
 
@@ -257,18 +277,66 @@ class AdzanService : Service() {
         handler.removeCallbacksAndMessages(null)
         pemutar?.let { p -> try { if (p.isPlaying) p.stop() } catch (e: Exception) {}; try { p.reset() } catch (e: Exception) {}; p.release() }
         pemutar = null
+        tts?.let { t -> try { t.stop() } catch (e: Exception) {}; try { t.shutdown() } catch (e: Exception) {} }
+        tts = null
     }
 
-    private fun putar(suara: String, keras: Boolean) {
-        lepasPemutar()   // adzan sebelumnya (bila masih berbunyi) dilepas dulu
-        val attr = atribut(keras)
+    private fun mintaFokus(attr: AudioAttributes) {
         val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
         if (Build.VERSION.SDK_INT >= 26) {
             fokus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK).setAudioAttributes(attr).build()
             am.requestAudioFocus(fokus!!)
         }
-        val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
-        kunci = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "aflak:adzan").apply { acquire(6 * 60 * 1000L) }
+        if (kunci == null) {
+            val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
+            kunci = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "aflak:adzan").apply { acquire(6 * 60 * 1000L) }
+        }
+    }
+
+    /**
+     * Ucapkan pengumuman dengan mesin suara (TextToSpeech) bahasa Indonesia.
+     * Bila HP tidak punya suara Indonesia / mesin suara gagal: nada notifikasi bawaan.
+     */
+    private fun bicara(kalimat: String, keras: Boolean) {
+        lepasPemutar()
+        val attr = AudioAttributes.Builder()
+            .setUsage(if (keras) AudioAttributes.USAGE_ALARM else AudioAttributes.USAGE_NOTIFICATION)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+            .build()
+        mintaFokus(attr)
+        // Pengaman: berhenti sendiri bila mesin suara tidak pernah menjawab.
+        handler.postDelayed({ berhenti() }, 45_000L)
+        var mesin: TextToSpeech? = null
+        mesin = TextToSpeech(this) { status ->
+            handler.post {
+                val t = mesin
+                if (t == null || tts !== t) return@post
+                val bahasa = if (status == TextToSpeech.SUCCESS) t.setLanguage(Locale("id", "ID")) else TextToSpeech.LANG_NOT_SUPPORTED
+                if (bahasa == TextToSpeech.LANG_MISSING_DATA || bahasa == TextToSpeech.LANG_NOT_SUPPORTED) {
+                    putar("", keras)   // tanpa suara Indonesia -> nada notifikasi bawaan
+                    return@post
+                }
+                t.setAudioAttributes(attr)
+                t.setSpeechRate(0.9f)
+                t.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                    override fun onStart(utteranceId: String?) {}
+                    override fun onDone(utteranceId: String?) { if (utteranceId == "aflak2") handler.postDelayed({ berhenti() }, 300) }
+                    @Deprecated("Deprecated in Java")
+                    override fun onError(utteranceId: String?) { handler.post { berhenti() } }
+                })
+                // Diucapkan dua kali dengan jeda singkat agar tidak terlewat.
+                t.speak(kalimat, TextToSpeech.QUEUE_FLUSH, null, "aflak1")
+                t.playSilentUtterance(700, TextToSpeech.QUEUE_ADD, "aflak_jeda")
+                t.speak(kalimat, TextToSpeech.QUEUE_ADD, null, "aflak2")
+            }
+        }
+        tts = mesin
+    }
+
+    private fun putar(suara: String, keras: Boolean) {
+        lepasPemutar()   // adzan sebelumnya (bila masih berbunyi) dilepas dulu
+        val attr = atribut(keras)
+        mintaFokus(attr)
         try {
             val p = MediaPlayer()
             pemutar = p
@@ -329,7 +397,7 @@ object AdzanKanal {
                     "putar" -> {
                         AdzanJadwal.mulai(context, call.argument<String>("judul") ?: "Contoh suara",
                             call.argument<String>("teks") ?: "", call.argument<String>("suara") ?: "",
-                            call.argument<Boolean>("keras") ?: false)
+                            call.argument<Boolean>("keras") ?: false, call.argument<String>("ucapan") ?: "")
                         result.success(true)
                     }
                     "berhenti" -> {
@@ -373,5 +441,14 @@ if "AdzanReceiver" not in teks:
             android:foregroundServiceType="mediaPlayback" />
 '''
     teks = teks.replace("</application>", blok + "    </application>", 1)
+# Android 11+: mesin suara (TTS) hanya terlihat bila dideklarasikan di <queries>.
+if "android.intent.action.TTS_SERVICE" not in teks:
+    q = """    <queries>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+    </queries>
+"""
+    teks = teks.replace("</manifest>", q + "</manifest>", 1)
 p.write_text(teks)
 print("Pemutar adzan native (AdzanReceiver/AdzanService) ditambahkan.")

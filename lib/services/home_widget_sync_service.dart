@@ -36,8 +36,11 @@ class HomeWidgetSyncService {
   static const _namaProviderHitung = 'WidgetHitungProvider';
   // 16 Des 2026: widget ke-5 "Tanggal" (Masehi & Hijriyah format angka).
   static const _namaProviderTanggal = 'WidgetTanggalProvider';
+  static const _namaProviderRingkas = 'WidgetRingkasProvider';
+  static const _namaProviderDua = 'WidgetDuaKolomProvider';
   static const _semuaProvider = [
     _namaProviderJam, _namaProviderJadwal, _namaProviderHitung, _namaProviderKalenderBulan, _namaProviderTanggal,
+    _namaProviderRingkas, _namaProviderDua,
   ];
 
   static const _namaBulanMasehi = [
@@ -59,7 +62,7 @@ class HomeWidgetSyncService {
         await LokasiCacheService.instance.ambilLokasi();
     if (lokasi == null || lokasi.utcOffset == null) return;
 
-    // Data 35 hari ke depan dikirim lebih dulu: widget memakainya untuk
+    // Data 100 hari ke depan dikirim lebih dulu: widget memakainya untuk
     // memperbarui diri sendiri (waktu shalat berikutnya, tanggal, kalender)
     // tanpa aplikasi dibuka -- lihat PenjadwalWidget di Kotlin.
     await _sinkronHarian(lokasi);
@@ -289,12 +292,19 @@ class HomeWidgetSyncService {
   /// Tiap sel dikirim "masehi,hijri,jenis,pasaran" (hijri dalam angka
   /// Arab; jenis: a=Ahad/libur nasional, j=Jumat, n=biasa; sel kosong = ",,"), 42 sel
   /// dipisah ";".
-  /// Satu baris per hari: "yyyy-mm-dd#hariH#namaBulanH#tahunH#Nama|HH:mm;..."
-  /// untuk hari ini s.d. 34 hari ke depan (kunci `harian_data`).
+  /// Satu baris per hari: "yyyy-mm-dd#hariH#namaBulanH#tahunH#Nama|HH:mm;...#libur"
+  /// untuk hari ini s.d. [hariHarian]-1 hari ke depan (kunci `harian_data`).
+  /// Kolom terakhir = nama hari libur nasional / cuti bersama (boleh kosong).
   @visibleForTesting
-  static String barisHarian(DateTime tanggal, TanggalHijriah h, List<WaktuShalatEntry> jadwal) =>
-      '${tanggal.year}-${_dua(tanggal.month)}-${_dua(tanggal.day)}#${h.hari}#${h.namaBulanH}#${h.tahunH}#'
-      '${jadwal.map((e) => '${e.nama}|${_dua(e.waktuDaerah.hour)}:${_dua(e.waktuDaerah.minute)}').join(';')}';
+  static String barisHarian(DateTime tanggal, TanggalHijriah h, List<WaktuShalatEntry> jadwal) {
+    final libur = LiburNasional.pada(tanggal)?.label.replaceAll(RegExp(r'[#\n;|]'), ' ') ?? '';
+    return '${tanggal.year}-${_dua(tanggal.month)}-${_dua(tanggal.day)}#${h.hari}#${h.namaBulanH}#${h.tahunH}#'
+        '${jadwal.map((e) => '${e.nama}|${_dua(e.waktuDaerah.hour)}:${_dua(e.waktuDaerah.minute)}').join(';')}#$libur';
+  }
+
+  /// Jumlah hari data widget (18 Des 2026: 35 -> 100 hari, agar widget
+  /// tetap benar lebih dari 3 bulan walau aplikasi tidak dibuka).
+  static const hariHarian = 100;
 
   Future<void> _sinkronHarian(KecamatanModel lokasi) async {
     try {
@@ -303,7 +313,7 @@ class HomeWidgetSyncService {
       final sudutSubuh = await _prayerSettings.getSudutSubuh();
       final now = DateTime.now();
       final baris = <String>[];
-      for (var i = 0; i < 35; i++) {
+      for (var i = 0; i < hariHarian; i++) {
         final t = DateTime(now.year, now.month, now.day + i);
         final jadwal = HisabService.hitung(
           tanggal: t,
@@ -324,6 +334,8 @@ class HomeWidgetSyncService {
       await HomeWidget.saveWidgetData<String>('harian_lokasi', lokasi.kecamatan);
       await HomeWidget.saveWidgetData<String>('harian_zona', lokasi.zonaWaktu ?? 'WIB');
       await HomeWidget.updateWidget(androidName: _namaProviderTanggal);
+      await HomeWidget.updateWidget(androidName: _namaProviderRingkas);
+      await HomeWidget.updateWidget(androidName: _namaProviderDua);
     } catch (_) {}
   }
 

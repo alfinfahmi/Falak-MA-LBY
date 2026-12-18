@@ -142,8 +142,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         _HalamanOnboarding(
           gambar: const Icon(Icons.notifications_active_rounded, size: 96, color: AppColors.gold),
           judul: 'Notifikasi Saat Masuk Waktu Shalat',
-          isi: 'Izinkan notifikasi agar aplikasi memberi pengingat setiap masuk waktu shalat fardhu. '
-              'Pengaturannya bisa diubah kapan saja lewat ikon lonceng di Home.',
+          isi: 'Izinkan notifikasi agar aplikasi memberi pengumuman singkat setiap masuk waktu, '
+              'mis. "Waktunya sholat Dzuhur" atau "Matahari telah terbit". Bisa diganti adzan penuh '
+              'atau dimatikan per waktu lewat ikon lonceng di Home.',
           catatan: _statusNotifikasi,
           tombolUtama: _statusNotifikasi == null ? 'Izinkan Notifikasi' : 'Masuk ke Aplikasi',
           onUtama: _statusNotifikasi == null ? _mintaIzinNotifikasi : _selesai,

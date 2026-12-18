@@ -5,13 +5,16 @@ Jalankan: python3 tool_widget_preview/buat_pratinjau.py  -> android_widget_previ
 import pathlib
 from PIL import Image, ImageDraw, ImageFont
 
-F = "/home/claude/flutter/bin/cache/artifacts/material_fonts/"
+FONT_DIR = ["/home/claude/flutter/bin/cache/artifacts/material_fonts/",
+            "/home/user/flutter/bin/cache/artifacts/material_fonts/"]
 def font(berat, ukuran):
     nama = {"b": "Roboto-Bold.ttf", "m": "Roboto-Medium.ttf", "r": "Roboto-Regular.ttf"}[berat]
-    try:
-        return ImageFont.truetype(F + nama, ukuran)
-    except OSError:
-        return ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans%s.ttf" % ("-Bold" if berat == "b" else ""), ukuran)
+    for F in FONT_DIR:
+        try:
+            return ImageFont.truetype(F + nama, ukuran)
+        except OSError:
+            pass
+    return ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans%s.ttf" % ("-Bold" if berat == "b" else ""), ukuran)
 
 HIJAU = (13, 92, 58); MERAH = (179, 38, 30); COKLAT = (59, 42, 42); GELAP = (27, 28, 26)
 ABU = (110, 106, 100); EMAS_TUA = (138, 109, 0); EMAS = (212, 175, 55)
@@ -128,6 +131,34 @@ teks(d, (16 * S, 40 * S), "Selasa Pon, 08/12/2026 M.", font("r", 17 * S), PUTIH,
 d.line([(16 * S, 66 * S), (234 * S, 66 * S)], fill=(255, 255, 255, 70), width=S)
 teks(d, (16 * S, 74 * S), "Selasa Pon, 17/06/1448 H.", font("r", 17 * S), KUNING, "la", True)
 im.save(OUT / "widget_preview_tanggal.png")
+
+# 6. Shalat Berikutnya kecil (2x1, transparan) -- 18 Des 2026
+im, d = kanvas(130, 64, "gelap")
+teks(d, (65 * S, 20 * S), "Ashar 14:52 WIB", font("b", 13 * S), PUTIH, "mm", True)
+teks(d, (65 * S, 42 * S), "-00:31:10", font("m", 22 * S), KUNING, "mm", True)
+im.save(OUT / "widget_preview_ringkas.png")
+
+# 7. Jadwal Shalat 2 Kolom (gaya lama v1.0.56-59, latar putih) -- 18 Des 2026
+im, d = kanvas(250, 190)
+teks(d, (12 * S, 10 * S), "Shalat berikutnya \u2022 Mojoroto", font("r", 9 * S), ABU)
+teks(d, (12 * S, 25 * S), "Ashar", font("b", 22 * S), HIJAU)
+teks(d, (12 * S, 52 * S), "14:52 WIB", font("b", 15 * S), GELAP)
+teks(d, (238 * S, 12 * S), "Dzuhur habis dalam", font("r", 9 * S), ABU, "ra")
+teks(d, (238 * S, 28 * S), "01:23:45", font("m", 24 * S), GELAP, "ra")
+teks(d, (12 * S, 72 * S), "Selasa Pon, 8 Desember 2026 / 17 Jumadil Akhir 1448 H", font("r", 9 * S), ABU)
+jadwal = [("Imsak", "03:47"), ("Subuh", "03:57"), ("Terbit", "05:13"), ("Dhuha", "05:41"),
+          ("Dzuhur", "11:28"), ("Ashar", "14:52"), ("Maghrib", "17:45"), ("Isya'", "18:59")]
+for i, (n, j) in enumerate(jadwal):
+    kol, bar = divmod(i, 4)
+    x0 = 12 + kol * 116
+    y = 90 + bar * 21
+    if n == "Ashar":
+        d.rounded_rectangle([(x0 - 4) * S, (y - 3) * S, (x0 + 110) * S, (y + 15) * S], radius=8 * S, fill=(224, 236, 229))
+    w = HIJAU if n == "Ashar" else GELAP
+    teks(d, (x0 * S, y * S), n, font("r", 12 * S), w)
+    teks(d, ((x0 + 104) * S, y * S), j, font("b", 12 * S), w, "ra")
+footer(d, 250, 190)
+im.save(OUT / "widget_preview_dua.png")
 print("ok", sorted(p.name for p in OUT.glob("*.png")))
 # Salinan untuk menu "Pasang Widget" di dalam aplikasi (assets/images/).
 import shutil

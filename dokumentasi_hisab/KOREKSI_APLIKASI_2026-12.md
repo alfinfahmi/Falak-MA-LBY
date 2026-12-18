@@ -456,3 +456,21 @@ Tes: 78 lulus.
 - Tampilan: tanggal libur nasional berangka merah seperti Ahad dengan latar merah tipis; cuti bersama hanya latar merah tipis (warna angka tetap). Berlaku di Kalender penuh, kalender Beranda, dan widget Kalender Bulan & Kalender/Tanggal (libur nasional merah).
 - Ketuk tanggal: nama libur tampil di lembar detail ("Libur Nasional: ..." / "Cuti Bersama ..."). Di bawah kalender ada daftar libur bulan itu; tahun tanpa data menampilkan "belum tersedia (menunggu SKB 3 Menteri)".
 - Pembaruan tahunan: tambahkan tanggal tahun baru di libur_nasional.dart (dan tahunTersedia) setelah SKB terbit (biasanya September–Oktober). Bila sidang isbat menggeser Idulfitri/Iduladha dari SKB, tanggal di file ini perlu disesuaikan.
+
+## v1.0.65+66: suara pengumuman waktu shalat & saran widget (18 Des 2026)
+Masukan alfin: banyak pengguna menyukai widget dan pemberitahuan aplikasi Digital Falak, yang bawaannya hanya suara pengumuman pendek ("waktunya sholat Dzuhur", "matahari telah terbit", "masuk waktu Dhuha"). alfin memilih: suara mesin (TTS) dulu, diganti rekaman nanti; dan menyetujui saran widget.
+
+**Pemberitahuan waktu shalat**
+- Kini 8 waktu (Imsak, Subuh, Terbit, Dhuha, Dzuhur, Ashar, Maghrib, Isya'), masing-masing bisa diatur: Pengumuman (bawaan), Adzan penuh (hanya shalat fardhu), Nada HP, atau Mati. Bawaan Imsak = Mati (relevan terutama di Ramadhan), lainnya Pengumuman. Pengaturan di layar Notifikasi Adzan (ikon lonceng), dengan tombol ▶ contoh per waktu.
+- Kalimat: "Waktu imsak telah tiba", "Waktunya sholat Subuh", "Matahari telah terbit", "Masuk waktu Dhuha", "Waktunya sholat Dzuhur/Ashar/Maghrib/Isya". Diucapkan dua kali dengan jeda singkat.
+- Android: AdzanService menerima "ucapan". Bila file rekaman `res/raw/pengumuman_<waktu>.mp3` ada, rekaman diputar; bila belum, diucapkan TextToSpeech bahasa Indonesia (Locale id-ID) bawaan HP. Bila HP tidak punya suara Indonesia, diganti nada notifikasi. Manifest diberi `<queries>` TTS_SERVICE (wajib Android 11+).
+- **Mengganti ke rekaman**: taruh 8 file di `android_adzan/` dengan nama pengumuman_imsak.mp3, pengumuman_subuh.mp3, pengumuman_terbit.mp3, pengumuman_dhuha.mp3, pengumuman_dzuhur.mp3, pengumuman_ashar.mp3, pengumuman_maghrib.mp3, pengumuman_isya.mp3. Tanpa ubah kode (keep.xml sudah memuat @raw/pengumuman_*).
+- **Perbaikan bug**: daftar waktu adzan lama memakai "Dzuhur" padahal HisabService menamainya "Dhuhur", sehingga adzan Dzuhur tidak pernah terjadwal. Kini dicocokkan dengan nama dari HisabService.
+- Layar sambutan (izin notifikasi) menjelaskan suara pengumuman. iPhone: pengumuman memakai nada notifikasi standar.
+
+**Widget**
+- Widget ke-6 **Shalat Berikutnya (kecil)** (WidgetRingkasProvider), bawaan 2x1, bisa dikecilkan sampai 1 sel tinggi: "Ashar 14:52 WIB" + hitung mundur. Bila dibesarkan (±2x2) tampil juga hari pasaran, tanggal, dan lokasi. Bisa memakai waktu daerah atau Istiwa' (pengaturan widget). Ada di menu Pasang Widget. Pratinjau: android_widget_preview/widget_preview_ringkas.png.
+- Widget **Tanggal** dan **Kalender & Hitung Mundur** menampilkan nama hari libur nasional / cuti bersama hari itu (baris merah, tersembunyi bila bukan hari libur).
+- Data harian widget (`harian_data`) diperpanjang dari 35 menjadi 100 hari, dan tiap baris diberi kolom ke-6 = nama libur. Widget tetap benar sekitar 3 bulan walau aplikasi tidak dibuka (lokasi baru tetap butuh aplikasi dibuka). Hitungan 100 hari ±0,1 detik.
+- Widget ke-7 **Jadwal Shalat 2 Kolom** (WidgetDuaKolomProvider, 4x3): masukan pengguna tablet via alfin (tangkapan layar widget v1.0.56-59: "tatanane gak nrecel, 2 tempat kanan kiri, lebih fresh"). Keputusan alfin: widget terpisah gaya lama; Jadwal Shalat satu kolom tidak diubah. Isi: "Shalat berikutnya • lokasi", nama & jam shalat fardhu berikutnya, judul + hitung mundur di kanan, tanggal Masehi/Hijriyah (+ nama libur), jadwal 8 waktu dua kolom (Imsak-Dhuha | Dzuhur-Isya'), waktu berikutnya disorot, footer Lajnah Falakiyah. Bawaan latar putih penuh dan TIDAK ikut bawaan latar global (bisa diubah di pengaturan widget). Baris tinggi tetap (tanpa layout_weight) agar tidak terpotong; bila widget pendek, daftar lalu tanggal disembunyikan. Pratinjau: android_widget_preview/widget_preview_dua.png.
+- Kotlin (widget + pemutar adzan/TTS) lolos uji kompilasi (kotlinc 2.0 + android-all API 34 + stub); 83 test lolos. Belum diuji di HP.

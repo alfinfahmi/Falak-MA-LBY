@@ -2,19 +2,19 @@
 
 Dokumen ini menjelaskan fitur widget launcher Android (widget yang ditaruh pengguna di layar home HP mereka, **di luar** aplikasi -- beda dari tampilan "Home" **di dalam** aplikasi).
 
-## Lima Widget yang Tersedia
+## Tujuh Widget yang Tersedia (v1.0.65)
 
-Pengguna menambahkannya lewat cara standar Android: tekan lama di home screen kosong → "Widgets" → cari "Falak MA-LBY" → pilih salah satu dari 5 varian (nama di daftar widget diatur lewat `android:label` receiver):
+Pengguna menambahkannya lewat menu **Pasang Widget** di Beranda, atau cara standar Android: tekan lama di home screen kosong → "Widgets" → AFLAK:
 
-1. **Jam WIB & Istiwa'** -- WIB (live, lewat `TextClock` bawaan Android) + Istiwa' (snapshot, lihat batasan di bawah)
-2. **Waktu Shalat Berikutnya** -- nama & jam shalat berikutnya
-3. **Tanggal Hari Ini** -- tanggal Masehi, Hijriah, dan pasaran hari ini
-4. **Jadwal Shalat** (baru, Des 2026) -- daftar 8 waktu hari ini (Imsak s.d. Isya'), waktu berikutnya disorot emas. Kalau tanggal tersimpan bukan hari ini, baris tanggal berganti "Buka aplikasi untuk memperbarui jadwal".
-5. **Kalender Bulan Ini** (baru, Des 2026) -- kisi 6x7 (Ahad di kolom pertama), tanggal Masehi + tanggal Hijriah kecil, Ahad merah muda, Jumat hijau muda, hari ini kotak emas.
+1. **Jadwal Shalat** (4x4) -- jam besar, hitung mundur ke waktu berikutnya, lokasi, daftar 8 waktu (WIB/WITA/WIT atau Istiwa').
+2. **Jam WIB & Istiwa'** (4x2) -- WIB + Istiwa' / Istiwa' saja / WIB saja, dengan tanggal Masehi/Hijriyah.
+3. **Tanggal** (4x2) -- hari pasaran, tanggal Masehi & Hijriyah (Hijriyah berganti saat Maghrib), nama hari libur bila ada.
+4. **Kalender & Hitung Mundur** (4x3) -- tanggal besar + hitung mundur masuk/habis waktu shalat, nama hari libur bila ada.
+5. **Kalender Bulan** (4x4) -- kisi satu bulan dengan pasaran; Ahad & libur nasional merah, Jumat hijau.
+6. **Shalat Berikutnya (kecil)** (2x1) -- "Ashar 14:52 WIB" + hitung mundur; bila dibesarkan, tanggal & lokasi.
+7. **Jadwal Shalat 2 Kolom** (4x3) -- gaya lama berlatar putih: shalat berikutnya + hitung mundur, tanggal, jadwal 8 waktu dua kolom kanan-kiri (cocok untuk tablet).
 
-Semua widget kini berlatar hijau bersudut membulat (`@drawable/widget_bg`).
-
-Pengguna bisa menambahkan lebih dari satu (atau semuanya sekaligus) kalau mau -- ini bukan pilihan eksklusif, tapi widget terpisah yang masing-masing bisa ditambahkan berkali-kali.
+Semua bawaannya transparan (kecuali Jadwal Shalat 2 Kolom: putih); latar, transparansi, dan warna teks diatur per widget. Widget diketuk menampilkan sisa waktu shalat. Data harian dikirim untuk 100 hari ke depan, jadi widget berganti hari sendiri tanpa aplikasi dibuka (lokasi baru butuh aplikasi dibuka).
 
 ## Arsitektur
 

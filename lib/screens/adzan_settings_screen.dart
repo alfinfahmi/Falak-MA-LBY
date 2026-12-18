@@ -21,6 +21,7 @@ class _AdzanSettingsScreenState extends State<AdzanSettingsScreen> {
   int _suaraSubuh = 1;
   bool _iqomah = false;
   int _iqomahMenit = 10;
+  List<ModeBunyi> _mode = [for (final w in AdzanNotificationService.daftarWaktu) w.bawaan];
 
   @override
   void initState() {
@@ -36,8 +37,10 @@ class _AdzanSettingsScreenState extends State<AdzanSettingsScreen> {
     final suaraSubuh = await _service.getSuara(subuh: true);
     final iqomah = await _service.isIqomahAktif();
     final iqomahMenit = await _service.getIqomahMenit();
+    final mode = [for (final w in AdzanNotificationService.daftarWaktu) await _service.getMode(w)];
     if (!mounted) return;
     setState(() {
+      _mode = mode;
       _suara = suara;
       _suaraSubuh = suaraSubuh;
       _iqomah = iqomah;
@@ -86,6 +89,56 @@ class _AdzanSettingsScreenState extends State<AdzanSettingsScreen> {
     await _service.jadwalkanUlang();
   }
 
+  static const _labelMode = {
+    ModeBunyi.pengumuman: 'Pengumuman',
+    ModeBunyi.adzan: 'Adzan penuh',
+    ModeBunyi.nada: 'Nada HP',
+    ModeBunyi.mati: 'Mati',
+  };
+
+  Future<void> _ubahMode(int i, ModeBunyi m) async {
+    await _service.setMode(AdzanNotificationService.daftarWaktu[i], m);
+    setState(() => _mode[i] = m);
+    await _service.jadwalkanUlang();
+  }
+
+  Widget _barisWaktu(int i) {
+    final w = AdzanNotificationService.daftarWaktu[i];
+    final m = _mode[i];
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Row(
+        children: [
+          SizedBox(width: 72, child: Text(w.nama, style: const TextStyle(fontWeight: FontWeight.w600))),
+          Expanded(
+            child: DropdownButton<ModeBunyi>(
+              value: m,
+              isExpanded: true,
+              underline: const SizedBox.shrink(),
+              items: [
+                for (final pilihan in ModeBunyi.values)
+                  if (w.fardhu || pilihan != ModeBunyi.adzan)
+                    DropdownMenuItem(value: pilihan, child: Text(_labelMode[pilihan]!)),
+              ],
+              onChanged: (v) => _ubahMode(i, v!),
+            ),
+          ),
+          IconButton(
+            tooltip: 'Dengarkan',
+            icon: const Icon(Icons.play_circle_outline),
+            onPressed: kIsWeb || m == ModeBunyi.mati
+                ? null
+                : () => switch (m) {
+                      ModeBunyi.pengumuman => _service.dengarkanPengumuman(w),
+                      ModeBunyi.adzan => _service.dengarkan(i == 1 ? _suaraSubuh : _suara),
+                      _ => _service.dengarkan(0),
+                    },
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _pilihSuara(String judul, int nilai, {bool subuh = false}) {
     return Row(
       children: [
@@ -120,8 +173,8 @@ class _AdzanSettingsScreenState extends State<AdzanSettingsScreen> {
               padding: const EdgeInsets.all(16),
               children: [
                 SwitchListTile(
-                  title: const Text('Notifikasi Adzan'),
-                  subtitle: const Text('Pengingat waktu shalat (Subuh, Dzuhur, Ashar, Maghrib, Isya)'),
+                  title: const Text('Pemberitahuan Waktu Shalat'),
+                  subtitle: const Text('Imsak, Subuh, Terbit, Dhuha, Dzuhur, Ashar, Maghrib, Isya\''),
                   value: _aktif,
                   activeColor: AppColors.emerald,
                   onChanged: _toggleAktif,
@@ -159,11 +212,22 @@ class _AdzanSettingsScreenState extends State<AdzanSettingsScreen> {
                           onChanged: (v) => _ubahVolume(v!),
                         ),
                         const SizedBox(height: 16),
-                        const Text('Suara Adzan', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                        const Text('Bunyi Tiap Waktu', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
                         const SizedBox(height: 4),
                         Text(
-                          'Adzan diputar penuh. Ketuk "Hentikan" atau geser notifikasi untuk menghentikan. '
-                          'Tombol ▶ memutar contoh suara.',
+                          'Pengumuman = suara singkat, mis. "Waktunya sholat Dzuhur", "Matahari telah terbit". '
+                          'Diucapkan oleh suara bahasa Indonesia bawaan HP; bila HP tidak punya, diganti nada HP. '
+                          'Adzan penuh hanya untuk shalat fardhu. Tombol ▶ memutar contoh.',
+                          style: TextStyle(color: Colors.grey.shade600, fontSize: 12.5),
+                        ),
+                        const SizedBox(height: 8),
+                        for (var i = 0; i < AdzanNotificationService.daftarWaktu.length; i++) _barisWaktu(i),
+                        const SizedBox(height: 16),
+                        const Text('Suara Adzan Penuh', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Dipakai untuk waktu yang diatur "Adzan penuh". Ketuk "Hentikan" atau geser notifikasi '
+                          'untuk menghentikan.',
                           style: TextStyle(color: Colors.grey.shade600, fontSize: 12.5),
                         ),
                         const SizedBox(height: 12),
