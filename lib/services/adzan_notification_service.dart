@@ -20,6 +20,31 @@ import 'prayer_settings_service.dart';
 /// Disturb -- makanya lebih cocok untuk adzan).
 enum VolumeAdzan { normal, keras }
 
+/// Bunyi pemberitahuan per waktu (18 Des 2026, permintaan alfin: bawaan
+/// cukup suara pengumuman pendek seperti "Waktunya sholat Dzuhur").
+/// - [pengumuman]: kalimat pendek; rekaman android_adzan/pengumuman_<waktu>.mp3
+///   bila ada, selain itu mesin suara bahasa Indonesia bawaan HP (TTS).
+/// - [adzan]: rekaman adzan penuh (pilihan suara adzan).
+/// - [nada]: nada notifikasi bawaan HP.
+/// - [mati]: tidak ada pemberitahuan untuk waktu itu.
+enum ModeBunyi { pengumuman, adzan, nada, mati }
+
+/// Satu waktu yang bisa diberi pemberitahuan.
+class WaktuPemberitahuan {
+  /// Nama seperti dari HisabService.hitung ('Dhuhur', "Isya'").
+  final String kunci;
+  /// Nama tampilan.
+  final String nama;
+  /// Kalimat pengumuman (ejaan untuk mesin suara).
+  final String ucapan;
+  /// Nama file rekaman pengumuman (res/raw), bila kelak tersedia.
+  final String rekaman;
+  final bool fardhu;
+  final ModeBunyi bawaan;
+  const WaktuPemberitahuan(this.kunci, this.nama, this.ucapan, this.rekaman,
+      {this.fardhu = false, this.bawaan = ModeBunyi.pengumuman});
+}
+
 class AdzanNotificationService {
   AdzanNotificationService._internal();
   static final AdzanNotificationService instance = AdzanNotificationService._internal();
@@ -110,7 +135,43 @@ class AdzanNotificationService {
     } catch (_) {}
   }
 
-  static const _namaWaktu = ['Subuh', 'Dzuhur', 'Ashar', 'Maghrib', "Isya'"];
+  /// 8 waktu, urutan = indeks id jadwal. Catatan: dulu daftar ini memakai
+  /// 'Dzuhur' padahal HisabService menamainya 'Dhuhur', sehingga
+  /// pemberitahuan Dzuhur tidak pernah terjadwal (diperbaiki 18 Des 2026).
+  static const daftarWaktu = <WaktuPemberitahuan>[
+    WaktuPemberitahuan('Imsak', 'Imsak', 'Waktu imsak telah tiba', 'pengumuman_imsak', bawaan: ModeBunyi.mati),
+    WaktuPemberitahuan('Subuh', 'Subuh', 'Waktunya sholat Subuh', 'pengumuman_subuh', fardhu: true),
+    WaktuPemberitahuan('Terbit', 'Terbit', 'Matahari telah terbit', 'pengumuman_terbit'),
+    WaktuPemberitahuan('Dhuha', 'Dhuha', 'Masuk waktu Dhuha', 'pengumuman_dhuha'),
+    WaktuPemberitahuan('Dhuhur', 'Dzuhur', 'Waktunya sholat Dzuhur', 'pengumuman_dzuhur', fardhu: true),
+    WaktuPemberitahuan('Ashar', 'Ashar', 'Waktunya sholat Ashar', 'pengumuman_ashar', fardhu: true),
+    WaktuPemberitahuan('Maghrib', 'Maghrib', 'Waktunya sholat Maghrib', 'pengumuman_maghrib', fardhu: true),
+    WaktuPemberitahuan("Isya'", "Isya'", 'Waktunya sholat Isya', 'pengumuman_isya', fardhu: true),
+  ];
+
+  static String _kunciMode(WaktuPemberitahuan w) => 'mode_${w.rekaman.substring(11)}';
+
+  Future<ModeBunyi> getMode(WaktuPemberitahuan w) async {
+    final i = (await _box()).get(_kunciMode(w), defaultValue: w.bawaan.index) as int;
+    return (i >= 0 && i < ModeBunyi.values.length) ? ModeBunyi.values[i] : w.bawaan;
+  }
+
+  Future<void> setMode(WaktuPemberitahuan w, ModeBunyi m) async => (await _box()).put(_kunciMode(w), m.index);
+
+  /// Putar contoh pengumuman satu waktu (Android).
+  Future<void> dengarkanPengumuman(WaktuPemberitahuan w) async {
+    if (!_android) return;
+    final keras = await getVolume() == VolumeAdzan.keras;
+    try {
+      await _kanal.invokeMethod('putar', {
+        'judul': 'Contoh pengumuman ${w.nama}',
+        'teks': '${w.ucapan}. Ketuk Hentikan untuk menghentikan.',
+        'suara': w.rekaman,
+        'keras': keras,
+        'ucapan': w.ucapan,
+      });
+    } catch (_) {}
+  }
 
   Future<Box> _box() async {
     if (!Hive.isBoxOpen(_boxName)) return Hive.openBox(_boxName);
@@ -233,7 +294,7 @@ class AdzanNotificationService {
         if (p.id < 1000000000) await _plugin.cancel(p.id);
       }
     } catch (_) {
-      for (var i = 0; i < _namaWaktu.length; i++) {
+      for (var i = 0; i < daftarWaktu.length; i++) {
         await _plugin.cancel(100 + i);
       }
     }
@@ -264,15 +325,18 @@ class AdzanNotificationService {
       // Jalur yang sama persis dengan adzan: alarm -> pemutar native.
       try {
         final suara = await getSuara();
+        final dzuhur = daftarWaktu[4];
+        final pengumuman = await getMode(dzuhur) == ModeBunyi.pengumuman;
         await _kanal.invokeMethod('jadwalkan', {
           'json': jsonEncode([
             {
               'id': 98,
               'waktu': DateTime.now().add(const Duration(minutes: 1)).millisecondsSinceEpoch,
               'judul': 'Uji adzan (terjadwal)',
-              'teks': 'Adzan terjadwal 1 menit berhasil diputar. Ketuk Hentikan untuk menghentikan.',
-              'suara': _namaSuara(suara),
+              'teks': 'Pemberitahuan terjadwal 1 menit berhasil. Ketuk Hentikan untuk menghentikan.',
+              'suara': pengumuman ? dzuhur.rekaman : _namaSuara(suara),
               'keras': await getVolume() == VolumeAdzan.keras,
+              if (pengumuman) 'ucapan': dzuhur.ucapan,
             }
           ]),
           'ganti': false,
@@ -281,8 +345,8 @@ class AdzanNotificationService {
         return 'Notifikasi langsung dikirim, tetapi penjadwalan adzan gagal: $e';
       }
       return tepat
-          ? 'Notifikasi uji dikirim. Adzan uji akan berbunyi 1 menit lagi.'
-          : 'Notifikasi uji dikirim. Adzan uji akan berbunyi sekitar 1 menit lagi '
+          ? 'Notifikasi uji dikirim. Suara uji akan berbunyi 1 menit lagi.'
+          : 'Notifikasi uji dikirim. Suara uji akan berbunyi sekitar 1 menit lagi '
               '(izin "Alarm & pengingat" belum aktif, jadi bisa terlambat).';
     }
     try {
@@ -341,7 +405,7 @@ class AdzanNotificationService {
     }
   }
 
-  /// Jadwalkan notifikasi 5 waktu shalat untuk [jumlahHari] hari ke depan
+  /// Jadwalkan pemberitahuan 8 waktu (mode per waktu, lihat [ModeBunyi]) untuk [jumlahHari] hari ke depan
   /// (10 Des 2026: laporan alfin "notifikasi adzan tidak berfungsi").
   ///
   /// Perbaikan dibanding versi lama:
@@ -375,6 +439,8 @@ class AdzanNotificationService {
     final keras = await getVolume() == VolumeAdzan.keras;
     final suaraUmum = _namaSuara(await getSuara());
     final suaraSubuh = _namaSuara(await getSuara(subuh: true));
+    final mode = [for (final w in daftarWaktu) await getMode(w)];
+    final detailNada = _detailUntuk(0, await getVolume());
     final jadwalNative = <Map<String, Object>>[];
 
     for (var d = 0; d < jumlahHari; d++) {
@@ -389,33 +455,44 @@ class AdzanNotificationService {
         ihtiyathMenit: ihtiyath,
       );
       for (final entry in entries) {
-        final iw = _namaWaktu.indexOf(entry.nama);
+        final iw = daftarWaktu.indexWhere((w) => w.kunci == entry.nama);
         if (iw < 0) continue;
+        final w = daftarWaktu[iw];
+        final m = mode[iw];
+        if (m == ModeBunyi.mati) continue;
         // Waktu daerah lokasi -> instan UTC (tidak bergantung zona HP).
         final utc = DateTime.utc(entry.waktuDaerah.year, entry.waktuDaerah.month, entry.waktuDaerah.day,
                 entry.waktuDaerah.hour, entry.waktuDaerah.minute, entry.waktuDaerah.second)
             .subtract(Duration(hours: lokasi.utcOffset!));
         if (!utc.isAfter(now.toUtc())) continue;
         final id = 100 + d * 10 + iw; // 100..169, tetap di bawah id kegiatan
-        final teksAdzan = 'Telah masuk waktu shalat ${entry.nama} '
-            '(${_dua(entry.waktuDaerah.hour)}:${_dua(entry.waktuDaerah.minute)} ${lokasi.zonaWaktu ?? ''}) '
-            'untuk ${lokasi.kecamatan}.';
+        final jam = '${_dua(entry.waktuDaerah.hour)}:${_dua(entry.waktuDaerah.minute)} ${lokasi.zonaWaktu ?? ''}'.trim();
+        final teksAdzan = w.fardhu
+            ? 'Telah masuk waktu shalat ${w.nama} ($jam) untuk ${lokasi.kecamatan}.'
+            : '${w.ucapan} ($jam) di ${lokasi.kecamatan}.';
+        final suara = switch (m) {
+          ModeBunyi.pengumuman => w.rekaman,
+          ModeBunyi.adzan => w.fardhu ? (iw == 1 ? suaraSubuh : suaraUmum) : '',
+          _ => '',
+        };
+        final iqomahIni = iqomahAktif && w.fardhu;
         if (_android) {
           // id unik per hari & waktu -> requestCode PendingIntent unik.
           jadwalNative.add({
             'id': id,
             'waktu': utc.millisecondsSinceEpoch,
-            'judul': 'Waktu ${entry.nama}',
+            'judul': 'Waktu ${w.nama}',
             'teks': teksAdzan,
-            'suara': iw == 0 ? suaraSubuh : suaraUmum,
+            'suara': suara,
             'keras': keras,
+            if (m == ModeBunyi.pengumuman) 'ucapan': w.ucapan,
           });
-          if (iqomahAktif) {
+          if (iqomahIni) {
             jadwalNative.add({
               'id': 200 + d * 10 + iw,
               'waktu': utc.add(Duration(minutes: iqomahMenit)).millisecondsSinceEpoch,
-              'judul': 'Iqomah ${entry.nama}',
-              'teks': 'Iqomah shalat ${entry.nama} ($iqomahMenit menit setelah adzan).',
+              'judul': 'Iqomah ${w.nama}',
+              'teks': 'Iqomah shalat ${w.nama} ($iqomahMenit menit setelah adzan).',
               'suara': 'iqomah',
               'keras': keras,
             });
@@ -425,10 +502,10 @@ class AdzanNotificationService {
         try {
           await _plugin.zonedSchedule(
             id,
-            'Waktu ${entry.nama}',
+            'Waktu ${w.nama}',
             teksAdzan,
             tz.TZDateTime.from(utc, tz.local),
-            iw == 0 ? detailSubuh : detail,
+            m == ModeBunyi.adzan && w.fardhu ? (iw == 1 ? detailSubuh : detail) : detailNada,
             androidScheduleMode:
                 tepat ? AndroidScheduleMode.exactAllowWhileIdle : AndroidScheduleMode.inexactAllowWhileIdle,
             uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
@@ -436,12 +513,12 @@ class AdzanNotificationService {
         } catch (_) {
           // Satu jadwal gagal tidak boleh menggagalkan semuanya.
         }
-        if (detailIqomah != null) {
+        if (detailIqomah != null && iqomahIni) {
           try {
             await _plugin.zonedSchedule(
               200 + d * 10 + iw, // 200..269
-              'Iqomah ${entry.nama}',
-              'Iqomah shalat ${entry.nama} ($iqomahMenit menit setelah adzan).',
+              'Iqomah ${w.nama}',
+              'Iqomah shalat ${w.nama} ($iqomahMenit menit setelah adzan).',
               tz.TZDateTime.from(utc.add(Duration(minutes: iqomahMenit)), tz.local),
               detailIqomah,
               androidScheduleMode:

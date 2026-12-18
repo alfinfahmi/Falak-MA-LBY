@@ -5,13 +5,16 @@ Jalankan: python3 tool_widget_preview/buat_pratinjau.py  -> android_widget_previ
 import pathlib
 from PIL import Image, ImageDraw, ImageFont
 
-F = "/home/claude/flutter/bin/cache/artifacts/material_fonts/"
+FONT_DIR = ["/home/claude/flutter/bin/cache/artifacts/material_fonts/",
+            "/home/user/flutter/bin/cache/artifacts/material_fonts/"]
 def font(berat, ukuran):
     nama = {"b": "Roboto-Bold.ttf", "m": "Roboto-Medium.ttf", "r": "Roboto-Regular.ttf"}[berat]
-    try:
-        return ImageFont.truetype(F + nama, ukuran)
-    except OSError:
-        return ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans%s.ttf" % ("-Bold" if berat == "b" else ""), ukuran)
+    for F in FONT_DIR:
+        try:
+            return ImageFont.truetype(F + nama, ukuran)
+        except OSError:
+            pass
+    return ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans%s.ttf" % ("-Bold" if berat == "b" else ""), ukuran)
 
 HIJAU = (13, 92, 58); MERAH = (179, 38, 30); COKLAT = (59, 42, 42); GELAP = (27, 28, 26)
 ABU = (110, 106, 100); EMAS_TUA = (138, 109, 0); EMAS = (212, 175, 55)
@@ -128,6 +131,12 @@ teks(d, (16 * S, 40 * S), "Selasa Pon, 08/12/2026 M.", font("r", 17 * S), PUTIH,
 d.line([(16 * S, 66 * S), (234 * S, 66 * S)], fill=(255, 255, 255, 70), width=S)
 teks(d, (16 * S, 74 * S), "Selasa Pon, 17/06/1448 H.", font("r", 17 * S), KUNING, "la", True)
 im.save(OUT / "widget_preview_tanggal.png")
+
+# 6. Shalat Berikutnya kecil (2x1, transparan) -- 18 Des 2026
+im, d = kanvas(130, 64, "gelap")
+teks(d, (65 * S, 20 * S), "Ashar 14:52 WIB", font("b", 13 * S), PUTIH, "mm", True)
+teks(d, (65 * S, 42 * S), "-00:31:10", font("m", 22 * S), KUNING, "mm", True)
+im.save(OUT / "widget_preview_ringkas.png")
 print("ok", sorted(p.name for p in OUT.glob("*.png")))
 # Salinan untuk menu "Pasang Widget" di dalam aplikasi (assets/images/).
 import shutil
