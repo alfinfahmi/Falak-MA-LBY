@@ -40,7 +40,7 @@ Bulan alb, alt, arm, dkm, hp, sdm, abl, fib (0-1). Sudut dlm derajat desimal.
 | Elongasi Jayapura | 1°53'38" | 1°53'36" |
 Elongasi Mataram 1,207° (BMKG Mataram 1,208°).
 
-## Validasi tinggi hilal (18 Des 2026, v1.0.66+67)
+## Validasi tinggi hilal (18 Des 2026, v1.0.67+68)
 Data Kemenag (rentang se-Indonesia, rilis sidang isbat) dibandingkan dgn
 beberapa konvensi tinggi. Yg COCOK: **pusat bulan toposentrik + refraksi
 (Bennett), elevasi 0, tanpa semidiameter & tanpa dip** ("versi Kemenag").
