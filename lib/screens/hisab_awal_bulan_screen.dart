@@ -726,12 +726,14 @@ class _HisabAwalBulanScreenState extends State<HisabAwalBulanScreen> with Single
           const SizedBox(height: 12),
           Row(
             children: [
-              _pilKesimpulan('Tinggi Mar\'i', '${hasil.tinggiHilalMari.toStringAsFixed(2)}\u00b0'),
+              // Kriteria MABIMS memakai tinggi versi Kemenag (alfin 18 Des 2026).
+              _pilKesimpulan('Tinggi Mar\'i', '${hasil.tinggiHilalMari.toStringAsFixed(2)}\u00b0',
+                  catatan: 'Kemenag ${hasil.tinggiHilalKemenag.toStringAsFixed(2)}\u00b0'),
               const SizedBox(width: 8),
               // Elongasi Mar'i, sama dengan kartu Keadaan Hilal di bawah
               // (permintaan alfin 13 Des 2026); hakiki tetap disebut kecil.
-              _pilKesimpulan("Elongasi Mar'i", '${hasil.elongasiMari.toStringAsFixed(2)}\u00b0',
-                  catatan: 'hakiki ${hasil.elongasi.toStringAsFixed(2)}\u00b0'),
+              _pilKesimpulan("Elongasi Mar'i (topo)", '${hasil.elongasiMari.toStringAsFixed(2)}\u00b0',
+                  catatan: 'hakiki (geo) ${hasil.elongasi.toStringAsFixed(2)}\u00b0'),
             ],
           ),
         ],
@@ -768,8 +770,8 @@ class _HisabAwalBulanScreenState extends State<HisabAwalBulanScreen> with Single
                   koreksi != null
                       ? 'Dari ghurub pertama setelah ijtimak: ${koreksi.tanggal} '
                           '${_namaBulanHijriah[bulanSebelumnyaH]} (${tglStr(koreksi.hari)}), '
-                          'tinggi mar\'i ${koreksi.hasil.tinggiHilalMari.toStringAsFixed(2)}\u00b0, '
-                          'elongasi ${koreksi.hasil.elongasi.toStringAsFixed(2)}\u00b0 \u2192 '
+                          'tinggi mar\'i ${koreksi.hasil.tinggiHilalMari.toStringAsFixed(2)}\u00b0 (Kemenag ${koreksi.hasil.tinggiHilalKemenag.toStringAsFixed(2)}\u00b0), '
+                          'elongasi (geo) ${koreksi.hasil.elongasi.toStringAsFixed(2)}\u00b0 \u2192 '
                           '${memenuhiAwalBulan ? 'memenuhi kriteria, esok harinya' : 'istikmal, lusa'}.'
                       : memenuhiAwalBulan
                           ? 'Hilal memenuhi kriteria pada ghurub hari hisab \u2192 esok harinya.'
@@ -839,11 +841,15 @@ class _HisabAwalBulanScreenState extends State<HisabAwalBulanScreen> with Single
           const SizedBox(height: 8),
           Row(
             children: [
-              Expanded(child: _statHilal('Elongasi Hakiki', hasil.elongasi, warna)),
+              Expanded(child: _statHilal('Elongasi Hakiki (geo)', hasil.elongasi, warna)),
               const SizedBox(width: 10),
-              Expanded(child: _statHilal("Elongasi Mar'i", hasil.elongasiMari, warna)),
+              Expanded(child: _statHilal("Elongasi Mar'i (topo)", hasil.elongasiMari, warna)),
             ],
           ),
+          const SizedBox(height: 8),
+          // Tinggi yg dinilai kriteria MABIMS (keputusan alfin 18 Des 2026):
+          // pusat bulan toposentrik + refraksi, tanpa semidiameter & dip.
+          _statHilal('Tinggi versi Kemenag (kriteria MABIMS)', hasil.tinggiHilalKemenag, warna),
           const SizedBox(height: 8),
           Text(
             'Usia hilal saat ghurub: ${usiaHilalJam < 0 ? '-' : ''}${_jamStr(usiaHilalJam.abs())} '

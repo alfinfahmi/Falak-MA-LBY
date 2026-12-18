@@ -60,6 +60,14 @@ beberapa konvensi tinggi. Yg COCOK: **pusat bulan toposentrik + refraksi
 - Dampak 1447-1448 H (Sabang & Lirboyo): TIDAK ada bulan yg keputusan
   MABIMS-nya berubah (bulan yg tinggi di sekitar 3° gagal di elongasi).
 - Skrip: `tools/ephemeris/validasi_kemenag.py`.
+### Keputusan alfin 18 Des 2026: kriteria MABIMS pakai tinggi versi Kemenag
+- `HasilHisabDetail.tinggiHilalKemenag` (semua metode; Ephemeris pakai HP
+  tabel, lainnya `tinggiKemenagDariHakiki`). `cekKriteriaImkanRukyat` menilai
+  MABIMS dgn tinggi ini; Irtifa 2° tetap tinggi mar'i. Tinggi mar'i tetap
+  ditampilkan. Label elongasi: "Mar'i (topo)" & "Hakiki (geo)".
+- Dampak 1440-1460 H (Meeus): Lirboyo Zulhijah 1449 & 1455; Sabang Jumadil
+  Akhir 1454 & 1455 jadi istikmal.
+
 - Sumber: Syawal 1447 investortrust.id & cnnindonesia.com (19 Mar 2026);
   Zulhijah 1447 idxchannel.com (17 Mei 2026); Ramadan 1447 antaranews (17 Feb 2026).
 

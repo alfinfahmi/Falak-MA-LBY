@@ -2,7 +2,9 @@
 
 Pilihan kriteria (enum `KriteriaImkanRukyat` di `hijri_service.dart`):
 MABIMS 2021 (irtifa 3°, elongasi 6,4°), Irtifa 2° + usia 6 jam,
-Irtifa 2° + usia 8 jam, Irtifa 2° saja. Tinggi yg dinilai = tinggi MAR'I.
+Irtifa 2° + usia 8 jam, Irtifa 2° saja. Tinggi yg dinilai: MABIMS = tinggi
+versi Kemenag (`tinggiHilalKemenag`, keputusan alfin 18 Des 2026); Irtifa 2° =
+tinggi MAR'I.
 
 ## Hisab Awal Bulan (`hisab_awal_bulan_screen.dart`)
 - Dropdown "Kriteria Imkan Rukyat" di bawah Tahun H / Bulan.

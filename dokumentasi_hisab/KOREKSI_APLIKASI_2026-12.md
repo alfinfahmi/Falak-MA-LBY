@@ -485,4 +485,7 @@ Masukan alfin: banyak pengguna menyukai widget dan pemberitahuan aplikasi Digita
   "optimal" mendarat di Belum Ijtimak/Terlalu Lambat pada 86 dari 252 bulan
   1440-1460 H di Lirboyo). Label tombol: "Otomatis (28)" dst.
 - Ephemeris: tinggi hilal divalidasi thd Kemenag, lihat EPHEMERIS_CATATAN.md.
+- Keputusan alfin 18 Des: kriteria MABIMS memakai tinggi versi Kemenag
+  (pusat toposentrik + refraksi, tanpa SD & dip). Kartu Hisab menampilkan
+  "Tinggi versi Kemenag (kriteria MABIMS)"; elongasi diberi (topo)/(geo).
 
