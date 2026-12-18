@@ -2,7 +2,7 @@
 
 Dokumen ini menjelaskan fitur widget launcher Android (widget yang ditaruh pengguna di layar home HP mereka, **di luar** aplikasi -- beda dari tampilan "Home" **di dalam** aplikasi).
 
-## Enam Widget yang Tersedia (v1.0.65)
+## Tujuh Widget yang Tersedia (v1.0.65)
 
 Pengguna menambahkannya lewat menu **Pasang Widget** di Beranda, atau cara standar Android: tekan lama di home screen kosong → "Widgets" → AFLAK:
 
@@ -12,8 +12,9 @@ Pengguna menambahkannya lewat menu **Pasang Widget** di Beranda, atau cara stand
 4. **Kalender & Hitung Mundur** (4x3) -- tanggal besar + hitung mundur masuk/habis waktu shalat, nama hari libur bila ada.
 5. **Kalender Bulan** (4x4) -- kisi satu bulan dengan pasaran; Ahad & libur nasional merah, Jumat hijau.
 6. **Shalat Berikutnya (kecil)** (2x1) -- "Ashar 14:52 WIB" + hitung mundur; bila dibesarkan, tanggal & lokasi.
+7. **Jadwal Shalat 2 Kolom** (4x3) -- gaya lama berlatar putih: shalat berikutnya + hitung mundur, tanggal, jadwal 8 waktu dua kolom kanan-kiri (cocok untuk tablet).
 
-Semua bawaannya transparan; latar, transparansi, dan warna teks diatur per widget. Widget diketuk menampilkan sisa waktu shalat. Data harian dikirim untuk 100 hari ke depan, jadi widget berganti hari sendiri tanpa aplikasi dibuka (lokasi baru butuh aplikasi dibuka).
+Semua bawaannya transparan (kecuali Jadwal Shalat 2 Kolom: putih); latar, transparansi, dan warna teks diatur per widget. Widget diketuk menampilkan sisa waktu shalat. Data harian dikirim untuk 100 hari ke depan, jadi widget berganti hari sendiri tanpa aplikasi dibuka (lokasi baru butuh aplikasi dibuka).
 
 ## Arsitektur
 

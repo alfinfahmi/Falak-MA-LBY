@@ -37,9 +37,10 @@ class HomeWidgetSyncService {
   // 16 Des 2026: widget ke-5 "Tanggal" (Masehi & Hijriyah format angka).
   static const _namaProviderTanggal = 'WidgetTanggalProvider';
   static const _namaProviderRingkas = 'WidgetRingkasProvider';
+  static const _namaProviderDua = 'WidgetDuaKolomProvider';
   static const _semuaProvider = [
     _namaProviderJam, _namaProviderJadwal, _namaProviderHitung, _namaProviderKalenderBulan, _namaProviderTanggal,
-    _namaProviderRingkas,
+    _namaProviderRingkas, _namaProviderDua,
   ];
 
   static const _namaBulanMasehi = [
@@ -334,6 +335,7 @@ class HomeWidgetSyncService {
       await HomeWidget.saveWidgetData<String>('harian_zona', lokasi.zonaWaktu ?? 'WIB');
       await HomeWidget.updateWidget(androidName: _namaProviderTanggal);
       await HomeWidget.updateWidget(androidName: _namaProviderRingkas);
+      await HomeWidget.updateWidget(androidName: _namaProviderDua);
     } catch (_) {}
   }
 

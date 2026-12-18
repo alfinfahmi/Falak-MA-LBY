@@ -396,6 +396,95 @@ tulis(RES / "layout" / "widget_ringkas.xml", akar("widget_ringkas_root", f'''{tv
         {HURUF_JAM}
         {sp(22)} />{tv("ringkas_tanggal", 11, ABU, "match_parent", extra=chr(10) + '        android:gravity="center"' + chr(10) + '        android:layout_marginTop="4dp"')}{tv("ringkas_lokasi", 10, ABU, "match_parent", extra=chr(10) + '        android:gravity="center"')}''', gravity="center"))
 
+# ======================= LAYOUT 7: Jadwal Shalat 2 Kolom (gaya lama) =======================
+# 18 Des 2026: pengguna tablet menyukai susunan lama v1.0.56-59 (jadwal dua
+# kolom kanan-kiri, latar putih). Keputusan alfin: widget terpisah gaya lama;
+# widget Jadwal Shalat satu kolom tidak diubah. Baris tinggi tetap (tanpa
+# layout_weight) agar tidak terpotong (pelajaran v1.0.62).
+baris_dua = ["", ""]
+for i in range(8):
+    baris_dua[i // 4] += f'''
+        <LinearLayout
+            android:id="@+id/dua_row_{i}"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:paddingTop="3dp"
+            android:paddingBottom="3dp"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp">
+            <TextView
+                android:id="@+id/dua_nama_{i}"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:maxLines="1"
+                android:includeFontPadding="false"
+                android:text="--"
+                android:textColor="{GELAP}"
+                {sp(12)} />
+            <TextView
+                android:id="@+id/dua_jam_{i}"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:maxLines="1"
+                android:includeFontPadding="false"
+                android:text="--:--"
+                android:textColor="{GELAP}"
+                android:textStyle="bold"
+                {sp(12)} />
+        </LinearLayout>'''
+
+tulis(RES / "layout" / "widget_dua.xml", akar("widget_dua_root", f'''
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical">
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">{tv("dua_lokasi", 10, ABU, "match_parent")}{tv("dua_nama", 22, HIJAU, "match_parent", True)}{tv("dua_jam", 15, GELAP, "match_parent", True)}
+        </LinearLayout>
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="end"
+            android:orientation="vertical">{tv("dua_judul", 10, ABU, teks="")}
+            <Chronometer
+                android:id="@+id/dua_hitung"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:maxLines="1"
+                android:textColor="{GELAP}"
+                {HURUF_JAM}
+                {sp(24)} />
+        </LinearLayout>
+    </LinearLayout>{tv("dua_tanggal", 11, ABU, "match_parent", extra=chr(10) + '        android:layout_marginTop="4dp"')}
+    <LinearLayout
+        android:id="@+id/dua_daftar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:orientation="horizontal">
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginEnd="6dp"
+            android:orientation="vertical">{baris_dua[0]}
+        </LinearLayout>
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginStart="6dp"
+            android:orientation="vertical">{baris_dua[1]}
+        </LinearLayout>
+    </LinearLayout>{FOOTER}'''))
+
 # ======================= LAYOUT 4: Kalender Bulan =======================
 nama_hari = ["Ahad", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"]
 latar_hari = ["ahad", "biasa", "biasa", "biasa", "biasa", "jumat", "biasa"]
@@ -470,7 +559,7 @@ tulis(RES / "layout" / "widget_kalender_bulan.xml", akar("widget_kalbln_root", f
 
 # Varian "_bayang": teks diberi bayangan agar terbaca di atas wallpaper
 # (dipakai bila latar gelap / tembus pandang >= 50%).
-for l in ("widget_waktu", "widget_hitung", "widget_jam", "widget_kalender_bulan", "widget_tanggal", "widget_ringkas"):
+for l in ("widget_waktu", "widget_hitung", "widget_jam", "widget_kalender_bulan", "widget_tanggal", "widget_ringkas", "widget_dua"):
     x = (RES / "layout" / f"{l}.xml").read_text()
     x = re.sub(r"<(TextView|TextClock|Chronometer)\b", lambda m: f"<{m.group(1)} {BAYANGAN}", x)
     tulis(RES / "layout" / f"{l}_bayang.xml", x)
@@ -506,6 +595,7 @@ info("widget_jam_info", 250, 110, "widget_jam", "jam", 4, 2)
 info("widget_kalender_bulan_info", 250, 250, "widget_kalender_bulan", "kalender_bulan", 4, 4)
 info("widget_tanggal_info", 250, 110, "widget_tanggal", "tanggal", 4, 2)
 info("widget_ringkas_info", 110, 50, "widget_ringkas", "ringkas", 2, 1, 70, 40)
+info("widget_dua_info", 250, 180, "widget_dua", "dua", 4, 3)
 
 # ======================= KOTLIN: bersama =======================
 UMUM = r'''package @@PKG@@
@@ -691,7 +781,7 @@ object PenjadwalWidget {
     val semuaProvider = listOf(
         WidgetJadwalProvider::class.java, WidgetHitungProvider::class.java,
         WidgetJamProvider::class.java, WidgetKalenderBulanProvider::class.java, WidgetTanggalProvider::class.java,
-        WidgetRingkasProvider::class.java
+        WidgetRingkasProvider::class.java, WidgetDuaKolomProvider::class.java
     )
 
     fun jadwalkan(context: Context, data: SharedPreferences) {
@@ -807,14 +897,16 @@ object SkalaWidget {
  * jam (keduanya/istiwa/wib), tanggal (masehi/hijriah/keduanya).
  * Bila belum diatur: bawaan aplikasi (menu palet Beranda) lalu bawaan jenis widget.
  */
-class Gaya(private val d: SharedPreferences, private val id: Int, private val opakBawaan: Int) {
+class Gaya(private val d: SharedPreferences, private val id: Int, private val opakBawaan: Int,
+           private val ikutGlobal: Boolean = true) {
     private fun ambil(kunci: String, global: String?, bawaan: String): String =
         d.getString("w" + id + "_" + kunci, null) ?: (if (global != null) d.getString(global, null) else null) ?: bawaan
 
-    val latar: String get() = ambil("latar", "widget_latar", "terang")
+    val latar: String get() = ambil("latar", if (ikutGlobal) "widget_latar" else null, "terang")
     // 16 Des 2026 (alfin): bawaan SEMUA widget transparan; menu palet Beranda
     // (widget_latar_opak) menjadi bawaan untuk semua widget.
-    val opak: Int get() = (ambil("opak", "widget_latar_opak", opakBawaan.toString()).toIntOrNull() ?: opakBawaan).coerceIn(0, 100)
+    // Jadwal Shalat 2 Kolom (gaya lama) tidak ikut bawaan global: tetap putih.
+    val opak: Int get() = (ambil("opak", if (ikutGlobal) "widget_latar_opak" else null, opakBawaan.toString()).toIntOrNull() ?: opakBawaan).coerceIn(0, 100)
     val gelap: Boolean get() = latar == "gelap"
     val teksTerang: Boolean get() = gelap || opak < 50
     val jam: String get() = ambil("jam", null, "keduanya")
@@ -1296,6 +1388,116 @@ class WidgetRingkasProvider : HomeWidgetProvider() {
 }
 '''
 
+# ======================= KOTLIN: Jadwal Shalat 2 Kolom (gaya lama) =======================
+DUA = r'''package @@PKG@@
+
+import android.appwidget.AppWidgetManager
+import android.content.Context
+import android.content.SharedPreferences
+import android.os.Build
+import android.os.SystemClock
+import android.view.View
+import android.widget.RemoteViews
+import es.antonborri.home_widget.HomeWidgetProvider
+
+/**
+ * Jadwal Shalat 2 Kolom (18 Des 2026): susunan widget "Waktu Shalat" lama
+ * (v1.0.56-59) -- shalat berikutnya + hitung mundur, tanggal, lalu jadwal 8
+ * waktu dua kolom kanan-kiri. Bawaan latar putih (tidak ikut bawaan global).
+ */
+class WidgetDuaKolomProvider : HomeWidgetProvider() {
+    override fun onAppWidgetOptionsChanged(context: Context, appWidgetManager: AppWidgetManager, appWidgetId: Int, newOptions: android.os.Bundle) {
+        super.onAppWidgetOptionsChanged(context, appWidgetManager, appWidgetId, newOptions)
+        onUpdate(context, appWidgetManager, intArrayOf(appWidgetId))
+    }
+
+    override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray, widgetData: SharedPreferences) {
+        PenjadwalWidget.jadwalkan(context, widgetData)
+        val now = java.util.Calendar.getInstance()
+        val jadwal = DataHarian.jadwalHariIni(widgetData, now)
+        val idxBerikut = DataHarian.titikBerikutnya(widgetData, now)?.third ?: -1
+        val nb = DataHarian.berikutnya(widgetData, now)
+        val hm = DataHarian.hitungMundur(widgetData, now)
+        val zona = Gaya.zona(widgetData)
+        val lokasi = Gaya.lokasi(widgetData)
+
+        appWidgetIds.forEach { widgetId ->
+            val g = Gaya(widgetData, widgetId, 100, ikutGlobal = false)
+            val views = RemoteViews(context.packageName, g.layout(context, "widget_dua"))
+            g.pasangLatar(context, views, R.id.widget_dua_root, true)
+            val utama = g.warnaUtama
+            val redup = g.redup(0xB3)
+            val aksen = g.aksen("@@HIJAU@@", "@@EMAS@@")
+
+            views.setTextViewText(R.id.dua_lokasi, if (lokasi.isEmpty()) "Shalat berikutnya" else "Shalat berikutnya • " + lokasi)
+            views.setTextViewText(R.id.dua_nama, when {
+                nb == null -> "Buka aplikasi"
+                nb.third -> nb.first + " (besok)"
+                else -> nb.first
+            })
+            views.setTextViewText(R.id.dua_jam, if (nb == null) "" else nb.second + " " + zona)
+            if (hm != null) {
+                views.setTextViewText(R.id.dua_judul, hm.first)
+                views.setChronometer(R.id.dua_hitung, SystemClock.elapsedRealtime() + (hm.second - System.currentTimeMillis()), null, true)
+                if (Build.VERSION.SDK_INT >= 24) views.setChronometerCountDown(R.id.dua_hitung, true)
+                views.setViewVisibility(R.id.dua_hitung, View.VISIBLE)
+            } else {
+                views.setTextViewText(R.id.dua_judul, "")
+                views.setViewVisibility(R.id.dua_hitung, View.GONE)
+            }
+            val libur = DataHarian.libur(widgetData, now)
+            views.setTextViewText(R.id.dua_tanggal, DataHarian.masehiPanjang(now) + " / " + DataHarian.hijriahHariIni(widgetData, now) +
+                (if (libur.isEmpty()) "" else " • " + libur))
+
+            views.setTextColor(R.id.dua_lokasi, redup)
+            views.setTextColor(R.id.dua_nama, aksen)
+            views.setTextColor(R.id.dua_jam, utama)
+            views.setTextColor(R.id.dua_judul, redup)
+            views.setTextColor(R.id.dua_hitung, utama)
+            views.setTextColor(R.id.dua_tanggal, redup)
+
+            // Tinggi isi (dp, skala 1): kepala ~78, tanggal ~18, daftar 4 baris ~4x20, footer ~14.
+            val (lebar, tinggi) = SkalaWidget.ukuran(appWidgetManager, widgetId)
+            val fs = SkalaWidget.skalaHuruf()
+            val kepala = 24f + 10f * 1.3f + 22f * 1.3f + 15f * 1.3f
+            val penuh = kepala + 4f + 11f * 1.3f + 4f + 4f * (12f * 1.2f + 6f) + 12f
+            val tampilDaftar = tinggi <= 0 || tinggi >= (kepala + 4f * (12f * 1.2f + 6f)) * fs * 0.8f
+            val tampilTanggal = tinggi <= 0 || tinggi >= (kepala + 18f) * fs * 0.8f
+            views.setViewVisibility(R.id.dua_daftar, if (tampilDaftar && jadwal.isNotEmpty()) View.VISIBLE else View.GONE)
+            views.setViewVisibility(R.id.dua_tanggal, if (tampilTanggal) View.VISIBLE else View.GONE)
+            views.setViewVisibility(R.id.widget_footer, if (tampilDaftar) View.VISIBLE else View.GONE)
+            for (i in 0 until 8) {
+                val rowId = context.resources.getIdentifier("dua_row_" + i, "id", context.packageName)
+                val namaId = context.resources.getIdentifier("dua_nama_" + i, "id", context.packageName)
+                val jamId = context.resources.getIdentifier("dua_jam_" + i, "id", context.packageName)
+                if (i < jadwal.size) {
+                    views.setViewVisibility(rowId, View.VISIBLE)
+                    views.setTextViewText(namaId, jadwal[i].first)
+                    views.setTextViewText(jamId, jadwal[i].second)
+                    val sorot = i == idxBerikut
+                    views.setTextColor(namaId, if (sorot) aksen else utama)
+                    views.setTextColor(jamId, if (sorot) aksen else utama)
+                    views.setInt(rowId, "setBackgroundResource",
+                        if (!sorot) android.R.color.transparent
+                        else if (g.teksTerang) R.drawable.widget_row_highlight_g else R.drawable.widget_row_highlight)
+                } else {
+                    views.setViewVisibility(rowId, View.GONE)
+                }
+            }
+            Gaya.buka(context, views, R.id.widget_dua_root)
+            val dasarH = if (tampilDaftar) penuh else if (tampilTanggal) kepala + 22f else kepala
+            SkalaWidget.terapkan(views, appWidgetManager, widgetId, 250f, dasarH,
+                mapOf(R.id.dua_lokasi to 10f, R.id.dua_nama to 22f, R.id.dua_jam to 15f, R.id.dua_judul to 10f,
+                    R.id.dua_hitung to 24f, R.id.dua_tanggal to 11f) +
+                (0 until 8).flatMap { i -> listOf(
+                    context.resources.getIdentifier("dua_nama_" + i, "id", context.packageName) to 12f,
+                    context.resources.getIdentifier("dua_jam_" + i, "id", context.packageName) to 12f) })
+            appWidgetManager.updateAppWidget(widgetId, views)
+        }
+    }
+}
+'''
+
 # ======================= KOTLIN: Kalender Bulan =======================
 KALBLN = r'''package @@PKG@@
 
@@ -1434,8 +1636,9 @@ class WidgetAturActivity : Activity() {
         val jenisJam = kelas.endsWith("WidgetJamProvider")
         val jenisHitung = kelas.endsWith("WidgetHitungProvider")
         val jenisJadwal = kelas.endsWith("WidgetJadwalProvider") || kelas.endsWith("WidgetRingkasProvider")
-        val opakBawaan = 0
-        val g = Gaya(d, widgetId, opakBawaan)
+        val jenisDua = kelas.endsWith("WidgetDuaKolomProvider")
+        val opakBawaan = if (jenisDua) 100 else 0
+        val g = Gaya(d, widgetId, opakBawaan, ikutGlobal = !jenisDua)
         fun simpanan(k: String): String? = d.getString("w" + widgetId + "_" + k, null)
 
         var latar = g.latar
@@ -1590,7 +1793,7 @@ class MainActivity : FlutterActivity() {
 
 for nama, isi in (("WidgetUmum", UMUM), ("WidgetJadwalProvider", WAKTU), ("WidgetHitungProvider", HITUNG),
                   ("WidgetJamProvider", JAM), ("WidgetKalenderBulanProvider", KALBLN), ("WidgetTanggalProvider", TANGGAL),
-                  ("WidgetRingkasProvider", RINGKAS), ("WidgetAturActivity", ATUR), ("MainActivity", MAIN)):
+                  ("WidgetRingkasProvider", RINGKAS), ("WidgetDuaKolomProvider", DUA), ("WidgetAturActivity", ATUR), ("MainActivity", MAIN)):
     tulis(KOTLIN / f"{nama}.kt", kt(isi))
 
 # ======================= AndroidManifest =======================
@@ -1615,6 +1818,7 @@ tambahan = (
     receiver("WidgetKalenderBulanProvider", "widget_kalender_bulan_info", "Kalender Bulan") +
     receiver("WidgetTanggalProvider", "widget_tanggal_info", "Tanggal") +
     receiver("WidgetRingkasProvider", "widget_ringkas_info", "Shalat Berikutnya (kecil)") +
+    receiver("WidgetDuaKolomProvider", "widget_dua_info", "Jadwal Shalat 2 Kolom") +
     '''        <activity android:name=".WidgetAturActivity" android:exported="true"
             android:label="Atur Widget"
             android:theme="@android:style/Theme.DeviceDefault.Light.Dialog">

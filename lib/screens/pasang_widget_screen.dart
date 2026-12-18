@@ -46,6 +46,10 @@ class _PasangWidgetScreenState extends State<PasangWidgetScreen> {
         'Widget mungil: waktu berikutnya dan hitung mundur, mis. "Ashar 14:52 WIB  -00:31". '
             'Bila dibesarkan, tampil juga tanggal dan lokasi.',
         'assets/images/widget_preview_ringkas.png', '2 x 1'),
+    _JenisWidget('WidgetDuaKolomProvider', 'Jadwal Shalat 2 Kolom',
+        'Gaya lama berlatar putih: shalat berikutnya, hitung mundur, tanggal, dan jadwal 8 waktu dua kolom '
+            'kanan-kiri. Cocok untuk tablet.',
+        'assets/images/widget_preview_dua.png', '4 x 3'),
   ];
 
   bool _bisaPin = false;
