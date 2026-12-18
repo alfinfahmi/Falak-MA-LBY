@@ -1,6 +1,8 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pencari_kecamatan/services/hijri_service.dart';
+import 'package:pencari_kecamatan/services/hisab_detail.dart';
 import 'package:pencari_kecamatan/services/hisab_ephemeris_service.dart';
 
 /// Angka rujukan dari implementasi Python `tools/ephemeris/
@@ -54,6 +56,37 @@ void main() {
       expect(h.azimutBulan, closeTo(-23.001939, 0.001));
       expect(h.memenuhiMabims2021, isTrue);
     });
+  });
+
+  group('Tinggi versi Kemenag (kriteria MABIMS) vs data hisab Kemenag 1447 H', () {
+    HasilHisabDetail sabang(int bulanH) => HisabEphemerisService.hitung(
+        ijtimakUtc: HisabEphemerisService.cariIjtimakUtc(tahunH: 1447, bulanH: bulanH),
+        lat: 5.8926, lng: 95.3238, elevasiM: 0, utcOffset: 7);
+
+    test('Syawal 1447: Sabang 3°07\'52" (3,131°)', () {
+      final h = sabang(10);
+      expect(h.tinggiHilalKemenag, closeTo(3.131, 0.01));
+      expect(h.tinggiHilalMari, greaterThan(h.tinggiHilalKemenag + 0.2)); // + SD
+      expect(h.elongasi, closeTo(6.103, 0.01)); // 6°06'11"
+      expect(h.memenuhiMabims2021, isFalse);
+    });
+
+    test('Zulhijah 1447: Sabang 6,95°', () {
+      final h = sabang(12);
+      expect(h.tinggiHilalKemenag, closeTo(6.95, 0.01));
+      expect(h.elongasi, closeTo(10.62, 0.01));
+      expect(h.memenuhiMabims2021, isTrue);
+    });
+  });
+
+  test('MABIMS menilai tinggi versi Kemenag, bukan mar\'i', () {
+    expect(cekKriteriaImkanRukyat(KriteriaImkanRukyat.mabims2021,
+        tinggiMari: 3.2, tinggiKemenag: 2.9, elongasi: 7, usiaHilalJam: 8), isFalse);
+    expect(cekKriteriaImkanRukyat(KriteriaImkanRukyat.mabims2021,
+        tinggiMari: 3.3, tinggiKemenag: 3.0, elongasi: 6.4, usiaHilalJam: 8), isTrue);
+    // Irtifa 2° tetap memakai mar'i.
+    expect(cekKriteriaImkanRukyat(KriteriaImkanRukyat.irtifa2Saja,
+        tinggiMari: 2.1, tinggiKemenag: 1.8, elongasi: 5, usiaHilalJam: 8), isTrue);
   });
 
   test('di luar rentang data -> statusData tidakTersedia', () {

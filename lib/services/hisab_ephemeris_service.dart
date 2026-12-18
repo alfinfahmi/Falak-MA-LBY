@@ -242,6 +242,9 @@ class HisabEphemerisService {
     final atas = toposentrik + sdm; // piringan atas
     final refraksi = 0.0167 / _tand(atas + 7.31 / (atas + 4.4)); // Bennett
     final mari = atas + refraksi + dip;
+    // Versi Kemenag (kriteria MABIMS): pusat toposentrik + refraksi, tanpa
+    // SD & dip -- cocok dgn data hisab Kemenag Syawal/Zulhijah 1447.
+    final kemenag = toposentrik + refraksiBennett(toposentrik);
 
     double keKonvensiBU(double t, double dek) {
       final azDariSelatan = _atan2d(_sind(t), _cosd(t) * _sind(lat) - _tand(dek) * _cosd(lat));
@@ -259,6 +262,7 @@ class HisabEphemerisService {
       namaMetode: 'Ephemeris',
       tinggiHilalHakiki: hakiki,
       tinggiHilalMari: mari,
+      tinggiKemenag: kemenag,
       elongasi: elongasi,
       azimutMatahari: azimutMatahari,
       azimutBulan: azimutBulan,
