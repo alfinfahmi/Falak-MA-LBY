@@ -1242,10 +1242,17 @@ class WidgetJamProvider : HomeWidgetProvider() {
             val mode = g.jam
             views.setViewVisibility(R.id.kolom_wib, if (mode == "istiwa") View.GONE else View.VISIBLE)
             views.setViewVisibility(R.id.kolom_istiwa, if (mode == "wib") View.GONE else View.VISIBLE)
-            views.setTextViewText(R.id.label_wib, zona)
-            views.setTextViewText(R.id.label_istiwa, "WIS")
+            // 19 Des 2026 (alfin): "tulisan WIS kurang lurus dengan angka jam".
+            // Zona kini ditulis di dalam TextClock yang sama (huruf diperkecil
+            // dengan RelativeSizeSpan), jadi pasti segaris dasar dengan angka.
+            // TextView label_wib/label_istiwa disembunyikan.
+            val besarJam = if (mode == "keduanya") 30f else 60f
+            val besarLabel = if (mode == "keduanya") 11f else 18f
+            views.setViewVisibility(R.id.label_wib, View.GONE)
+            views.setViewVisibility(R.id.label_istiwa, View.GONE)
             views.setString(R.id.text_istiwa, "setTimeZone", tz)
-            for ((id, fmt) in listOf(R.id.clock_wib to f, R.id.text_istiwa to fIstiwa)) {
+            for ((id, fz) in listOf(R.id.clock_wib to Pair(f, zona), R.id.text_istiwa to Pair(fIstiwa, "WIS"))) {
+                val fmt = denganZona(fz.first, fz.second, besarLabel / besarJam)
                 views.setCharSequence(id, "setFormat12Hour", fmt)
                 views.setCharSequence(id, "setFormat24Hour", fmt)
                 views.setTextColor(id, utama)
@@ -1257,12 +1264,26 @@ class WidgetJamProvider : HomeWidgetProvider() {
             views.setTextColor(R.id.label_istiwa, utama)
             views.setTextColor(R.id.label_lokasi, g.redup(0xB3))
             Gaya.buka(context, views, R.id.widget_jam_root)
-            val besarJam = if (mode == "keduanya") 30f else 60f
-            val besarLabel = if (mode == "keduanya") 11f else 18f
             SkalaWidget.terapkan(views, appWidgetManager, widgetId, 250f, if (mode == "keduanya") 112f else 150f,
                 mapOf(R.id.jam_tanggal to 15f, R.id.jam_tanggal2 to 13f, R.id.clock_wib to besarJam, R.id.text_istiwa to besarJam,
                     R.id.label_wib to besarLabel, R.id.label_istiwa to besarLabel, R.id.label_lokasi to 10f))
             appWidgetManager.updateAppWidget(widgetId, views)
+        }
+    }
+
+    companion object {
+        /**
+         * Pola TextClock "HH:mm 'WIS'" dengan zona diperkecil ([rasio] x
+         * ukuran angka). Zona dikutip agar huruf seperti A (WITA) tidak
+         * dibaca sebagai pola AM/PM; DateFormat hanya menghapus tanda kutip
+         * sehingga span ukuran tetap menempel pada tulisan zona.
+         */
+        fun denganZona(fmt: String, zona: String, rasio: Float): CharSequence {
+            val s = android.text.SpannableStringBuilder(fmt)
+            val awal = s.length
+            s.append(" '").append(zona.replace("'", "")).append("'")
+            s.setSpan(android.text.style.RelativeSizeSpan(rasio), awal, s.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            return s
         }
     }
 }
