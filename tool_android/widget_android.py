@@ -318,7 +318,7 @@ def kolom_jam(id_kolom, id_jam, id_label, label):
         <LinearLayout
             android:id="@+id/{id_kolom}"
             android:layout_width="0dp"
-            android:layout_height="match_parent"
+            android:layout_height="wrap_content"
             android:layout_weight="1"
             android:gravity="center"
             android:orientation="horizontal">
@@ -354,13 +354,18 @@ def kolom_jam(id_kolom, id_jam, id_label, label):
         </LinearLayout>'''
 
 
+# 19 Des 2026 (alfin): "jarak jam dan tulisan terlalu lebar" -- baris jam
+# tidak lagi memakai layout_weight (dulu mengisi seluruh tinggi widget dan
+# angka jam di tengahnya, sehingga tanggal terdorong jauh ke bawah). Kini jam,
+# tanggal dan lokasi menjadi satu tumpukan rapat di tengah widget, seperti
+# widget Digital Falak; padding huruf tanggal juga dibuang.
+RAPAT = chr(10) + '        android:includeFontPadding="false"'
 tulis(RES / "layout" / "widget_jam.xml", akar("widget_jam_root", f'''
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
+        android:layout_height="wrap_content"
         android:orientation="horizontal">{kolom_jam("kolom_wib", "clock_wib", "label_wib", "WIB")}{kolom_jam("kolom_istiwa", "text_istiwa", "label_istiwa", "WIS")}
-    </LinearLayout>{tv("jam_tanggal", 15, GELAP, tebal=True)}{tv("jam_tanggal2", 13, GELAP, extra=chr(10) + '        android:visibility="gone"')}{tv("label_lokasi", 10, ABU)}''', gravity="center"))
+    </LinearLayout>{tv("jam_tanggal", 15, GELAP, tebal=True, extra=RAPAT + chr(10) + '        android:layout_marginTop="1dp"')}{tv("jam_tanggal2", 13, GELAP, extra=RAPAT + chr(10) + '        android:layout_marginTop="2dp"' + chr(10) + '        android:visibility="gone"')}{tv("label_lokasi", 10, ABU, extra=RAPAT + chr(10) + '        android:layout_marginTop="2dp"')}''', gravity="center"))
 
 # ======================= LAYOUT 5: Tanggal =======================
 # 16 Des 2026: "Tanggal" -- Masehi & Hijriyah format angka dengan hari

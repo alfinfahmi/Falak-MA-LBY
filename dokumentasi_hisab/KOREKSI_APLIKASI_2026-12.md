@@ -500,3 +500,10 @@ Permintaan alfin (poin 5): notifikasi opsional pengingat hari besar Islam dan pu
 - Tanggal Hijriah dari HijriService (metode & kriteria aktif, lokasi Beranda). Untuk awal Ramadhan, Syawal dan 8-11 Dzulhijjah isi notifikasi menambahkan "perkiraan hisab, ikuti penetapan resmi (sidang isbat)".
 - Dijadwalkan 60 hari ke depan (iPhone: 12 terdekat karena batas 64 notifikasi), diperbarui setiap Beranda menghitung waktu shalat, setiap pengaturan diubah, dan setelah kriteria di Kalender diganti. Layar pengaturan menampilkan 8 jadwal terdekat sebagai pratinjau + tombol contoh notifikasi.
 - Kode: lib/services/pengingat_ibadah_service.dart (aturan acara di `acaraPada`, mudah ditambah). Id notifikasi 2.100.000.000-an, tidak bentrok dengan adzan (< 1 miliar) dan kegiatan (1-2 miliar). Uji: test/pengingat_ibadah_test.dart. Belum diuji di HP.
+
+## v1.0.69+70: jarak jam dan tanggal widget Jam dirapatkan (19 Des 2026)
+Catatan alfin (tangkapan layar widget Jam dibanding widget Digital Falak): "Jarak jam dan tulisan terlalu lebar".
+
+- Penyebab: baris angka jam di widget **Jam** memakai `layout_weight=1` sehingga mengisi seluruh tinggi widget dan angka jam berada di tengahnya; tanggal & lokasi terdorong ke tepi bawah. Makin tinggi widget, makin lebar jaraknya.
+- Perbaikan (tool_android/widget_android.py, layout `widget_jam`): baris jam kini `wrap_content`, sehingga jam, tanggal dan lokasi menjadi satu tumpukan rapat di tengah widget seperti widget Digital Falak. Padding huruf tanggal & lokasi dibuang (`includeFontPadding=false`), jarak antarbaris 1-2 dp. Berlaku juga untuk varian bayangan dan mode WIB + Istiwa' berdampingan.
+- Ukuran huruf dan isi tidak berubah. Widget yang sudah terpasang ikut berubah setelah aplikasi diperbarui (tak perlu pasang ulang). Belum diuji di HP.
