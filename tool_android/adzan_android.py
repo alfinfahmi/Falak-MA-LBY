@@ -317,7 +317,12 @@ class AdzanService : Service() {
                     return@post
                 }
                 t.setAudioAttributes(attr)
-                t.setSpeechRate(0.9f)
+                // Suara santri (laki-laki): pilih suara pria Google bila ada,
+                // bila tidak ada suara pria, suara bawaan direndahkan.
+                val pria = pilihSuaraPria(t)
+                if (pria != null && t.setVoice(pria) == TextToSpeech.SUCCESS) t.setPitch(0.95f)
+                else t.setPitch(0.72f)
+                t.setSpeechRate(0.85f)
                 t.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                     override fun onStart(utteranceId: String?) {}
                     override fun onDone(utteranceId: String?) { if (utteranceId == "aflak2") handler.postDelayed({ berhenti() }, 300) }
@@ -332,6 +337,45 @@ class AdzanService : Service() {
         }
         tts = mesin
     }
+
+    /**
+     * Suara laki-laki bahasa Indonesia (20 Des 2026, permintaan alfin: suara
+     * wanita kurang elegan, ganti suara santri). Google TTS memberi 2 suara pria
+     * Indonesia: id-id-x-ide & id-id-x-dfz (wanita: idc, idd, gft). Urutan:
+     * suara pria terpasang di HP (offline) > suara pria daring (bila ada
+     * internet) > mesin lain yang menamai suaranya "male".
+     */
+    private fun pilihSuaraPria(t: TextToSpeech): android.speech.tts.Voice? {
+        val semua = try { t.voices } catch (e: Exception) { null } ?: return null
+        val indo = semua.filter { it.locale.language == "id" || it.locale.language == "in" }
+        fun pria(v: android.speech.tts.Voice): Int {
+            val n = v.name.lowercase(Locale.ROOT)
+            return when {
+                n.contains("x-ide") -> 1
+                n.contains("x-dfz") -> 2
+                n.contains("female") || n.contains("wanita") -> 0
+                n.contains("male") || n.contains("pria") || n.contains("laki") -> 3
+                else -> 0
+            }
+        }
+        fun terpasang(v: android.speech.tts.Voice) =
+            !v.features.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)
+        val calon = indo.filter { pria(it) > 0 && terpasang(it) }
+        val offline = calon.filter { !it.isNetworkConnectionRequired }.minByOrNull { pria(it) }
+        if (offline != null) return offline
+        return if (adaInternet()) calon.minByOrNull { pria(it) } else null
+    }
+
+    private fun adaInternet(): Boolean = try {
+        val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
+        if (Build.VERSION.SDK_INT >= 23) {
+            val cap = cm.getNetworkCapabilities(cm.activeNetwork)
+            cap?.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true
+        } else {
+            @Suppress("DEPRECATION")
+            cm.activeNetworkInfo?.isConnected == true
+        }
+    } catch (e: Exception) { false }
 
     private fun putar(suara: String, keras: Boolean) {
         lepasPemutar()   // adzan sebelumnya (bila masih berbunyi) dilepas dulu
@@ -422,7 +466,7 @@ p = pathlib.Path("android/app/src/main/AndroidManifest.xml")
 teks = p.read_text()
 izin = ""
 for nama in ("FOREGROUND_SERVICE", "FOREGROUND_SERVICE_MEDIA_PLAYBACK", "WAKE_LOCK", "RECEIVE_BOOT_COMPLETED",
-             "POST_NOTIFICATIONS"):
+             "POST_NOTIFICATIONS", "ACCESS_NETWORK_STATE"):
     if f"android.permission.{nama}\"" not in teks:
         izin += f'    <uses-permission android:name="android.permission.{nama}" />\n'
 if izin:

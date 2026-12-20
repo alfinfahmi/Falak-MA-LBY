@@ -508,3 +508,13 @@ Catatan alfin (tangkapan layar widget Jam dibanding widget Digital Falak): "Jara
 - Perbaikan (tool_android/widget_android.py, layout `widget_jam`): baris jam kini `wrap_content`, sehingga jam, tanggal dan lokasi menjadi satu tumpukan rapat di tengah widget seperti widget Digital Falak. Padding huruf tanggal & lokasi dibuang (`includeFontPadding=false`), jarak antarbaris 1-2 dp. Berlaku juga untuk varian bayangan dan mode WIB + Istiwa' berdampingan.
 - Catatan alfin berikutnya: "tulisan WIS kurang lurus dengan angka jam". Perataan baseline dua TextView (v1.0.63) masih meleset beberapa piksel di HP. Kini tulisan zona (WIS/WIB/WITA/WIT) ditulis di dalam TextClock yang sama dengan angka jam, berupa pola "HH:mm 'WIS'" dengan huruf zona diperkecil (RelativeSizeSpan, rasio 18/60 atau 11/30 seperti ukuran label lama). Karena satu baris teks, garis dasarnya pasti sama. Zona dikutip agar huruf A di WITA tidak dibaca sebagai AM/PM; DateFormat Android hanya menghapus tanda kutip sehingga span tetap menempel (dicek dari kode DateFormat/TextClock android-all 14). TextView label_wib/label_istiwa disembunyikan.
 - Ukuran huruf dan isi tidak berubah. Widget yang sudah terpasang ikut berubah setelah aplikasi diperbarui (tak perlu pasang ulang). Belum diuji di HP.
+
+## v1.0.70+71: suara pengumuman diganti suara santri (laki-laki) (20 Des 2026)
+Catatan alfin: "Notifikasi suara cewek. Kurang elegan. Ganti suara santri".
+
+- Pengumuman waktu shalat (mode Pengumuman) kini memilih suara **laki-laki** mesin suara Google bahasa Indonesia: `id-id-x-ide` (Suara laki-laki 1) lalu `id-id-x-dfz` (Suara laki-laki 2). Suara wanita Google: idc, idd, gft. Sumber pemetaan: daftar suara readium/speech (json/id.json).
+- Urutan pilihan: suara pria yang sudah terpasang di HP (offline) > suara pria daring bila ada internet > mesin lain yang menamai suaranya "male"/"pria". Bila HP tidak punya suara pria sama sekali, suara bawaan direndahkan nadanya (pitch 0,72) agar lebih berat. Tempo sedikit diperlambat (0,85) supaya lebih tenang.
+- Izin ACCESS_NETWORK_STATE ditambahkan (izin biasa, tanpa dialog) untuk cek internet sebelum memakai suara daring, agar pengumuman tidak bisu saat offline.
+- Keterangan di layar Notifikasi Adzan: bila masih terdengar suara wanita, unduh data suara Indonesia di Setelan HP > Text-to-speech > Google > Instal data suara > Indonesia.
+- Rekaman suara santri asli tetap bisa dipasang nanti: taruh android_adzan/pengumuman_{imsak,subuh,terbit,dhuha,dzuhur,ashar,maghrib,isya}.mp3, otomatis dipakai menggantikan mesin suara.
+- Kode: tool_android/adzan_android.py (`pilihSuaraPria`). Lolos kompilasi Kotlin lokal (kotlinc 2.0.21 + android-all 14). Belum diuji di HP.

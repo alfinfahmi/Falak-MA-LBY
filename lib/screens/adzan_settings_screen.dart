@@ -226,7 +226,10 @@ class _AdzanSettingsScreenState extends State<AdzanSettingsScreen> {
                         const SizedBox(height: 4),
                         Text(
                           'Pengumuman = suara singkat, mis. "Waktunya sholat Dzuhur", "Matahari telah terbit". '
-                          'Diucapkan oleh suara bahasa Indonesia bawaan HP; bila HP tidak punya, diganti nada HP. '
+                          'Diucapkan dengan suara santri (laki-laki) dari mesin suara Google bahasa Indonesia. '
+                          'Bila masih terdengar suara wanita, unduh suara Indonesia di Setelan HP > Text-to-speech > '
+                          'Google > Instal data suara > Indonesia, lalu pilih suara laki-laki. Bila HP tidak punya suara '
+                          'bahasa Indonesia, diganti nada HP. '
                           'Adzan penuh hanya untuk shalat fardhu. Tombol ▶ memutar contoh.',
                           style: TextStyle(color: Colors.grey.shade600, fontSize: 12.5),
                         ),
