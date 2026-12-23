@@ -518,3 +518,11 @@ Catatan alfin: "Notifikasi suara cewek. Kurang elegan. Ganti suara santri".
 - Keterangan di layar Notifikasi Adzan: bila masih terdengar suara wanita, unduh data suara Indonesia di Setelan HP > Text-to-speech > Google > Instal data suara > Indonesia.
 - Rekaman suara santri asli tetap bisa dipasang nanti: taruh android_adzan/pengumuman_{imsak,subuh,terbit,dhuha,dzuhur,ashar,maghrib,isya}.mp3, otomatis dipakai menggantikan mesin suara.
 - Kode: tool_android/adzan_android.py (`pilihSuaraPria`). Lolos kompilasi Kotlin lokal (kotlinc 2.0.21 + android-all 14). Belum diuji di HP.
+
+## v1.0.71+72: tanggal Hijriah kosong di layar Kalender (23 Des 2026)
+Laporan pengguna lewat alfin: kalender Beranda menampilkan tanggal Hijriah, tetapi layar Kalender penuh hanya Masehi dan pasaran.
+
+- Penyebab: layar Kalender memanggil GPS sendiri tanpa cadangan. Saat GPS lambat, gagal atau mati, lokasinya kosong sehingga tanggal Hijriah tidak dihitung. Kalender Beranda memakai LokasiCacheService yang punya cadangan titik terakhir.
+- Perbaikan (lib/screens/hijri_calendar_screen.dart): layar Kalender memakai LokasiCacheService juga. Lokasi terakhir langsung dipakai saat dibuka (`lokasiSeketika`), lalu diperbarui bila GPS berhasil. Lokasi yang dipilih khusus untuk Kalender tetap didahulukan.
+- Lokasi pilihan tanpa data zona waktu kini memakai zona waktu HP (dulu juga membuat Hijriah kosong).
+- Uji: test/kalender_hijriah_lokasi_test.dart. Belum diuji di HP.
