@@ -1,20 +1,18 @@
 import 'dart:async';
 import '../services/libur_nasional.dart';
-import '../services/gps_helper.dart';
 import 'package:flutter/material.dart';
 import '../widgets/lompat_tanggal_sheet.dart';
 import '../services/lokasi_pilihan_service.dart';
+import '../services/lokasi_cache_service.dart';
 import '../services/kegiatan_service.dart';
 import '../widgets/kegiatan_widgets.dart';
 import 'kegiatan_screen.dart';
-import 'package:geolocator/geolocator.dart';
 import '../models/kecamatan_model.dart';
 import '../services/hijri_service.dart';
 import '../services/as_syahru_service.dart';
 import '../services/meeus_hisab_service.dart';
 import '../services/meeus_presisi_tinggi_service.dart';
 import '../services/tashilul_amtsilah_adapter.dart';
-import '../services/reverse_geocode_helper.dart';
 import '../theme/app_theme.dart';
 import '../widgets/watermark_footer.dart';
 import '../widgets/home_button.dart';
@@ -38,7 +36,7 @@ import '../widgets/location_picker_sheet.dart';
 class HijriCalendarScreen extends StatefulWidget {
   const HijriCalendarScreen({super.key, this.lokasiAwal});
 
-  /// Lokasi awal (opsional). Kalau null, lokasi diambil dari GPS.
+  /// Lokasi awal (opsional). Kalau null, ikut lokasi kalender Beranda.
   final KecamatanModel? lokasiAwal;
 
   @override
@@ -74,7 +72,7 @@ class _HijriCalendarScreenState extends State<HijriCalendarScreen> {
     _muatTashilul();
     _muatTandaKegiatan();
     if (widget.lokasiAwal != null) {
-      _lokasi = widget.lokasiAwal;
+      _lokasi = _denganZona(widget.lokasiAwal!);
     } else {
       _muatLokasiAwal();
     }
@@ -94,55 +92,55 @@ class _HijriCalendarScreenState extends State<HijriCalendarScreen> {
     } catch (_) {}
   }
 
-  /// Lokasi pilihan terakhir (tersimpan) dipakai lagi; kalau tidak ada, GPS.
+  /// Lokasi pilihan terakhir (tersimpan) dipakai lagi; kalau tidak ada,
+  /// ikut lokasi kalender Beranda.
   Future<void> _muatLokasiAwal() async {
     final tersimpan = await LokasiPilihanService.instance.ambil(LokasiPilihanService.menuKalender);
-    if (tersimpan == null) return _muatLokasiDariGps();
-    if (mounted) setState(() => _lokasi = tersimpan);
+    if (tersimpan != null) {
+      if (mounted) setState(() => _lokasi = _denganZona(tersimpan));
+      return;
+    }
+    await _muatLokasiDariGps();
   }
 
-  Future<void> _muatLokasiDariGps() async {
+  /// Memakai [LokasiCacheService], sumber yang sama dengan kalender Beranda.
+  /// Dulu layar ini memanggil GPS sendiri tanpa cadangan, sehingga saat GPS
+  /// lambat/gagal tanggal Hijriah kosong padahal di Beranda tampil (laporan
+  /// pengguna 23 Des 2026). Lokasi terakhir ditampilkan dulu, lalu diganti
+  /// posisi terkini bila GPS berhasil.
+  Future<void> _muatLokasiDariGps({bool paksaRefresh = false}) async {
     setState(() => _memuatLokasi = true);
     try {
-      var permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.denied) {
-        permission = await Geolocator.requestPermission();
-      }
-      if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) return;
-      if (!await Geolocator.isLocationServiceEnabled()) return;
-
-      final pos = await ambilPosisiGps();
-      final utcOffsetJam = DateTime.now().timeZoneOffset.inHours;
-      final namaZona = switch (utcOffsetJam) {
-        7 => 'WIB',
-        8 => 'WITA',
-        9 => 'WIT',
-        _ => 'UTC${utcOffsetJam >= 0 ? '+' : ''}$utcOffsetJam',
-      };
-      final lokasi = await lengkapiInfoLokasiGps(
-        lat: pos.latitude,
-        lng: pos.longitude,
-        elevasiM: pos.altitude > 0 ? pos.altitude.round() : 0,
-        zonaWaktu: namaZona,
-        utcOffset: utcOffsetJam,
-      );
-      if (mounted) setState(() => _lokasi = lokasi);
+      final seketika = await LokasiCacheService.instance.lokasiSeketika();
+      if (mounted && seketika != null) setState(() => _lokasi = _denganZona(seketika));
+      final terkini = await LokasiCacheService.instance.ambilLokasi(paksaRefresh: paksaRefresh);
+      if (mounted && terkini != null) setState(() => _lokasi = _denganZona(terkini));
     } catch (_) {
-      // Diamkan -- kalender tetap tampil (kolom Hijriah kosong) kalau
-      // lokasi gagal didapat.
+      // Diamkan -- kalender tetap tampil dengan lokasi terakhir (bila ada).
     } finally {
       if (mounted) setState(() => _memuatLokasi = false);
     }
   }
 
+  /// Lokasi tanpa data zona waktu memakai zona waktu HP; tanpa ini tanggal
+  /// Hijriah tidak bisa dihitung dan kolomnya kosong.
+  static KecamatanModel _denganZona(KecamatanModel k) => k.utcOffset != null
+      ? k
+      : KecamatanModel(
+          id: k.id, kecamatan: k.kecamatan, kabupaten: k.kabupaten, provinsi: k.provinsi,
+          lat: k.lat, lng: k.lng, latDms: k.latDms, lngDms: k.lngDms,
+          elevasiM: k.elevasiM, zonaWaktu: k.zonaWaktu, kelurahan: k.kelurahan,
+          utcOffset: DateTime.now().timeZoneOffset.inHours,
+        );
+
   Future<void> _gantiLokasi() async {
     final terpilih = await LocationPickerSheet.show(context, judul: 'Pilih Lokasi untuk Kalender');
     if (terpilih == kPilihGpsSentinel) {
       await LokasiPilihanService.instance.hapus(LokasiPilihanService.menuKalender);
-      await _muatLokasiDariGps();
+      await _muatLokasiDariGps(paksaRefresh: true);
     } else if (terpilih is KecamatanModel) {
       await LokasiPilihanService.instance.simpan(LokasiPilihanService.menuKalender, terpilih);
-      setState(() => _lokasi = terpilih);
+      if (mounted) setState(() => _lokasi = _denganZona(terpilih));
     }
   }
 

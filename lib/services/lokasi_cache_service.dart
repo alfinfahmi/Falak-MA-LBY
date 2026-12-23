@@ -69,6 +69,21 @@ class LokasiCacheService {
     );
   }
 
+  /// Lokasi yang bisa ditampilkan SEKETIKA, tanpa memanggil GPS: cache
+  /// yang masih berlaku, lokasi kartu shalat Beranda, atau titik GPS
+  /// terakhir yang tersimpan. Tidak mengisi cache, supaya [ambilLokasi]
+  /// tetap mencari posisi terkini.
+  Future<KecamatanModel?> lokasiSeketika() async {
+    final langsung = lokasiCache ?? lokasiBeranda.value;
+    if (langsung != null) return langsung;
+    try {
+      final terakhir = await _homeLocationService.ambilGpsTerakhir();
+      return terakhir == null ? null : _keModel(terakhir);
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Coba pakai titik GPS terakhir yang tersimpan persisten (kalau ada) --
   /// dipakai saat GPS langsung gagal karena alasan apa pun.
   Future<KecamatanModel?> _fallbackOfflineJikaAda() async {
